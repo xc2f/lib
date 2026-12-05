@@ -1,0 +1,218 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+
+import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
+import { AiSummaryCard } from '@/components/reader/AiSummaryCard'
+import { BiRenderer } from '@/components/reader/BiRenderer'
+import { SeriesSidebar } from '@/components/reader/SeriesSidebar'
+import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
+import { TableOfContents } from '@/components/reader/TableOfContents'
+import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
+import { getEntryBySlug, getSeriesBySlug, getSeriesChapters } from '@/lib/cms'
+import { getDomainMeta } from '@/lib/domains'
+import {
+  extractToc,
+  flattenGroupedChapters,
+  formatDate,
+  groupChaptersBySection,
+} from '@/lib/utils'
+
+export const revalidate = 300
+
+interface SeriesChapterPageProps {
+  params: Promise<{ seriesSlug: string; chapterSlug: string }>
+}
+
+export async function generateMetadata({
+  params,
+}: SeriesChapterPageProps): Promise<Metadata> {
+  const { seriesSlug, chapterSlug } = await params
+  const [series, entry] = await Promise.all([
+    getSeriesBySlug(seriesSlug),
+    getEntryBySlug(chapterSlug),
+  ])
+  if (!series || !entry) return { title: '章节未找到' }
+  return {
+    title: `${entry.title} · ${series.title}`,
+    description: entry.aiSummary?.tldr || series.description || undefined,
+  }
+}
+
+export default async function SeriesChapterPage({ params }: SeriesChapterPageProps) {
+  const { seriesSlug, chapterSlug } = await params
+  const [series, entry] = await Promise.all([
+    getSeriesBySlug(seriesSlug),
+    getEntryBySlug(chapterSlug),
+  ])
+
+  if (!series || !entry) {
+    notFound()
+  }
+
+  const chapters = await getSeriesChapters(series.id, series.slug)
+  const groups = groupChaptersBySection(series, chapters)
+  const flatChapters = flattenGroupedChapters(groups)
+
+  const currentIdx = flatChapters.findIndex((c) => c.slug === entry.slug)
+  const prevChapter = currentIdx > 0 ? flatChapters[currentIdx - 1] : null
+  const nextChapter =
+    currentIdx >= 0 && currentIdx < flatChapters.length - 1
+      ? flatChapters[currentIdx + 1]
+      : null
+
+  const toc = extractToc(entry.contentBlocks ?? [])
+  const domain = getDomainMeta(entry.domain)
+
+  return (
+    <div className="lib-container py-10">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_200px]">
+        <SeriesSidebar
+          series={series}
+          groups={groups}
+          currentChapterSlug={entry.slug}
+        />
+
+        <article className="mx-auto w-full min-w-0 max-w-[700px]">
+          <header className="space-y-3 border-b border-border/80 pb-6">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <Link
+                href={`/series/${series.slug}`}
+                className="font-medium text-foreground/80 hover:text-primary"
+              >
+                {series.title}
+              </Link>
+              {entry.sectionGroup && (
+                <>
+                  <span className="text-border">/</span>
+                  <span>{entry.sectionGroup}</span>
+                </>
+              )}
+            </div>
+
+            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-[30px] sm:leading-[1.22]">
+              {entry.title}
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
+              <Link
+                href={`/topics/${entry.domain}`}
+                className="font-medium text-foreground/80 hover:text-primary"
+              >
+                {domain.shortLabel}
+              </Link>
+              {entry.difficulty && (
+                <>
+                  <span className="text-border">·</span>
+                  <DifficultyIndicator level={entry.difficulty} />
+                </>
+              )}
+              {entry.readingTime ? (
+                <>
+                  <span className="text-border">·</span>
+                  <span>约 {entry.readingTime} 分钟</span>
+                </>
+              ) : null}
+              {entry.publishedAt && (
+                <>
+                  <span className="text-border">·</span>
+                  <span>{formatDate(entry.publishedAt)}</span>
+                </>
+              )}
+            </div>
+
+            <div className="pt-1 xl:hidden">
+              <BilingualModeSwitcher variant="compact" />
+            </div>
+          </header>
+
+          <SourceMetaCard sourceMeta={entry.sourceMeta} />
+          <AiSummaryCard aiSummary={entry.aiSummary} />
+
+          <div className="mt-8">
+            <BiRenderer blocks={entry.contentBlocks} />
+          </div>
+
+          {entry.tags && entry.tags.length > 0 && (
+            <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground">
+              {entry.tags.map((tag) => (
+                <Link
+                  key={tag}
+                  href={`/articles?tag=${encodeURIComponent(tag)}`}
+                  className="hover:text-foreground"
+                >
+                  #{tag}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {/* Mandatory Prev / Next Chapter Navigation */}
+          <nav
+            aria-label="章节翻页"
+            className="mt-12 grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2"
+          >
+            {prevChapter ? (
+              <Link
+                href={`/series/${series.slug}/${prevChapter.slug}`}
+                className="group flex flex-col items-start rounded-xl border border-border/90 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
+              >
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.75} />
+                  上一章
+                </span>
+                <span className="mt-1 line-clamp-1 text-sm font-medium text-foreground group-hover:text-primary">
+                  {prevChapter.title}
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href={`/series/${series.slug}`}
+                className="flex flex-col items-start rounded-xl border border-dashed border-border/80 p-4 text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+              >
+                <span className="inline-flex items-center gap-1 text-xs">
+                  <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  返回专题目录
+                </span>
+                <span className="mt-1 line-clamp-1 text-sm">{series.title}</span>
+              </Link>
+            )}
+
+            {nextChapter ? (
+              <Link
+                href={`/series/${series.slug}/${nextChapter.slug}`}
+                className="group flex flex-col items-end rounded-xl border border-border/90 bg-card p-4 text-right shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
+              >
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  下一章
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                </span>
+                <span className="mt-1 line-clamp-1 text-sm font-medium text-foreground group-hover:text-primary">
+                  {nextChapter.title}
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href={`/series/${series.slug}`}
+                className="flex flex-col items-end rounded-xl border border-dashed border-border/80 p-4 text-right text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+              >
+                <span className="inline-flex items-center gap-1 text-xs">
+                  已是最后一章
+                  <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </span>
+                <span className="mt-1 line-clamp-1 text-sm">返回专题目录</span>
+              </Link>
+            )}
+          </nav>
+        </article>
+
+        <div className="hidden xl:block">
+          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
+            <TableOfContents items={toc} />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

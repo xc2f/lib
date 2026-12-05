@@ -1,0 +1,208 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+
+import { ArticleCard } from '@/components/cards/ArticleCard'
+import { EmptyState } from '@/components/cards/EmptyState'
+import { getArticles } from '@/lib/cms'
+import { DIFFICULTY_META, DOMAIN_LIST, isValidDomain } from '@/lib/domains'
+import { cn } from '@/lib/utils'
+import type { DifficultyLevel } from '@/types/cms'
+
+export const revalidate = 300
+
+export const metadata: Metadata = {
+  title: '深度长文',
+  description: '跨学科独立深度长文双语精读列表，支持按学科、难度与标签筛选。',
+}
+
+interface ArticlesPageProps {
+  searchParams: Promise<{
+    domain?: string
+    difficulty?: string
+    tag?: string
+  }>
+}
+
+function isValidDifficulty(value?: string): value is DifficultyLevel {
+  return value === 'beginner' || value === 'intermediate' || value === 'deep'
+}
+
+function buildArticlesHref(params: {
+  domain?: string
+  difficulty?: string
+  tag?: string
+}): string {
+  const sp = new URLSearchParams()
+  if (params.domain) sp.set('domain', params.domain)
+  if (params.difficulty) sp.set('difficulty', params.difficulty)
+  if (params.tag) sp.set('tag', params.tag)
+  const qs = sp.toString()
+  return qs ? `/articles?${qs}` : '/articles'
+}
+
+export default async function ArticlesPage({ searchParams }: ArticlesPageProps) {
+  const { domain: rawDomain, difficulty: rawDiff, tag: rawTag } = await searchParams
+  const activeDomain = rawDomain && isValidDomain(rawDomain) ? rawDomain : undefined
+  const activeDifficulty = isValidDifficulty(rawDiff) ? rawDiff : undefined
+  const activeTag = rawTag?.trim() || undefined
+
+  const [articles, allForTags] = await Promise.all([
+    getArticles({
+      domain: activeDomain,
+      difficulty: activeDifficulty,
+      tag: activeTag,
+      limit: 100,
+    }),
+    getArticles({ limit: 100 }),
+  ])
+
+  const tagCounts = new Map<string, number>()
+  for (const item of allForTags) {
+    for (const t of item.tags ?? []) {
+      const clean = t.trim()
+      if (!clean) continue
+      tagCounts.set(clean, (tagCounts.get(clean) ?? 0) + 1)
+    }
+  }
+  const popularTags = Array.from(tagCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+
+  return (
+    <div className="lib-container space-y-8 py-12">
+      <div className="space-y-1.5">
+        <div className="lib-eyebrow">ARTICLES</div>
+        <h1 className="lib-page-title">深度长文</h1>
+        <p className="text-sm text-muted-foreground">
+          单篇译文与技术长文，可按学科、难度或标签筛选。
+        </p>
+      </div>
+
+      {/* Unified underline tab bar */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
+          <div className="flex flex-wrap items-center gap-5 text-[13.5px]">
+            <Link
+              href={buildArticlesHref({ difficulty: activeDifficulty, tag: activeTag })}
+              className={cn(
+                '-mb-px border-b-[1.5px] pb-3 transition-colors',
+                !activeDomain
+                  ? 'border-foreground font-medium text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              全部学科
+            </Link>
+            {DOMAIN_LIST.map((d) => {
+              const active = activeDomain === d.value
+              return (
+                <Link
+                  key={d.value}
+                  href={buildArticlesHref({
+                    domain: d.value,
+                    difficulty: activeDifficulty,
+                    tag: activeTag,
+                  })}
+                  className={cn(
+                    '-mb-px border-b-[1.5px] pb-3 transition-colors',
+                    active
+                      ? 'border-foreground font-medium text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {d.shortLabel}
+                </Link>
+              )
+            })}
+          </div>
+
+          <div className="flex items-center gap-4 pb-3 text-xs">
+            <Link
+              href={buildArticlesHref({ domain: activeDomain, tag: activeTag })}
+              className={cn(
+                !activeDifficulty
+                  ? 'font-medium text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              全部难度
+            </Link>
+            {(['beginner', 'intermediate', 'deep'] as const).map((level) => {
+              const active = activeDifficulty === level
+              return (
+                <Link
+                  key={level}
+                  href={buildArticlesHref({
+                    domain: activeDomain,
+                    difficulty: level,
+                    tag: activeTag,
+                  })}
+                  className={cn(
+                    active
+                      ? 'font-medium text-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {DIFFICULTY_META[level].label}
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+
+        {popularTags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+            <span className="text-muted-foreground">标签：</span>
+            {activeTag && (
+              <Link
+                href={buildArticlesHref({
+                  domain: activeDomain,
+                  difficulty: activeDifficulty,
+                })}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                清除 #{activeTag}
+              </Link>
+            )}
+            {popularTags.map(([tag]) => {
+              const active = activeTag === tag
+              return (
+                <Link
+                  key={tag}
+                  href={buildArticlesHref({
+                    domain: activeDomain,
+                    difficulty: activeDifficulty,
+                    tag: active ? undefined : tag,
+                  })}
+                  className={cn(
+                    'transition-colors',
+                    active
+                      ? 'font-medium text-primary'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  #{tag}
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {articles.length > 0 ? (
+        <div className="divide-y divide-border/60">
+          {articles.map((article) => (
+            <ArticleCard key={article.id} article={article} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="没有找到匹配的文章"
+          description="试试放宽筛选条件。"
+          actionHref="/articles"
+          actionLabel="重置筛选"
+        />
+      )}
+    </div>
+  )
+}

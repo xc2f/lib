@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lib",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-03-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "lib"
+    }
+  ],
+  "vars": {
+    "CMS_API_URL": "https://xc2f.com",
+    "NEXT_PUBLIC_SITE_URL": "https://lib.xc2f.com",
+    "CMS_REVALIDATE_SECONDS": "300"
+  }
+  // 如需跨 Worker 实例持久化 ISR 缓存，取消下方注释并在 Cloudflare 创建对应 R2 存储桶：
+  // "r2_buckets": [
+  //   {
+  //     "binding": "NEXT_INC_CACHE_R2_BUCKET",
+  //     "bucket_name": "lib-next-cache"
+  //   }
+  // ]
+}

@@ -1,0 +1,185 @@
+export type LibDomain = 'cs' | 'ai' | 'graphics' | 'math' | 'physics'
+
+export type SeriesType = 'tutorial' | 'collection'
+export type SeriesStatus = 'ongoing' | 'completed'
+export type EntryType = 'article' | 'tutorial'
+export type DifficultyLevel = 'beginner' | 'intermediate' | 'deep'
+export type HeadingLevel = 'h2' | 'h3' | 'h4'
+export type CalloutVariant = 'note' | 'warning' | 'translator'
+
+export interface MediaSize {
+  url?: string | null
+  width?: number | null
+  height?: number | null
+  mimeType?: string | null
+  filename?: string | null
+}
+
+export interface MediaDoc {
+  id: number | string
+  alt?: string | null
+  url?: string | null
+  thumbnailURL?: string | null
+  filename?: string | null
+  mimeType?: string | null
+  width?: number | null
+  height?: number | null
+  sizes?: {
+    thumbnail?: MediaSize
+    medium?: MediaSize
+    large?: MediaSize
+    og?: MediaSize
+  }
+}
+
+export interface BiParagraphBlock {
+  id?: string
+  blockType: 'biParagraph'
+  zh: string
+  en?: string | null
+  translatorNote?: string | null
+}
+
+export interface BiHeadingBlock {
+  id?: string
+  blockType: 'biHeading'
+  level: HeadingLevel
+  zh: string
+  en?: string | null
+  anchor?: string | null
+}
+
+export interface CodeBlock {
+  id?: string
+  blockType: 'codeBlock'
+  language: string
+  filename?: string | null
+  code: string
+  caption?: string | null
+}
+
+export interface MathBlock {
+  id?: string
+  blockType: 'mathBlock'
+  latex: string
+  caption?: string | null
+}
+
+export interface CalloutBlock {
+  id?: string
+  blockType: 'callout'
+  variant: CalloutVariant
+  zh: string
+  en?: string | null
+}
+
+export interface FigureBlock {
+  id?: string
+  blockType: 'figureBlock'
+  image: MediaDoc | number | string | null
+  caption?: string | null
+  alt?: string | null
+}
+
+export type ContentBlock =
+  | BiParagraphBlock
+  | BiHeadingBlock
+  | CodeBlock
+  | MathBlock
+  | CalloutBlock
+  | FigureBlock
+
+export interface SourceMeta {
+  originalTitle?: string | null
+  author?: string | null
+  publishedDate?: string | null
+  sourceUrl?: string | null
+  techVersion?: string | null
+  license?: string | null
+}
+
+export interface AiKeyTakeaway {
+  id?: string
+  heading: string
+  detail: string
+}
+
+export interface AiSummary {
+  regenerateFlag?: boolean | null
+  tldr?: string | null
+  prerequisites?: Array<{ id?: string; text: string }> | null
+  keyTakeaways?: AiKeyTakeaway[] | null
+}
+
+export interface LibSeries {
+  id: number | string
+  title: string
+  slug: string
+  domain: LibDomain
+  seriesType: SeriesType
+  status: SeriesStatus
+  description?: string | null
+  prerequisites?: Array<{ id?: string; text: string }> | null
+  coverImage?: MediaDoc | number | string | null
+  sectionGroups?: Array<{ id?: string; title: string }> | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface LibEntry {
+  id: number | string
+  title: string
+  slug: string
+  domain: LibDomain
+  entryType: EntryType
+  series?: LibSeries | number | string | null
+  sectionGroup?: string | null
+  chapterOrder?: number | null
+  publishedAt?: string | null
+  contentBlocks?: ContentBlock[] | null
+  sourceMeta?: SourceMeta | null
+  aiSummary?: AiSummary | null
+  difficulty?: DifficultyLevel | null
+  readingTime?: number | null
+  tags?: string[] | null
+  _status?: 'draft' | 'published'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface LibGlossary {
+  id: number | string
+  enTerm: string
+  domain: LibDomain
+  zhTerm: string
+  keepOriginal?: boolean | null
+  shortDefinition?: string | null
+  termKey?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PayloadListResponse<T> {
+  docs: T[]
+  totalDocs: number
+  limit: number
+  totalPages: number
+  page: number
+  pagingCounter: number
+  hasPrevPage: boolean
+  hasNextPage: boolean
+  prevPage: number | null
+  nextPage: number | null
+}
+
+export interface TocItem {
+  id: string
+  level: HeadingLevel
+  zh: string
+  en?: string | null
+}
+
+export interface ChapterGroup {
+  title: string
+  chapters: LibEntry[]
+}

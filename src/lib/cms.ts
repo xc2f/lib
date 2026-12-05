@@ -1,0 +1,261 @@
+import type {
+  DifficultyLevel,
+  LibDomain,
+  LibEntry,
+  LibGlossary,
+  LibSeries,
+  MediaDoc,
+  PayloadListResponse,
+} from '@/types/cms'
+
+const DEFAULT_REVALIDATE = Number(process.env.CMS_REVALIDATE_SECONDS || 300)
+
+export function getCmsBaseUrl(): string {
+  return (process.env.CMS_API_URL || 'http://localhost:3000').replace(/\/+$/, '')
+}
+
+export function resolveMediaUrl(
+  media: MediaDoc | number | string | null | undefined,
+  preferredSize?: 'thumbnail' | 'medium' | 'large' | 'og',
+): string | null {
+  if (!media || typeof media === 'number' || typeof media === 'string') {
+    return null
+  }
+
+  const rawUrl =
+    (preferredSize && media.sizes?.[preferredSize]?.url) ||
+    media.url ||
+    media.thumbnailURL
+
+  if (!rawUrl) return null
+  if (/^https?:\/\//i.test(rawUrl)) return rawUrl
+
+  const base = getCmsBaseUrl()
+  return `${base}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`
+}
+
+interface FetchCmsOptions {
+  tags?: string[]
+  revalidate?: number | false
+  noStore?: boolean
+}
+
+async function fetchCms<T>(
+  path: string,
+  params: Record<string, string | number | boolean | undefined> = {},
+  options: FetchCmsOptions = {},
+): Promise<T | null> {
+  const baseUrl = getCmsBaseUrl()
+  const url = new URL(`${baseUrl}/api${path.startsWith('/') ? path : `/${path}`}`)
+
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') {
+      url.searchParams.set(key, String(value))
+    }
+  }
+
+  try {
+    const fetchInit: RequestInit & {
+      next?: { revalidate?: number | false; tags?: string[] }
+    } = {
+      headers: {
+        Accept: 'application/json',
+      },
+    }
+
+    if (options.noStore) {
+      fetchInit.cache = 'no-store'
+    } else {
+      fetchInit.next = {
+        revalidate: options.revalidate ?? DEFAULT_REVALIDATE,
+        tags: options.tags,
+      }
+    }
+
+    const res = await fetch(url.toString(), fetchInit)
+    if (!res.ok) {
+      return null
+    }
+
+    return (await res.json()) as T
+  } catch {
+    return null
+  }
+}
+
+export async function getAllSeries(params?: {
+  domain?: LibDomain
+  limit?: number
+}): Promise<LibSeries[]> {
+  const query: Record<string, string | number | undefined> = {
+    limit: params?.limit ?? 100,
+    depth: 1,
+    sort: '-updatedAt',
+  }
+  if (params?.domain) {
+    query['where[domain][equals]'] = params.domain
+  }
+
+  const tags = ['lib-series']
+  if (params?.domain) tags.push(`lib-domain:${params.domain}`)
+
+  const res = await fetchCms<PayloadListResponse<LibSeries>>('/lib-series', query, {
+    tags,
+  })
+  return res?.docs ?? []
+}
+
+export async function getSeriesBySlug(slug: string): Promise<LibSeries | null> {
+  const res = await fetchCms<PayloadListResponse<LibSeries>>(
+    '/lib-series',
+    {
+      'where[slug][equals]': slug,
+      limit: 1,
+      depth: 1,
+    },
+    {
+      tags: ['lib-series', `lib-series:${slug}`],
+    },
+  )
+  return res?.docs?.[0] ?? null
+}
+
+export async function getSeriesChapters(
+  seriesId: number | string,
+  seriesSlug?: string,
+): Promise<LibEntry[]> {
+  const tags = ['lib-entries']
+  if (seriesSlug) tags.push(`lib-series:${seriesSlug}`)
+
+  const res = await fetchCms<PayloadListResponse<LibEntry>>(
+    '/lib-entries',
+    {
+      'where[entryType][equals]': 'tutorial',
+      'where[series][equals]': String(seriesId),
+      'where[_status][equals]': 'published',
+      limit: 200,
+      depth: 1,
+      sort: 'chapterOrder',
+    },
+    { tags },
+  )
+  return res?.docs ?? []
+}
+
+export async function getEntryBySlug(slug: string): Promise<LibEntry | null> {
+  const res = await fetchCms<PayloadListResponse<LibEntry>>(
+    '/lib-entries',
+    {
+      'where[slug][equals]': slug,
+      'where[_status][equals]': 'published',
+      limit: 1,
+      depth: 2,
+    },
+    {
+      tags: ['lib-entries', `lib-entry:${slug}`],
+    },
+  )
+  return res?.docs?.[0] ?? null
+}
+
+export async function getArticles(params?: {
+  domain?: LibDomain
+  difficulty?: DifficultyLevel
+  tag?: string
+  limit?: number
+  excludeSlug?: string
+}): Promise<LibEntry[]> {
+  const query: Record<string, string | number | undefined> = {
+    'where[entryType][equals]': 'article',
+    'where[_status][equals]': 'published',
+    limit: params?.limit ?? 100,
+    depth: 1,
+    sort: '-publishedAt',
+  }
+
+  if (params?.domain) {
+    query['where[domain][equals]'] = params.domain
+  }
+  if (params?.difficulty) {
+    query['where[difficulty][equals]'] = params.difficulty
+  }
+  if (params?.tag) {
+    query['where[tags][contains]'] = params.tag
+  }
+  if (params?.excludeSlug) {
+    query['where[slug][not_equals]'] = params.excludeSlug
+  }
+
+  const tags = ['lib-entries']
+  if (params?.domain) tags.push(`lib-domain:${params.domain}`)
+
+  const res = await fetchCms<PayloadListResponse<LibEntry>>('/lib-entries', query, {
+    tags,
+  })
+  return res?.docs ?? []
+}
+
+export async function getPublishedEntries(limit = 200): Promise<LibEntry[]> {
+  const res = await fetchCms<PayloadListResponse<LibEntry>>(
+    '/lib-entries',
+    {
+      'where[_status][equals]': 'published',
+      limit,
+      depth: 1,
+      sort: '-publishedAt',
+    },
+    {
+      tags: ['lib-entries'],
+    },
+  )
+  return res?.docs ?? []
+}
+
+export async function getSeriesChapterCounts(): Promise<Map<string, number>> {
+  const res = await fetchCms<PayloadListResponse<LibEntry>>(
+    '/lib-entries',
+    {
+      'where[entryType][equals]': 'tutorial',
+      'where[_status][equals]': 'published',
+      limit: 500,
+      depth: 0,
+    },
+    {
+      tags: ['lib-entries'],
+    },
+  )
+
+  const counts = new Map<string, number>()
+  for (const entry of res?.docs ?? []) {
+    if (!entry.series) continue
+    const id =
+      typeof entry.series === 'object'
+        ? String(entry.series.id)
+        : String(entry.series)
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return counts
+}
+
+export async function getGlossaryTerms(params?: {
+  domain?: LibDomain
+  limit?: number
+}): Promise<LibGlossary[]> {
+  const query: Record<string, string | number | undefined> = {
+    limit: params?.limit ?? 500,
+    sort: 'enTerm',
+  }
+  if (params?.domain) {
+    query['where[domain][equals]'] = params.domain
+  }
+
+  const tags = ['lib-glossary']
+  if (params?.domain) tags.push(`lib-domain:${params.domain}`)
+
+  const res = await fetchCms<PayloadListResponse<LibGlossary>>(
+    '/lib-glossary',
+    query,
+    { tags },
+  )
+  return res?.docs ?? []
+}

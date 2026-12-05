@@ -1,0 +1,156 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+
+import { ArticleCard } from '@/components/cards/ArticleCard'
+import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
+import { AiSummaryCard } from '@/components/reader/AiSummaryCard'
+import { BiRenderer } from '@/components/reader/BiRenderer'
+import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
+import { TableOfContents } from '@/components/reader/TableOfContents'
+import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
+import { getArticles, getEntryBySlug } from '@/lib/cms'
+import { getDomainMeta } from '@/lib/domains'
+import { extractToc, formatDate } from '@/lib/utils'
+
+export const revalidate = 300
+
+interface ArticleDetailPageProps {
+  params: Promise<{ slug: string }>
+}
+
+export async function generateMetadata({
+  params,
+}: ArticleDetailPageProps): Promise<Metadata> {
+  const { slug } = await params
+  const entry = await getEntryBySlug(slug)
+  if (!entry) return { title: '文章未找到' }
+  return {
+    title: entry.title,
+    description: entry.aiSummary?.tldr || entry.sourceMeta?.originalTitle || undefined,
+  }
+}
+
+export default async function ArticleDetailPage({ params }: ArticleDetailPageProps) {
+  const { slug } = await params
+  const entry = await getEntryBySlug(slug)
+
+  if (!entry) {
+    notFound()
+  }
+
+  const relatedArticles = await getArticles({
+    domain: entry.domain,
+    excludeSlug: entry.slug,
+    limit: 4,
+  })
+
+  const toc = extractToc(entry.contentBlocks ?? [])
+  const domain = getDomainMeta(entry.domain)
+
+  return (
+    <div className="lib-container py-10">
+      <div className="mb-8">
+        <Link
+          href="/articles"
+          className="group inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.75} />
+          <span>返回深度长文</span>
+        </Link>
+      </div>
+
+      {/* Left-aligned 720px reading column + right-aligned TOC flush with container */}
+      <div className="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,720px)_240px] xl:justify-between">
+        <article className="w-full min-w-0 max-w-[720px]">
+          <header className="space-y-3 border-b border-border/80 pb-6">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
+              <Link
+                href={`/topics/${entry.domain}`}
+                className="font-medium text-foreground/80 hover:text-primary"
+              >
+                {domain.label}
+              </Link>
+              {entry.difficulty && (
+                <>
+                  <span className="text-border">·</span>
+                  <DifficultyIndicator level={entry.difficulty} />
+                </>
+              )}
+              {entry.readingTime ? (
+                <>
+                  <span className="text-border">·</span>
+                  <span>约 {entry.readingTime} 分钟</span>
+                </>
+              ) : null}
+              {entry.publishedAt && (
+                <>
+                  <span className="text-border">·</span>
+                  <span>{formatDate(entry.publishedAt)}</span>
+                </>
+              )}
+            </div>
+
+            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-[32px] sm:leading-[1.22]">
+              {entry.title}
+            </h1>
+
+            <div className="pt-1 xl:hidden">
+              <BilingualModeSwitcher variant="compact" />
+            </div>
+          </header>
+
+          <SourceMetaCard sourceMeta={entry.sourceMeta} />
+          <AiSummaryCard aiSummary={entry.aiSummary} />
+
+          <div className="mt-8">
+            <BiRenderer blocks={entry.contentBlocks} />
+          </div>
+
+          {entry.tags && entry.tags.length > 0 && (
+            <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground">
+              {entry.tags.map((tag) => (
+                <Link
+                  key={tag}
+                  href={`/articles?tag=${encodeURIComponent(tag)}`}
+                  className="hover:text-foreground"
+                >
+                  #{tag}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {relatedArticles.length > 0 && (
+            <section className="mt-16 space-y-2 border-t border-border pt-10">
+              <div className="flex items-baseline justify-between pb-2">
+                <h2 className="text-base font-semibold tracking-[-0.015em] text-foreground">
+                  同领域延伸阅读 · {domain.label}
+                </h2>
+                <Link
+                  href={`/topics/${entry.domain}`}
+                  className="group inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <span>全部</span>
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                </Link>
+              </div>
+              <div className="divide-y divide-border/60">
+                {relatedArticles.map((item) => (
+                  <ArticleCard key={item.id} article={item} />
+                ))}
+              </div>
+            </section>
+          )}
+        </article>
+
+        <div className="hidden xl:block">
+          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
+            <TableOfContents items={toc} />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,56 @@
+import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
+
+import type { Metadata } from 'next'
+import * as React from 'react'
+
+import { BilingualProvider } from '@/components/bilingual/BilingualProvider'
+import { SiteFooter } from '@/components/layout/SiteFooter'
+import { SiteHeader } from '@/components/layout/SiteHeader'
+import { ThemeProvider } from '@/components/layout/ThemeProvider'
+
+import './globals.css'
+
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://lib.xc2f.com'
+).replace(/\/+$/, '')
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'Lib 文库',
+    template: '%s · Lib 文库',
+  },
+  description: '计算机、人工智能、图形学、数学与物理的中英双语技术文库。',
+}
+
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('lib-theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'dark' || (!saved && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    }
+  } catch (e) {}
+})();
+`
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="zh-CN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="flex min-h-screen flex-col">
+        <ThemeProvider>
+          <BilingualProvider>
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+          </BilingualProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  )
+}
