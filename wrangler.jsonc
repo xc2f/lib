@@ -17,7 +17,7 @@
   "vars": {
     "CMS_API_URL": "https://xc2f.com",
     "NEXT_PUBLIC_SITE_URL": "https://lib.xc2f.com",
-    "CMS_REVALIDATE_SECONDS": "300"
+    "CMS_REVALIDATE_SECONDS": "3600",
   }
   // 如需跨 Worker 实例持久化 ISR 缓存，取消下方注释并在 Cloudflare 创建对应 R2 存储桶：
   // "r2_buckets": [
