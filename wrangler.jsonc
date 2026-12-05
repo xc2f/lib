@@ -6,19 +6,24 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "lib"
-    }
+      "service": "lib",
+    },
   ],
   "vars": {
     "CMS_API_URL": "https://xc2f.com",
     "NEXT_PUBLIC_SITE_URL": "https://lib.xc2f.com",
     "CMS_REVALIDATE_SECONDS": "3600",
-  }
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+  },
+  // ...
   // 如需跨 Worker 实例持久化 ISR 缓存，取消下方注释并在 Cloudflare 创建对应 R2 存储桶：
   // "r2_buckets": [
   //   {
