@@ -22,11 +22,16 @@ export function FigureBlockView({
 
   React.useEffect(() => {
     if (!zoomed) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setZoomed(false)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
   }, [zoomed])
 
   return (
@@ -64,13 +69,13 @@ export function FigureBlockView({
           role="dialog"
           aria-modal="true"
           onClick={() => setZoomed(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="animate-in fade-in-0 duration-150 fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4 backdrop-blur-sm"
         >
           <button
             type="button"
             onClick={() => setZoomed(false)}
             aria-label="关闭预览"
-            className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+            className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
           >
             <X className="h-5 w-5" />
           </button>
@@ -79,8 +84,16 @@ export function FigureBlockView({
             src={src}
             alt={alt}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+            className="max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
           />
+          {caption && (
+            <p
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-2xl text-center text-xs leading-relaxed text-white/75"
+            >
+              {caption}
+            </p>
+          )}
         </div>
       )}
     </>

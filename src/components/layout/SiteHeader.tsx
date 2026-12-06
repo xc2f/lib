@@ -10,10 +10,10 @@ import { CommandSearch } from '@/components/search/CommandSearch'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
-  { href: '/series', label: '专题系列' },
-  { href: '/articles', label: '深度长文' },
-  { href: '/topics', label: '学科领域' },
-  { href: '/glossary', label: '术语库' },
+  { href: '/series', label: '专题' },
+  { href: '/articles', label: '文章' },
+  { href: '/topics', label: '学科' },
+  { href: '/glossary', label: '术语' },
 ] as const
 
 export function SiteHeader() {

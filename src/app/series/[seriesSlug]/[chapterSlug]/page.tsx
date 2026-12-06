@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
 import { AiSummaryCard } from '@/components/reader/AiSummaryCard'
 import { BiRenderer } from '@/components/reader/BiRenderer'
-import { SeriesSidebar } from '@/components/reader/SeriesSidebar'
+import { SeriesChapterShell } from '@/components/reader/SeriesChapterShell'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
 import { TableOfContents } from '@/components/reader/TableOfContents'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
@@ -67,14 +67,12 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
 
   return (
     <div className="lib-container py-10">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_200px]">
-        <SeriesSidebar
-          series={series}
-          groups={groups}
-          currentChapterSlug={entry.slug}
-        />
-
-        <article className="mx-auto w-full min-w-0 max-w-[700px]">
+      <SeriesChapterShell
+        series={series}
+        groups={groups}
+        currentChapterSlug={entry.slug}
+        toc={<TableOfContents items={toc} />}
+      >
           <header className="space-y-3 border-b border-border/80 pb-6">
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <Link
@@ -205,14 +203,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               </Link>
             )}
           </nav>
-        </article>
-
-        <div className="hidden xl:block">
-          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
-            <TableOfContents items={toc} />
-          </div>
-        </div>
-      </div>
+      </SeriesChapterShell>
     </div>
   )
 }

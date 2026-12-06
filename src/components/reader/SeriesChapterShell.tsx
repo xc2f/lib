@@ -1,0 +1,95 @@
+'use client'
+
+import { List } from 'lucide-react'
+import * as React from 'react'
+
+import { SeriesSidebar } from '@/components/reader/SeriesSidebar'
+import { cn } from '@/lib/utils'
+import type { ChapterGroup, LibSeries } from '@/types/cms'
+
+const STORAGE_KEY = 'lib-series-sidebar-collapsed'
+
+interface SeriesChapterShellProps {
+  series: LibSeries
+  groups: ChapterGroup[]
+  currentChapterSlug: string
+  toc: React.ReactNode
+  children: React.ReactNode
+}
+
+export function SeriesChapterShell({
+  series,
+  groups,
+  currentChapterSlug,
+  toc,
+  children,
+}: SeriesChapterShellProps) {
+  const [collapsed, setCollapsed] = React.useState(false)
+
+  React.useEffect(() => {
+    try {
+      if (window.localStorage.getItem(STORAGE_KEY) === '1') {
+        setCollapsed(true)
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [])
+
+  const toggleCollapsed = React.useCallback((next: boolean) => {
+    setCollapsed(next)
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0')
+    } catch {
+      // Ignore storage errors
+    }
+  }, [])
+
+  return (
+    <div
+      className={cn(
+        'grid grid-cols-1 gap-10',
+        collapsed
+          ? 'xl:grid-cols-[minmax(0,760px)_220px] xl:gap-16'
+          : 'lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_200px]',
+      )}
+    >
+      <div className={cn(collapsed && 'lg:hidden')}>
+        <SeriesSidebar
+          series={series}
+          groups={groups}
+          currentChapterSlug={currentChapterSlug}
+          desktopCollapsed={collapsed}
+          onCollapseDesktop={() => toggleCollapsed(true)}
+        />
+      </div>
+
+      <article
+        className={cn(
+          'w-full min-w-0',
+          !collapsed && 'mx-auto max-w-[700px]',
+        )}
+      >
+        {collapsed && (
+          <div className="mb-4 hidden lg:block">
+            <button
+              type="button"
+              onClick={() => toggleCollapsed(false)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-muted/55 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <List className="h-3.5 w-3.5 opacity-80" strokeWidth={1.65} />
+              <span>章节目录</span>
+            </button>
+          </div>
+        )}
+        {children}
+      </article>
+
+      <div className="hidden xl:block">
+        <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] overflow-y-auto">
+          {toc}
+        </div>
+      </div>
+    </div>
+  )
+}

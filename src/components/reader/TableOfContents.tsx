@@ -14,6 +14,7 @@ interface TableOfContentsProps {
 
 export function TableOfContents({ items, className }: TableOfContentsProps) {
   const [activeId, setActiveId] = React.useState<string>(items[0]?.id ?? '')
+  const linkRefs = React.useRef<Record<string, HTMLAnchorElement | null>>({})
 
   React.useEffect(() => {
     if (items.length === 0) return
@@ -40,8 +41,27 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
     )
 
     elements.forEach((el) => observer.observe(el))
-    return () => observer.disconnect()
+
+    const onScroll = () => {
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 48
+      if (nearBottom) {
+        setActiveId(elements[elements.length - 1].id)
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [items])
+
+  React.useEffect(() => {
+    if (!activeId) return
+    linkRefs.current[activeId]?.scrollIntoView({ block: 'nearest' })
+  }, [activeId])
 
   return (
     <aside className={cn('space-y-6', className)}>
@@ -56,6 +76,9 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
               return (
                 <li key={item.id}>
                   <a
+                    ref={(el) => {
+                      linkRefs.current[item.id] = el
+                    }}
                     href={`#${item.id}`}
                     onClick={() => setActiveId(item.id)}
                     className={cn(

@@ -1,6 +1,6 @@
 'use client'
 
-import { Hash } from 'lucide-react'
+import { Check, Hash } from 'lucide-react'
 import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
@@ -19,53 +19,99 @@ interface BiHeadingViewProps {
 
 export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadingViewProps) {
   const { mode } = useBilingualMode()
-  const [pinned, setPinned] = React.useState(false)
-  const [hovered, setHovered] = React.useState(false)
+  const [expanded, setExpanded] = React.useState(false)
+  const [copied, setCopied] = React.useState(false)
+
+  const handleCopyAnchor = () => {
+    try {
+      const url = `${window.location.origin}${window.location.pathname}#${anchor}`
+      void navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Ignore clipboard errors
+    }
+  }
+
+  React.useEffect(() => {
+    if (mode === 'interlinear') {
+      setExpanded(false)
+    }
+  }, [mode])
 
   const Tag = level === 'h4' ? 'h4' : level === 'h3' ? 'h3' : 'h2'
 
+  const wrapperMarginClass =
+    level === 'h2' ? 'mt-12 mb-4' : level === 'h3' ? 'mt-9 mb-3' : 'mt-7 mb-2'
+
   const sizeClass =
     level === 'h2'
-      ? 'mt-12 mb-4 pb-2 border-b border-border/70 text-[1.45rem] font-semibold tracking-tight'
+      ? 'pb-2 border-b border-border/70 text-[1.45rem] font-semibold tracking-tight'
       : level === 'h3'
-        ? 'mt-9 mb-3 text-[1.2rem] font-semibold tracking-tight'
-        : 'mt-7 mb-2 text-[1.05rem] font-semibold'
+        ? 'text-[1.2rem] font-semibold tracking-tight'
+        : 'text-[1.05rem] font-semibold'
 
-  const showEn = Boolean(en) && (mode === 'interlinear' || pinned || hovered)
+  const showEn = Boolean(en) && (mode === 'interlinear' || expanded)
   const plainZh = stripInlineMarkdown(zh)
 
   return (
-    <div id={anchor} className="group scroll-mt-24">
+    <div id={anchor} className={cn('group scroll-mt-24', wrapperMarginClass)}>
       <Tag className={cn('relative flex items-baseline gap-2 text-foreground', sizeClass)}>
         <span>{zhNode ?? zh}</span>
         <a
           href={`#${anchor}`}
-          aria-label={`跳转到章节 ${plainZh}`}
-          className="inline-flex items-center text-muted-foreground/0 transition-colors hover:text-primary group-hover:text-muted-foreground/60"
+          onClick={handleCopyAnchor}
+          aria-label={`复制章节「${plainZh}」链接`}
+          title={copied ? '已复制小节链接' : '复制小节链接'}
+          className={cn(
+            'inline-flex items-center transition-colors',
+            copied
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-muted-foreground/0 hover:text-primary group-hover:text-muted-foreground/60',
+          )}
         >
-          <Hash className="h-4 w-4" />
+          {copied ? (
+            <Check className="h-3.5 w-3.5" strokeWidth={2} />
+          ) : (
+            <Hash className="h-4 w-4" />
+          )}
         </a>
         {mode === 'zh' && en && (
           <button
             type="button"
-            onClick={() => setPinned((v) => !v)}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            title={expanded ? '收起英文标题' : '展开英文标题'}
             className={cn(
               'ml-auto rounded border px-1.5 py-0.5 font-mono text-[10px] font-normal tracking-wider transition-all',
-              pinned
+              expanded
                 ? 'border-primary/50 bg-primary/10 text-primary opacity-100'
-                : 'border-border/70 bg-muted/50 text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100',
+                : 'border-border/70 bg-muted/50 text-muted-foreground opacity-0 hover:border-primary/40 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100',
             )}
           >
             EN
           </button>
         )}
       </Tag>
-      {showEn && en && (
-        <p className="-mt-2 mb-4 font-sans text-sm font-normal text-zinc-500 dark:text-zinc-400">
-          {enNode ?? en}
-        </p>
+
+      {en && (
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+            showEn ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          )}
+        >
+          <div className="overflow-hidden">
+            <p
+              className={cn(
+                'font-sans text-sm font-normal leading-relaxed text-zinc-500 dark:text-zinc-400',
+                level === 'h2' ? 'pt-2' : 'pt-1',
+              )}
+            >
+              {enNode ?? en}
+            </p>
+          </div>
+        </div>
       )}
     </div>
   )

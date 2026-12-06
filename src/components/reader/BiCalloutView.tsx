@@ -18,7 +18,7 @@ const VARIANT_CONFIG: Record<
   { label: string; borderClass: string }
 > = {
   note: {
-    label: '原著提示',
+    label: '提示',
     borderClass: 'border-l-primary',
   },
   warning: {
@@ -38,11 +38,16 @@ export function BiCalloutView({
   hasEn,
 }: BiCalloutViewProps) {
   const { mode } = useBilingualMode()
-  const [pinned, setPinned] = React.useState(false)
-  const [hovered, setHovered] = React.useState(false)
+  const [expanded, setExpanded] = React.useState(false)
+
+  React.useEffect(() => {
+    if (mode === 'interlinear') {
+      setExpanded(false)
+    }
+  }, [mode])
 
   const config = VARIANT_CONFIG[variant] ?? VARIANT_CONFIG.note
-  const showEn = hasEn && (mode === 'interlinear' || pinned || hovered)
+  const showEn = hasEn && (mode === 'interlinear' || expanded)
 
   return (
     <aside
@@ -58,26 +63,35 @@ export function BiCalloutView({
         {mode === 'zh' && hasEn && (
           <button
             type="button"
-            onClick={() => setPinned((v) => !v)}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            title={expanded ? '收起英文原文' : '展开英文原文'}
             className={cn(
-              'font-mono text-[10px] transition-opacity',
-              pinned
+              'font-mono text-[10px] transition-colors',
+              expanded
                 ? 'text-primary opacity-100'
-                : 'text-muted-foreground opacity-60 hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100',
+                : 'text-muted-foreground opacity-60 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100',
             )}
           >
-            {pinned ? '收起 EN' : 'EN'}
+            {expanded ? '收起 EN' : 'EN'}
           </button>
         )}
       </div>
 
       <div className="text-foreground/90">{zhNode}</div>
 
-      {showEn && enNode && (
-        <div className="mt-2.5 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-          {enNode}
+      {hasEn && enNode && (
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+            showEn ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          )}
+        >
+          <div className="overflow-hidden">
+            <div className="mt-2.5 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+              {enNode}
+            </div>
+          </div>
         </div>
       )}
     </aside>

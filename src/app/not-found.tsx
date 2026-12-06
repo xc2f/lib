@@ -23,7 +23,7 @@ export default function NotFound() {
           href="/series"
           className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-foreground hover:bg-accent"
         >
-          浏览专题系列
+          浏览专题
         </Link>
       </div>
     </div>

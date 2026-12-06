@@ -16,7 +16,7 @@ export interface DomainMeta {
 export const DOMAIN_LIST: DomainMeta[] = [
   {
     value: 'cs',
-    label: '计算机与工程',
+    label: '计算机',
     shortLabel: '计算机',
     enLabel: 'Computer Science',
     description: '编程语言、编译器、操作系统与分布式工程。',
@@ -24,13 +24,13 @@ export const DOMAIN_LIST: DomainMeta[] = [
   {
     value: 'ai',
     label: '人工智能',
-    shortLabel: 'AI',
+    shortLabel: '人工智能',
     enLabel: 'Artificial Intelligence',
     description: '大语言模型、Agent 设计、推理与深度学习。',
   },
   {
     value: 'graphics',
-    label: '计算机图形学',
+    label: '图形学',
     shortLabel: '图形学',
     enLabel: 'Computer Graphics',
     description: '渲染管线、光线追踪、物理材质与着色器。',
@@ -70,9 +70,9 @@ export const DIFFICULTY_META: Record<
   DifficultyLevel,
   { label: string; enLabel: string }
 > = {
-  beginner: { label: '入门', enLabel: 'Beginner' },
-  intermediate: { label: '进阶', enLabel: 'Intermediate' },
-  deep: { label: '硬核', enLabel: 'Deep Dive' },
+  beginner: { label: '初阶', enLabel: 'Beginner' },
+  intermediate: { label: '中阶', enLabel: 'Intermediate' },
+  deep: { label: '高阶', enLabel: 'Advanced' },
 }
 
 export const SERIES_TYPE_LABELS: Record<SeriesType, string> = {

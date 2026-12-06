@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: '专题系列',
+  title: '专题',
   description: '成套整理的双语技术教程与专题合集。',
 }
 
@@ -35,7 +35,7 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
     <div className="lib-container space-y-8 py-12">
       <div className="space-y-1.5">
         <div className="lib-eyebrow">SERIES</div>
-        <h1 className="lib-page-title">专题系列</h1>
+        <h1 className="lib-page-title">专题</h1>
         <p className="text-sm text-muted-foreground">
           成套整理的教程与专题，按章节顺序阅读。
         </p>

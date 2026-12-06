@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
@@ -11,8 +12,8 @@ import type { DifficultyLevel } from '@/types/cms'
 export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: '深度长文',
-  description: '跨学科独立深度长文双语精读列表，支持按学科、难度与标签筛选。',
+  title: '文章',
+  description: '跨学科独立文章双语精读列表，支持按学科、难度与标签筛选。',
 }
 
 interface ArticlesPageProps {
@@ -69,17 +70,17 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     .slice(0, 12)
 
   return (
-    <div className="lib-container space-y-8 py-12">
+    <div className="lib-container py-12">
       <div className="space-y-1.5">
         <div className="lib-eyebrow">ARTICLES</div>
-        <h1 className="lib-page-title">深度长文</h1>
+        <h1 className="lib-page-title">文章</h1>
         <p className="text-sm text-muted-foreground">
-          单篇译文与技术长文，可按学科、难度或标签筛选。
+          单篇译文与技术文章，可按学科、难度或标签筛选。
         </p>
       </div>
 
       {/* Unified underline tab bar */}
-      <div className="space-y-3">
+      <div className="mt-8 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
           <div className="flex flex-wrap items-center gap-5 text-[13.5px]">
             <Link
@@ -159,9 +160,10 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                   domain: activeDomain,
                   difficulty: activeDifficulty,
                 })}
-                className="font-medium text-foreground underline underline-offset-4"
+                className="inline-flex items-center gap-0.5 rounded-md bg-rose-500/[0.08] px-1.5 py-0.5 font-medium text-rose-600 transition-colors hover:bg-rose-500/15 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
               >
-                清除 #{activeTag}
+                <X className="h-3 w-3 shrink-0" strokeWidth={2} />
+                <span>清除 #{activeTag}</span>
               </Link>
             )}
             {popularTags.map(([tag]) => {
@@ -190,18 +192,20 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
       </div>
 
       {articles.length > 0 ? (
-        <div className="divide-y divide-border/60">
+        <div className="mt-3 divide-y divide-border/60">
           {articles.map((article) => (
             <ArticleCard key={article.id} article={article} />
           ))}
         </div>
       ) : (
-        <EmptyState
-          title="没有找到匹配的文章"
-          description="试试放宽筛选条件。"
-          actionHref="/articles"
-          actionLabel="重置筛选"
-        />
+        <div className="mt-8">
+          <EmptyState
+            title="没有找到匹配的文章"
+            description="试试放宽筛选条件。"
+            actionHref="/articles"
+            actionLabel="重置筛选"
+          />
+        </div>
       )}
     </div>
   )

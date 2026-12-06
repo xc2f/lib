@@ -104,10 +104,37 @@ export interface AiKeyTakeaway {
   detail: string
 }
 
+export interface PrerequisiteReference {
+  relationTo: 'lib-entries' | 'lib-series' | 'lib-glossary' | string
+  value:
+    | number
+    | string
+    | {
+        id?: number | string
+        slug?: string
+        title?: string
+        entryType?: EntryType
+        series?: LibSeries | number | string | null
+        domain?: LibDomain
+        enTerm?: string
+        zhTerm?: string
+      }
+}
+
+export interface PrerequisiteItem {
+  id?: string
+  text: string
+  linkType?: 'none' | 'reference' | 'custom' | null
+  url?: string | null
+  href?: string | null
+  newTab?: boolean | null
+  reference?: PrerequisiteReference | null
+}
+
 export interface AiSummary {
   regenerateFlag?: boolean | null
   tldr?: string | null
-  prerequisites?: Array<{ id?: string; text: string }> | null
+  prerequisites?: PrerequisiteItem[] | null
   keyTakeaways?: AiKeyTakeaway[] | null
 }
 
@@ -119,7 +146,7 @@ export interface LibSeries {
   seriesType: SeriesType
   status: SeriesStatus
   description?: string | null
-  prerequisites?: Array<{ id?: string; text: string }> | null
+  prerequisites?: PrerequisiteItem[] | null
   coverImage?: MediaDoc | number | string | null
   sectionGroups?: Array<{ id?: string; title: string }> | null
   createdAt: string

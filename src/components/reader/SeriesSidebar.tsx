@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronsLeft, Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 
@@ -11,6 +11,8 @@ interface SeriesSidebarProps {
   series: LibSeries
   groups: ChapterGroup[]
   currentChapterSlug: string
+  onCollapseDesktop?: () => void
+  desktopCollapsed?: boolean
 }
 
 function SidebarContent({
@@ -18,6 +20,7 @@ function SidebarContent({
   groups,
   currentChapterSlug,
   onNavigate,
+  onCollapseDesktop,
 }: SeriesSidebarProps & { onNavigate?: () => void }) {
   const [collapsed, setCollapsed] = React.useState<Record<string, boolean>>({})
 
@@ -27,14 +30,25 @@ function SidebarContent({
 
   return (
     <div className="space-y-5">
-      <div className="border-b border-border/70 pb-3">
+      <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
         <Link
           href={`/series/${series.slug}`}
           onClick={onNavigate}
-          className="line-clamp-2 text-sm font-semibold text-foreground hover:text-primary"
+          className="line-clamp-2 text-sm font-semibold leading-snug text-foreground hover:text-primary"
         >
           {series.title}
         </Link>
+        {onCollapseDesktop && (
+          <button
+            type="button"
+            onClick={onCollapseDesktop}
+            aria-label="收起章节目录"
+            title="收起章节目录"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
+          >
+            <ChevronsLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
+          </button>
+        )}
       </div>
 
       <nav aria-label="章节目录" className="space-y-4">
@@ -94,6 +108,8 @@ export function SeriesSidebar({
   series,
   groups,
   currentChapterSlug,
+  onCollapseDesktop,
+  desktopCollapsed = false,
 }: SeriesSidebarProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
 
@@ -147,15 +163,18 @@ export function SeriesSidebar({
         </div>
       )}
 
-      <aside className="hidden lg:block">
-        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-4">
-          <SidebarContent
-            series={series}
-            groups={groups}
-            currentChapterSlug={currentChapterSlug}
-          />
-        </div>
-      </aside>
+      {!desktopCollapsed && (
+        <aside className="hidden h-full lg:block">
+          <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] overflow-y-auto pr-4">
+            <SidebarContent
+              series={series}
+              groups={groups}
+              currentChapterSlug={currentChapterSlug}
+              onCollapseDesktop={onCollapseDesktop}
+            />
+          </div>
+        </aside>
+      )}
     </>
   )
 }

@@ -19,7 +19,7 @@ export const BILINGUAL_MODES: Array<{
     value: 'zh',
     label: '中文',
     shortLabel: '中文',
-    description: '仅看中文，悬停或点击段落右侧 EN 可看原文',
+    description: '仅看中文，点击段落右侧 EN 可展开原文',
   },
   {
     value: 'interlinear',
@@ -84,6 +84,27 @@ export function BilingualProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+      if (e.key.toLowerCase() !== 'b') return
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      e.preventDefault()
+      cycleMode()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [cycleMode])
+
   const value = React.useMemo(
     () => ({ mode, setMode, cycleMode, hydrated }),
     [mode, setMode, cycleMode, hydrated],
@@ -110,9 +131,17 @@ export function BilingualModeSwitcher({
   if (variant === 'panel') {
     return (
       <div className={cn('space-y-2', className)}>
-        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <Languages className="h-3.5 w-3.5" />
-          <span>阅读视图</span>
+        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <Languages className="h-3.5 w-3.5" />
+            <span>阅读视图</span>
+          </div>
+          <kbd
+            title="按 B 键快速切换阅读视图"
+            className="rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground/80"
+          >
+            B
+          </kbd>
         </div>
         <div
           role="radiogroup"

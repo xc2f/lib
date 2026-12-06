@@ -8,8 +8,8 @@ import { DOMAIN_LIST } from '@/lib/domains'
 export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: '学科领域',
-  description: '跨形态学科枢纽，按一级学科横向聚合专题系列、深度长文与双语术语。',
+  title: '学科',
+  description: '按一级学科横向聚合专题、文章与双语术语。',
 }
 
 export default async function TopicsIndexPage() {
@@ -22,10 +22,10 @@ export default async function TopicsIndexPage() {
   return (
     <div className="lib-container space-y-8 py-12">
       <div className="space-y-1.5">
-        <div className="lib-eyebrow">DISCIPLINES</div>
-        <h1 className="lib-page-title">学科领域</h1>
+        <div className="lib-eyebrow">TOPICS</div>
+        <h1 className="lib-page-title">学科</h1>
         <p className="text-sm text-muted-foreground">
-          按学科查看对应的专题、长文和术语。
+          按学科查看对应的专题、文章和术语。
         </p>
       </div>
 
@@ -59,11 +59,11 @@ export default async function TopicsIndexPage() {
                 </p>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2.5 text-xs tabular-nums text-muted-foreground md:justify-end">
-                <span>{sCount} 系列</span>
-                <span className="text-border">·</span>
-                <span>{aCount} 长文</span>
-                <span className="text-border">·</span>
+              <div className="flex shrink-0 items-center gap-2.5 text-xs tabular-nums text-muted-foreground md:grid md:grid-cols-[56px_auto_56px_auto_64px] md:items-center md:gap-2 md:text-right">
+                <span>{sCount} 专题</span>
+                <span className="text-center text-border">·</span>
+                <span>{aCount} 文章</span>
+                <span className="text-center text-border">·</span>
                 <span>{gCount} 术语</span>
               </div>
             </Link>

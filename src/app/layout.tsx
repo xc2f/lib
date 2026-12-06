@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import * as React from 'react'
 
 import { BilingualProvider } from '@/components/bilingual/BilingualProvider'
+import { BackToTop } from '@/components/layout/BackToTop'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
@@ -29,8 +30,10 @@ const themeInitScript = `
   try {
     var saved = localStorage.getItem('lib-theme');
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (saved === 'dark' || (!saved && prefersDark)) {
+    if (saved === 'dark' || ((!saved || saved === 'system') && prefersDark)) {
       document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
     }
   } catch (e) {}
 })();
@@ -48,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SiteHeader />
             <main className="flex-1">{children}</main>
             <SiteFooter />
+            <BackToTop />
           </BilingualProvider>
         </ThemeProvider>
       </body>

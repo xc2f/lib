@@ -111,7 +111,7 @@ export async function getSeriesBySlug(slug: string): Promise<LibSeries | null> {
     {
       'where[slug][equals]': slug,
       limit: 1,
-      depth: 1,
+      depth: 2,
     },
     {
       tags: ['lib-series', `lib-series:${slug}`],

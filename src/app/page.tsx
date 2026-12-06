@@ -24,16 +24,16 @@ export default async function HomePage() {
   ])
 
   return (
-    <div className="lib-container space-y-16 py-12 sm:py-14">
+    <div className="lib-container space-y-12 py-10 sm:py-12">
       {/* Editorial Intro */}
-      <section className="space-y-6 border-b border-border/80 pb-10">
+      <section className="space-y-5 border-b border-border/80 pb-8">
         <div className="space-y-2.5">
           <div className="lib-eyebrow">LIBRARY</div>
           <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[36px] sm:leading-[1.15]">
             Lib 文库
           </h1>
           <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-            收录计算机、AI、图形学与数理方向的中英双语教程与长文，方便对照原文慢读。
+            收录计算机、AI、图形学与数理方向的中英双语教程与文章，方便对照原文慢读。
           </p>
         </div>
 
@@ -58,18 +58,18 @@ export default async function HomePage() {
 
       {/* Series */}
       <section className="space-y-5">
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-end justify-between">
           <div className="space-y-0.5">
             <div className="lib-eyebrow">SERIES</div>
-            <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-              专题系列
+            <h2 className="text-lg font-semibold leading-tight tracking-[-0.015em] text-foreground">
+              专题
             </h2>
           </div>
           <Link
             href="/series"
             className="group inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <span>全部系列</span>
+            <span>全部专题</span>
             <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
           </Link>
         </div>
@@ -86,26 +86,26 @@ export default async function HomePage() {
           </div>
         ) : (
           <EmptyState
-            title="暂无专题系列"
-            description="发布新的专题系列后，会显示在这里。"
+            title="暂无专题"
+            description="发布新的专题后，会显示在这里。"
           />
         )}
       </section>
 
       {/* Latest Deep Articles */}
       <section className="space-y-4">
-        <div className="flex items-baseline justify-between border-b border-border/80 pb-3.5">
+        <div className="flex items-end justify-between border-b border-border/80 pb-3.5">
           <div className="space-y-0.5">
             <div className="lib-eyebrow">ARTICLES</div>
-            <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-              最新长文
+            <h2 className="text-lg font-semibold leading-tight tracking-[-0.015em] text-foreground">
+              最新文章
             </h2>
           </div>
           <Link
             href="/articles"
             className="group inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <span>全部长文</span>
+            <span>全部文章</span>
             <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
           </Link>
         </div>
@@ -119,18 +119,18 @@ export default async function HomePage() {
         ) : (
           <EmptyState
             title="暂无文章"
-            description="发布新的长文后，会显示在这里。"
+            description="发布新的文章后，会显示在这里。"
           />
         )}
       </section>
 
       {/* Glossary quick strip */}
       {glossaryTerms.length > 0 && (
-        <section className="space-y-4 border-t border-border/80 pt-10">
-          <div className="flex items-baseline justify-between">
+        <section className="space-y-4 border-t border-border/80 pt-8">
+          <div className="flex items-end justify-between">
             <div className="space-y-0.5">
               <div className="lib-eyebrow">GLOSSARY</div>
-              <h2 className="text-base font-semibold tracking-[-0.015em] text-foreground">
+              <h2 className="text-base font-semibold leading-tight tracking-[-0.015em] text-foreground">
                 常用术语
               </h2>
             </div>

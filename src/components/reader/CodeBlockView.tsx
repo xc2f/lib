@@ -3,6 +3,54 @@
 import { Check, Copy, FileCode2 } from 'lucide-react'
 import * as React from 'react'
 
+const LANGUAGE_LABELS: Record<string, string> = {
+  ts: 'TypeScript',
+  typescript: 'TypeScript',
+  tsx: 'TSX',
+  js: 'JavaScript',
+  javascript: 'JavaScript',
+  jsx: 'JSX',
+  py: 'Python',
+  python: 'Python',
+  cpp: 'C++',
+  'c++': 'C++',
+  c: 'C',
+  cs: 'C#',
+  csharp: 'C#',
+  rs: 'Rust',
+  rust: 'Rust',
+  go: 'Go',
+  java: 'Java',
+  sh: 'Shell',
+  bash: 'Bash',
+  zsh: 'Zsh',
+  json: 'JSON',
+  yaml: 'YAML',
+  yml: 'YAML',
+  toml: 'TOML',
+  sql: 'SQL',
+  html: 'HTML',
+  css: 'CSS',
+  scss: 'SCSS',
+  md: 'Markdown',
+  markdown: 'Markdown',
+  glsl: 'GLSL',
+  wgsl: 'WGSL',
+  hlsl: 'HLSL',
+  cuda: 'CUDA',
+  tex: 'LaTeX',
+  latex: 'LaTeX',
+  text: 'Text',
+  plaintext: 'Text',
+  txt: 'Text',
+}
+
+function formatLanguageLabel(language?: string): string {
+  const clean = language?.trim()
+  if (!clean) return 'Code'
+  return LANGUAGE_LABELS[clean.toLowerCase()] ?? clean
+}
+
 interface CodeBlockViewProps {
   html: string
   rawCode: string
@@ -40,13 +88,13 @@ export function CodeBlockView({
               {filename}
             </span>
           ) : (
-            <span className="font-mono text-[11px] uppercase tracking-wider">
-              {language || 'code'}
+            <span className="lib-meta-tag bg-background/85 dark:bg-background/40">
+              {formatLanguageLabel(language)}
             </span>
           )}
           {filename && language && (
-            <span className="rounded border border-border/70 bg-background/80 px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
-              {language}
+            <span className="lib-meta-tag bg-background/85 dark:bg-background/40">
+              {formatLanguageLabel(language)}
             </span>
           )}
         </div>

@@ -85,7 +85,7 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
       <section className="space-y-5">
         <div className="flex items-baseline justify-between">
           <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-            专题系列 <span className="text-sm font-normal text-muted-foreground">({seriesList.length})</span>
+            专题 <span className="text-sm font-normal text-muted-foreground">({seriesList.length})</span>
           </h2>
           <Link
             href={`/series?domain=${rawDomain}`}
@@ -108,8 +108,8 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
           </div>
         ) : (
           <EmptyState
-            title={`${domain.label}暂无专题系列`}
-            description="在后台创建属于该学科的专题系列后将自动展示在此处。"
+            title={`${domain.label}暂无专题`}
+            description="在后台创建属于该学科的专题后将自动展示在此处。"
           />
         )}
       </section>
@@ -118,7 +118,7 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
       <section className="space-y-3">
         <div className="flex items-baseline justify-between border-b border-border/80 pb-3">
           <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-            深度长文 <span className="text-sm font-normal text-muted-foreground">({articles.length})</span>
+            文章 <span className="text-sm font-normal text-muted-foreground">({articles.length})</span>
           </h2>
           <Link
             href={`/articles?domain=${rawDomain}`}
@@ -137,8 +137,8 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
           </div>
         ) : (
           <EmptyState
-            title={`${domain.label}暂无深度长文`}
-            description="在后台发布属于该学科的深度长文后将自动展示在此处。"
+            title={`${domain.label}暂无文章`}
+            description="在后台发布属于该学科的文章后将自动展示在此处。"
           />
         )}
       </section>

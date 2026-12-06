@@ -183,56 +183,73 @@ export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
   return (
     <Link
       href={`/series/${series.slug}`}
-      className="group flex flex-col overflow-hidden rounded-xl bg-card ring-1 ring-border/70 transition-all duration-200 hover:ring-foreground/20 hover:shadow-[0_6px_20px_rgba(0,0,0,0.04)] dark:hover:shadow-[0_6px_20px_rgba(0,0,0,0.3)]"
+      className="group flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_12px_32px_-14px_rgba(0,0,0,0.5)]"
     >
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted/55">
+      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border/50 bg-muted/45">
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={coverUrl}
             alt={series.title}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="relative flex h-full w-full flex-col justify-between p-5">
+          <div className="relative flex h-full w-full flex-col justify-between p-4">
             <DefaultCoverPattern domain={series.domain} />
-            <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-background/80 text-muted-foreground ring-1 ring-border/60">
+            <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-background/85 text-muted-foreground backdrop-blur-sm transition-colors group-hover:text-foreground">
               <DomainIcon domain={series.domain} className="h-4 w-4" />
             </div>
-            <div className="relative z-10 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground/80">
+            <div className="relative z-10 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground/75">
               {domain.enLabel}
             </div>
           </div>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-6">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-          <span className="font-mono uppercase tracking-[0.08em] text-foreground/75">
-            {domain.shortLabel} · {SERIES_TYPE_LABELS[series.seriesType]}
-          </span>
-          <span className="tabular-nums">{SERIES_STATUS_LABELS[series.status]}</span>
+      <div className="flex flex-1 flex-col p-5">
+        <div className="mb-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <span className="font-medium text-foreground/80">{domain.label}</span>
+              <span className="text-border">·</span>
+              <span>{SERIES_TYPE_LABELS[series.seriesType]}</span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] tabular-nums">
+              <span
+                aria-hidden="true"
+                className={
+                  series.status === 'ongoing'
+                    ? 'h-1.5 w-1.5 rounded-full bg-emerald-500/80'
+                    : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'
+                }
+              />
+              {SERIES_STATUS_LABELS[series.status]}
+            </span>
+          </div>
+
+          <h3 className="mt-2.5 text-[16px] font-semibold leading-[1.38] tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
+            {series.title}
+          </h3>
+
+          {series.description && (
+            <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.68] text-muted-foreground">
+              {series.description}
+            </p>
+          )}
         </div>
 
-        <h3 className="mt-3 text-[16.5px] font-semibold leading-[1.35] tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
-          {series.title}
-        </h3>
-
-        {series.description && (
-          <p className="mt-2 line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">
-            {series.description}
-          </p>
-        )}
-
-        <div className="mt-auto flex items-center justify-between pt-6 text-xs text-muted-foreground">
+        <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-3.5 text-xs text-muted-foreground">
           <span className="tabular-nums">
-            {chapterCount && chapterCount > 0 ? `${chapterCount} 篇` : ''}
+            {chapterCount && chapterCount > 0 ? `共 ${chapterCount} 篇` : '筹备中'}
           </span>
-          <ChevronRight
-            className="h-3.5 w-3.5 text-muted-foreground/60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground"
-            strokeWidth={1.75}
-          />
+          <span className="inline-flex items-center gap-0.5 font-medium text-muted-foreground/80 transition-colors group-hover:text-primary">
+            <span>阅读</span>
+            <ChevronRight
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              strokeWidth={1.75}
+            />
+          </span>
         </div>
       </div>
     </Link>

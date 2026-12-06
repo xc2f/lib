@@ -23,7 +23,7 @@ export function SiteFooter() {
               </Link>
             ))}
             <Link href="/glossary" className="transition-colors hover:text-foreground">
-              术语库
+              术语
             </Link>
           </div>
         </div>

@@ -20,21 +20,18 @@ export function BiParagraphView({
   hasEn,
 }: BiParagraphViewProps) {
   const { mode } = useBilingualMode()
-  const [pinned, setPinned] = React.useState(false)
-  const [hovered, setHovered] = React.useState(false)
+  const [expanded, setExpanded] = React.useState(false)
 
   React.useEffect(() => {
     if (mode === 'interlinear') {
-      setPinned(false)
-      setHovered(false)
+      setExpanded(false)
     }
   }, [mode])
 
-  const peekOpen = pinned || hovered
-  const showEn = hasEn && (mode === 'interlinear' || peekOpen)
+  const showEn = hasEn && (mode === 'interlinear' || expanded)
 
   return (
-    <div className="group relative my-5">
+    <div className={cn('group relative', mode === 'interlinear' ? 'my-6' : 'my-5')}>
       <div className="relative pr-0 sm:pr-10">
         <div className="text-[15.5px] leading-[1.9] tracking-[0.005em] text-foreground/95 sm:text-[16px]">
           {zhNode}
@@ -43,16 +40,14 @@ export function BiParagraphView({
         {mode === 'zh' && hasEn && (
           <button
             type="button"
-            onClick={() => setPinned((prev) => !prev)}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            aria-expanded={peekOpen}
-            title={pinned ? '收起英文原文' : '悬停预览 / 点击固定英文原文'}
+            onClick={() => setExpanded((prev) => !prev)}
+            aria-expanded={expanded}
+            title={expanded ? '收起英文原文' : '展开英文原文'}
             className={cn(
               'mt-1.5 inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider transition-all sm:absolute sm:right-0 sm:top-1 sm:mt-0',
-              pinned
+              expanded
                 ? 'border-primary/50 bg-primary/10 text-primary opacity-100'
-                : 'border-border/80 bg-muted/60 text-muted-foreground opacity-55 hover:border-primary/40 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100',
+                : 'border-border/80 bg-muted/60 text-muted-foreground opacity-55 hover:border-primary/40 hover:bg-primary/[0.05] hover:text-primary sm:opacity-0 sm:group-hover:opacity-100',
             )}
           >
             EN
@@ -60,14 +55,18 @@ export function BiParagraphView({
         )}
       </div>
 
-      {showEn && enNode && (
+      {hasEn && enNode && (
         <div
           className={cn(
-            'mt-2.5 border-l-2 border-border pl-3.5 text-[14px] leading-[1.72] tracking-[-0.005em] text-muted-foreground',
-            mode === 'zh' && 'animate-in fade-in-0 slide-in-from-top-1 duration-150',
+            'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+            showEn ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
           )}
         >
-          {enNode}
+          <div className="overflow-hidden">
+            <div className="mt-2.5 border-l-2 border-border pl-3.5 text-[14px] leading-[1.72] tracking-[-0.005em] text-muted-foreground">
+              {enNode}
+            </div>
+          </div>
         </div>
       )}
 

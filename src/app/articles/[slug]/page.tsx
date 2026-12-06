@@ -57,13 +57,13 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           className="group inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.75} />
-          <span>返回深度长文</span>
+          <span>返回文章</span>
         </Link>
       </div>
 
-      {/* Left-aligned 720px reading column + right-aligned TOC flush with container */}
-      <div className="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,720px)_240px] xl:justify-between">
-        <article className="w-full min-w-0 max-w-[720px]">
+      {/* Optimal 760px reading column + right TOC with clean 64px gutter */}
+      <div className="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,760px)_240px] xl:gap-16">
+        <article className="w-full min-w-0">
           <header className="space-y-3 border-b border-border/80 pb-6">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Link
@@ -146,7 +146,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         </article>
 
         <div className="hidden xl:block">
-          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
+          <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] overflow-y-auto">
             <TableOfContents items={toc} />
           </div>
         </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  ArrowUpRight,
   BookOpen,
   FileText,
   Languages,
@@ -16,6 +17,17 @@ import type { SearchResultItem } from '@/app/api/search/route'
 import { getDomainMeta } from '@/lib/domains'
 import { cn } from '@/lib/utils'
 
+export const OPEN_SEARCH_EVENT = 'lib:open-search'
+
+export function openGlobalSearch(query = '') {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(
+    new CustomEvent<{ query?: string }>(OPEN_SEARCH_EVENT, {
+      detail: { query },
+    }),
+  )
+}
+
 interface CommandSearchProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -25,9 +37,9 @@ const KIND_META: Record<
   SearchResultItem['kind'],
   { label: string; icon: React.ComponentType<{ className?: string }> }
 > = {
-  article: { label: '长文', icon: FileText },
+  article: { label: '文章', icon: FileText },
   chapter: { label: '章节', icon: BookOpen },
-  series: { label: '系列', icon: Layers },
+  series: { label: '专题', icon: Layers },
   glossary: { label: '术语', icon: Languages },
 }
 
@@ -40,6 +52,20 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
   const [activeIndex, setActiveIndex] = React.useState(0)
 
   React.useEffect(() => {
+    const onOpenSearch = (e: Event) => {
+      const detail = (e as CustomEvent<{ query?: string }>).detail
+      setQuery(detail?.query ?? '')
+      setActiveIndex(0)
+      onOpenChange(true)
+    }
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpenSearch)
+    const trimmedQuery = query.trim()
+  const encodedQuery = encodeURIComponent(trimmedQuery)
+
+  return () => window.removeEventListener(OPEN_SEARCH_EVENT, onOpenSearch)
+  }, [onOpenChange])
+
+  React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
@@ -49,7 +75,10 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    const trimmedQuery = query.trim()
+  const encodedQuery = encodeURIComponent(trimmedQuery)
+
+  return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onOpenChange])
 
   React.useEffect(() => {
@@ -84,7 +113,10 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       }
     }, query ? 180 : 0)
 
-    return () => {
+    const trimmedQuery = query.trim()
+  const encodedQuery = encodeURIComponent(trimmedQuery)
+
+  return () => {
       window.clearTimeout(timer)
       controller.abort()
     }
@@ -111,6 +143,9 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       navigate(results[activeIndex].href)
     }
   }
+
+  const trimmedQuery = query.trim()
+  const encodedQuery = encodeURIComponent(trimmedQuery)
 
   return (
     <div
@@ -149,12 +184,45 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
 
         <div className="max-h-[58vh] overflow-y-auto p-1.5">
           {results.length === 0 ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">
-              {loading
-                ? '检索中...'
-                : query
-                  ? `未找到与「${query}」相关的内容`
-                  : '暂无已发布内容'}
+            <div className="px-4 py-9 text-center">
+              <p className="text-sm text-muted-foreground">
+                {loading
+                  ? '检索中...'
+                  : trimmedQuery
+                    ? `站内未找到与「${trimmedQuery}」相关的内容`
+                    : '暂无已发布内容'}
+              </p>
+
+              {!loading && trimmedQuery && (
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/glossary?q=${encodedQuery}`)}
+                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
+                  >
+                    <span>在术语库中查看</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-65" />
+                  </button>
+                  <a
+                    href={`https://zh.wikipedia.org/w/index.php?search=${encodedQuery}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
+                  >
+                    <span>维基百科</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-65" />
+                  </a>
+                  <a
+                    href={`https://www.google.com/search?q=${encodedQuery}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
+                  >
+                    <span>Google 搜索</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-65" />
+                  </a>
+                </div>
+              )}
             </div>
           ) : (
             <ul className="space-y-0.5">
@@ -164,7 +232,10 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
                 const domain = getDomainMeta(item.domain)
                 const active = idx === activeIndex
 
-                return (
+                const trimmedQuery = query.trim()
+  const encodedQuery = encodeURIComponent(trimmedQuery)
+
+  return (
                   <li key={item.id}>
                     <button
                       type="button"
@@ -196,6 +267,40 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
             </ul>
           )}
         </div>
+
+        {trimmedQuery && results.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/25 px-4 py-2 text-[11px] text-muted-foreground">
+            <span>延伸检索</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => navigate(`/glossary?q=${encodedQuery}`)}
+                className="inline-flex items-center gap-0.5 transition-colors hover:text-foreground"
+              >
+                <span>术语库</span>
+                <ArrowUpRight className="h-3 w-3 opacity-60" />
+              </button>
+              <a
+                href={`https://zh.wikipedia.org/w/index.php?search=${encodedQuery}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 transition-colors hover:text-foreground"
+              >
+                <span>维基百科</span>
+                <ArrowUpRight className="h-3 w-3 opacity-60" />
+              </a>
+              <a
+                href={`https://www.google.com/search?q=${encodedQuery}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 transition-colors hover:text-foreground"
+              >
+                <span>Google</span>
+                <ArrowUpRight className="h-3 w-3 opacity-60" />
+              </a>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 
 import { EmptyState } from '@/components/cards/EmptyState'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
+import { PrerequisiteChip } from '@/components/reader/PrerequisiteChip'
 import { getSeriesBySlug, getSeriesChapters, resolveMediaUrl } from '@/lib/cms'
 import {
   getDomainMeta,
@@ -51,48 +52,49 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
   return (
     <div className="lib-container space-y-12 py-12">
       {/* Top section aligned to unified container */}
-      <div className="grid grid-cols-1 gap-10 border-b border-border/80 pb-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="space-y-5">
-          <nav className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Link href="/series" className="hover:text-foreground">
-              专题系列
-            </Link>
-            <span className="text-border">/</span>
-            <Link href={`/topics/${series.domain}`} className="hover:text-foreground">
-              {domain.label}
-            </Link>
-          </nav>
-
-          <div className="space-y-2">
-            <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-              {domain.shortLabel} · {SERIES_TYPE_LABELS[series.seriesType]} ·{' '}
-              {SERIES_STATUS_LABELS[series.status]} · {orderedChapters.length} 篇
+      <div
+        className={
+          coverUrl
+            ? 'grid grid-cols-1 gap-10 border-b border-border/80 pb-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start'
+            : 'border-b border-border/80 pb-10'
+        }
+      >
+        <div className="max-w-2xl space-y-6">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
+              <nav aria-label="面包屑" className="inline-flex items-center gap-1.5">
+                <Link href="/series" className="transition-colors hover:text-foreground">
+                  专题
+                </Link>
+                <span className="text-border">/</span>
+                <Link
+                  href={`/topics/${series.domain}`}
+                  className="font-medium text-foreground/80 transition-colors hover:text-primary"
+                >
+                  {domain.label}
+                </Link>
+              </nav>
+              <span className="text-border">·</span>
+              <span>{SERIES_TYPE_LABELS[series.seriesType]}</span>
+              <span className="text-border">·</span>
+              <span>{SERIES_STATUS_LABELS[series.status]}</span>
+              <span className="text-border">·</span>
+              <span>{orderedChapters.length} 篇</span>
             </div>
-            <h1 className="lib-page-title sm:text-[34px]">{series.title}</h1>
+
+            <h1 className="lib-page-title sm:text-[34px] sm:leading-[1.2]">
+              {series.title}
+            </h1>
+
+            {series.description && (
+              <p className="text-[15px] leading-[1.75] text-muted-foreground">
+                {series.description}
+              </p>
+            )}
           </div>
 
-          {series.description && (
-            <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-              {series.description}
-            </p>
-          )}
-
-          {prerequisites.length > 0 && (
-            <div className="flex flex-wrap items-baseline gap-2 pt-1 text-xs">
-              <span className="font-medium text-muted-foreground">前置知识：</span>
-              {prerequisites.map((item, idx) => (
-                <span
-                  key={item.id ?? idx}
-                  className="rounded-md border border-border/80 bg-card px-2 py-0.5 text-foreground/85"
-                >
-                  {item.text}
-                </span>
-              ))}
-            </div>
-          )}
-
           {firstChapter && (
-            <div className="pt-2">
+            <div>
               <Link
                 href={`/series/${series.slug}/${firstChapter.slug}`}
                 className="group inline-flex h-9 items-center gap-1 rounded-md bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
@@ -100,6 +102,17 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                 <span>开始阅读第一章</span>
                 <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.85} />
               </Link>
+            </div>
+          )}
+
+          {prerequisites.length > 0 && (
+            <div className="space-y-2.5 border-t border-border/60 pt-5">
+              <div className="text-xs font-medium text-muted-foreground">前置知识</div>
+              <div className="flex flex-wrap gap-2">
+                {prerequisites.map((item, idx) => (
+                  <PrerequisiteChip key={item.id ?? `${item.text}-${idx}`} item={item} />
+                ))}
+              </div>
             </div>
           )}
         </div>

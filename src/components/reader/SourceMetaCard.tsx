@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 
 import { formatDate } from '@/lib/utils'
 import type { SourceMeta } from '@/types/cms'
@@ -23,20 +23,25 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
   return (
     <section
       aria-label="原著溯源"
-      className="my-5 rounded-lg bg-muted/35 px-4 py-3 text-xs leading-relaxed text-muted-foreground"
+      className="border-b border-border/60 py-3.5 text-xs leading-relaxed text-muted-foreground"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         {sourceMeta.originalTitle ? (
-          <div className="text-[13.5px] font-medium text-foreground/90">
+          <div className="text-[13px] font-medium text-foreground/85">
             {sourceMeta.sourceUrl ? (
               <a
                 href={sourceMeta.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-primary hover:underline underline-offset-4"
+                className="group inline-flex items-baseline gap-1 transition-colors hover:text-primary"
               >
-                <span>{sourceMeta.originalTitle}</span>
-                <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
+                <span className="underline decoration-border underline-offset-4 transition-colors group-hover:decoration-primary/50">
+                  {sourceMeta.originalTitle}
+                </span>
+                <ArrowUpRight
+                  className="h-3 w-3 shrink-0 translate-y-[1px] text-muted-foreground transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                  strokeWidth={1.75}
+                />
               </a>
             ) : (
               sourceMeta.originalTitle
@@ -48,20 +53,19 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
               href={sourceMeta.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              className="group inline-flex items-center gap-1 font-medium text-primary hover:underline underline-offset-4"
             >
               <span>查看英文原文</span>
-              <ExternalLink className="h-3 w-3" />
+              <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
             </a>
           )
         )}
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground/70">
-          SOURCE
-        </span>
+
+        <span className="lib-meta-tag shrink-0">Source</span>
       </div>
 
       {details.length > 0 && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] tabular-nums text-muted-foreground/85">
           {details.map((item, idx) => (
             <span key={`${item}-${idx}`} className="inline-flex items-center gap-2">
               {idx > 0 && <span className="text-border">·</span>}
