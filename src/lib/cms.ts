@@ -6,6 +6,7 @@ import type {
   LibSeries,
   MediaDoc,
   PayloadListResponse,
+  SeriesType,
 } from '@/types/cms'
 
 const DEFAULT_REVALIDATE = Number(process.env.CMS_REVALIDATE_SECONDS || 300)
@@ -83,6 +84,51 @@ async function fetchCms<T>(
   }
 }
 
+function emptyPage<T>(limit: number, page = 1): PayloadListResponse<T> {
+  return {
+    docs: [],
+    totalDocs: 0,
+    limit,
+    totalPages: 1,
+    page,
+    pagingCounter: 1,
+    hasPrevPage: false,
+    hasNextPage: false,
+    prevPage: null,
+    nextPage: null,
+  }
+}
+
+export async function getPaginatedSeries(params?: {
+  domain?: LibDomain
+  seriesType?: SeriesType
+  page?: number
+  limit?: number
+}): Promise<PayloadListResponse<LibSeries>> {
+  const limit = params?.limit ?? 12
+  const page = Math.max(1, params?.page ?? 1)
+  const query: Record<string, string | number | undefined> = {
+    limit,
+    page,
+    depth: 1,
+    sort: '-updatedAt',
+  }
+  if (params?.domain) {
+    query['where[domain][equals]'] = params.domain
+  }
+  if (params?.seriesType) {
+    query['where[seriesType][equals]'] = params.seriesType
+  }
+
+  const tags = ['lib-series']
+  if (params?.domain) tags.push(`lib-domain:${params.domain}`)
+
+  const res = await fetchCms<PayloadListResponse<LibSeries>>('/lib-series', query, {
+    tags,
+  })
+  return res ?? emptyPage<LibSeries>(limit, page)
+}
+
 export async function getAllSeries(params?: {
   domain?: LibDomain
   limit?: number
@@ -156,6 +202,47 @@ export async function getEntryBySlug(slug: string): Promise<LibEntry | null> {
     },
   )
   return res?.docs?.[0] ?? null
+}
+
+export async function getPaginatedArticles(params?: {
+  domain?: LibDomain
+  difficulty?: DifficultyLevel
+  tag?: string
+  page?: number
+  limit?: number
+  excludeSlug?: string
+}): Promise<PayloadListResponse<LibEntry>> {
+  const limit = params?.limit ?? 15
+  const page = Math.max(1, params?.page ?? 1)
+  const query: Record<string, string | number | undefined> = {
+    'where[entryType][equals]': 'article',
+    'where[_status][equals]': 'published',
+    limit,
+    page,
+    depth: 1,
+    sort: '-publishedAt',
+  }
+
+  if (params?.domain) {
+    query['where[domain][equals]'] = params.domain
+  }
+  if (params?.difficulty) {
+    query['where[difficulty][equals]'] = params.difficulty
+  }
+  if (params?.tag) {
+    query['where[tags][contains]'] = params.tag
+  }
+  if (params?.excludeSlug) {
+    query['where[slug][not_equals]'] = params.excludeSlug
+  }
+
+  const tags = ['lib-entries']
+  if (params?.domain) tags.push(`lib-domain:${params.domain}`)
+
+  const res = await fetchCms<PayloadListResponse<LibEntry>>('/lib-entries', query, {
+    tags,
+  })
+  return res ?? emptyPage<LibEntry>(limit, page)
 }
 
 export async function getArticles(params?: {

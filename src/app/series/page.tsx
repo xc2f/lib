@@ -3,9 +3,11 @@ import Link from 'next/link'
 
 import { EmptyState } from '@/components/cards/EmptyState'
 import { SeriesCard } from '@/components/cards/SeriesCard'
-import { getAllSeries, getSeriesChapterCounts } from '@/lib/cms'
+import { Pagination } from '@/components/ui/pagination'
+import { getPaginatedSeries, getSeriesChapterCounts } from '@/lib/cms'
 import { DOMAIN_LIST, isValidDomain } from '@/lib/domains'
 import { cn } from '@/lib/utils'
+import type { SeriesType } from '@/types/cms'
 
 export const revalidate = 300
 
@@ -14,22 +16,47 @@ export const metadata: Metadata = {
   description: '成套整理的双语技术教程与专题合集。',
 }
 
+const SERIES_PER_PAGE = 12
+
 interface SeriesIndexPageProps {
-  searchParams: Promise<{ domain?: string; type?: string }>
+  searchParams: Promise<{ domain?: string; type?: string; page?: string }>
+}
+
+function parsePage(raw?: string): number {
+  const n = Number.parseInt(raw ?? '1', 10)
+  return Number.isFinite(n) && n > 0 ? n : 1
+}
+
+function buildSeriesHref(params: {
+  domain?: string
+  type?: string
+  page?: number
+}): string {
+  const sp = new URLSearchParams()
+  if (params.domain) sp.set('domain', params.domain)
+  if (params.type) sp.set('type', params.type)
+  if (params.page && params.page > 1) sp.set('page', String(params.page))
+  const qs = sp.toString()
+  return qs ? `/series?${qs}` : '/series'
 }
 
 export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageProps) {
-  const { domain: rawDomain, type: rawType } = await searchParams
+  const { domain: rawDomain, type: rawType, page: rawPage } = await searchParams
   const activeDomain = rawDomain && isValidDomain(rawDomain) ? rawDomain : undefined
+  const activeType: SeriesType | undefined =
+    rawType === 'tutorial' || rawType === 'collection' ? rawType : undefined
+  const currentPage = parsePage(rawPage)
 
-  const [allSeries, chapterCounts] = await Promise.all([
-    getAllSeries({ domain: activeDomain, limit: 100 }),
+  const [seriesPage, chapterCounts] = await Promise.all([
+    getPaginatedSeries({
+      domain: activeDomain,
+      seriesType: activeType,
+      page: currentPage,
+      limit: SERIES_PER_PAGE,
+    }),
     getSeriesChapterCounts(),
   ])
-  const filtered =
-    rawType === 'tutorial' || rawType === 'collection'
-      ? allSeries.filter((s) => s.seriesType === rawType)
-      : allSeries
+  const filtered = seriesPage.docs
 
   return (
     <div className="lib-container space-y-8 py-12">
@@ -107,15 +134,30 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
       </div>
 
       {filtered.length > 0 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((series) => (
-            <SeriesCard
-              key={series.id}
-              series={series}
-              chapterCount={chapterCounts.get(String(series.id))}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((series) => (
+              <SeriesCard
+                key={series.id}
+                series={series}
+                chapterCount={chapterCounts.get(String(series.id))}
+              />
+            ))}
+          </div>
+          <Pagination
+            page={seriesPage.page}
+            totalPages={seriesPage.totalPages}
+            totalItems={seriesPage.totalDocs}
+            itemUnit="个专题"
+            getPageHref={(p) =>
+              buildSeriesHref({
+                domain: activeDomain,
+                type: activeType,
+                page: p,
+              })
+            }
+          />
+        </>
       ) : (
         <EmptyState
           title="没有找到匹配的专题"

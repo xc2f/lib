@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-react'
 import * as React from 'react'
 
 import { EmptyState } from '@/components/cards/EmptyState'
+import { Pagination } from '@/components/ui/pagination'
 import { DOMAIN_LIST, getDomainMeta, isValidDomain } from '@/lib/domains'
 import { cn } from '@/lib/utils'
 import type { LibDomain, LibGlossary } from '@/types/cms'
@@ -20,6 +21,8 @@ interface GroupedTerm {
   entries: LibGlossary[]
 }
 
+const GLOSSARY_PER_PAGE = 24
+
 export function GlossaryBrowser({
   terms,
   initialDomain,
@@ -29,6 +32,11 @@ export function GlossaryBrowser({
     initialDomain && isValidDomain(initialDomain) ? initialDomain : 'all',
   )
   const [query, setQuery] = React.useState(initialQuery)
+  const [page, setPage] = React.useState(1)
+
+  React.useEffect(() => {
+    setPage(1)
+  }, [selectedDomain, query])
 
   // Map every normalized enTerm -> all entries across all domains
   const allByKey = React.useMemo(() => {
@@ -78,6 +86,22 @@ export function GlossaryBrowser({
     }
     return Array.from(map.values())
   }, [terms, selectedDomain, query])
+
+  const totalPages = Math.max(1, Math.ceil(grouped.length / GLOSSARY_PER_PAGE))
+  const safePage = Math.min(page, totalPages)
+  const pagedGroups = React.useMemo(
+    () =>
+      grouped.slice(
+        (safePage - 1) * GLOSSARY_PER_PAGE,
+        safePage * GLOSSARY_PER_PAGE,
+      ),
+    [grouped, safePage],
+  )
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   return (
     <div className="space-y-6">
@@ -164,7 +188,7 @@ export function GlossaryBrowser({
           </div>
 
           <div className="divide-y divide-border/55">
-            {grouped.map((group) => {
+            {pagedGroups.map((group) => {
               const allSenses = allByKey.get(group.key) ?? group.entries
               const hiddenOtherSenses =
                 selectedDomain === 'all'
@@ -244,6 +268,14 @@ export function GlossaryBrowser({
               )
             })}
           </div>
+
+          <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={grouped.length}
+            itemUnit="条术语"
+            onPageChange={handlePageChange}
+          />
         </div>
       )}
     </div>

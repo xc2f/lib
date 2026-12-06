@@ -4,7 +4,8 @@ import Link from 'next/link'
 
 import { ArticleCard } from '@/components/cards/ArticleCard'
 import { EmptyState } from '@/components/cards/EmptyState'
-import { getArticles } from '@/lib/cms'
+import { Pagination } from '@/components/ui/pagination'
+import { getArticles, getPaginatedArticles } from '@/lib/cms'
 import { DIFFICULTY_META, DOMAIN_LIST, isValidDomain } from '@/lib/domains'
 import { cn } from '@/lib/utils'
 import type { DifficultyLevel } from '@/types/cms'
@@ -16,11 +17,14 @@ export const metadata: Metadata = {
   description: '跨学科独立文章双语精读列表，支持按学科、难度与标签筛选。',
 }
 
+const ARTICLES_PER_PAGE = 15
+
 interface ArticlesPageProps {
   searchParams: Promise<{
     domain?: string
     difficulty?: string
     tag?: string
+    page?: string
   }>
 }
 
@@ -28,34 +32,49 @@ function isValidDifficulty(value?: string): value is DifficultyLevel {
   return value === 'beginner' || value === 'intermediate' || value === 'deep'
 }
 
+function parsePage(raw?: string): number {
+  const n = Number.parseInt(raw ?? '1', 10)
+  return Number.isFinite(n) && n > 0 ? n : 1
+}
+
 function buildArticlesHref(params: {
   domain?: string
   difficulty?: string
   tag?: string
+  page?: number
 }): string {
   const sp = new URLSearchParams()
   if (params.domain) sp.set('domain', params.domain)
   if (params.difficulty) sp.set('difficulty', params.difficulty)
   if (params.tag) sp.set('tag', params.tag)
+  if (params.page && params.page > 1) sp.set('page', String(params.page))
   const qs = sp.toString()
   return qs ? `/articles?${qs}` : '/articles'
 }
 
 export default async function ArticlesPage({ searchParams }: ArticlesPageProps) {
-  const { domain: rawDomain, difficulty: rawDiff, tag: rawTag } = await searchParams
+  const {
+    domain: rawDomain,
+    difficulty: rawDiff,
+    tag: rawTag,
+    page: rawPage,
+  } = await searchParams
   const activeDomain = rawDomain && isValidDomain(rawDomain) ? rawDomain : undefined
   const activeDifficulty = isValidDifficulty(rawDiff) ? rawDiff : undefined
   const activeTag = rawTag?.trim() || undefined
+  const currentPage = parsePage(rawPage)
 
-  const [articles, allForTags] = await Promise.all([
-    getArticles({
+  const [articlesPage, allForTags] = await Promise.all([
+    getPaginatedArticles({
       domain: activeDomain,
       difficulty: activeDifficulty,
       tag: activeTag,
-      limit: 100,
+      page: currentPage,
+      limit: ARTICLES_PER_PAGE,
     }),
     getArticles({ limit: 100 }),
   ])
+  const articles = articlesPage.docs
 
   const tagCounts = new Map<string, number>()
   for (const item of allForTags) {
@@ -192,11 +211,27 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
       </div>
 
       {articles.length > 0 ? (
-        <div className="mt-3 divide-y divide-border/60">
-          {articles.map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </div>
+        <>
+          <div className="mt-3 divide-y divide-border/60">
+            {articles.map((article) => (
+              <ArticleCard key={article.id} article={article} />
+            ))}
+          </div>
+          <Pagination
+            page={articlesPage.page}
+            totalPages={articlesPage.totalPages}
+            totalItems={articlesPage.totalDocs}
+            itemUnit="篇文章"
+            getPageHref={(p) =>
+              buildArticlesHref({
+                domain: activeDomain,
+                difficulty: activeDifficulty,
+                tag: activeTag,
+                page: p,
+              })
+            }
+          />
+        </>
       ) : (
         <div className="mt-8">
           <EmptyState
