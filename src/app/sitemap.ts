@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [seriesList, entries] = await Promise.all([
     getAllSeries({ limit: 500 }),
-    getPublishedEntries(1000),
+    getPublishedEntries(1000, { includeContent: false }),
   ])
 
   const seriesSlugById = new Map<string, string>()

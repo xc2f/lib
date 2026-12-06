@@ -5,11 +5,26 @@ import Link from 'next/link'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
-import type { ChapterGroup, LibSeries } from '@/types/cms'
+
+export interface SidebarSeriesInfo {
+  title: string
+  slug: string
+}
+
+export interface SidebarChapterItem {
+  id: number | string
+  slug: string
+  title: string
+}
+
+export interface SidebarChapterGroup {
+  title: string
+  chapters: SidebarChapterItem[]
+}
 
 interface SeriesSidebarProps {
-  series: LibSeries
-  groups: ChapterGroup[]
+  series: SidebarSeriesInfo
+  groups: SidebarChapterGroup[]
   currentChapterSlug: string
   onCollapseDesktop?: () => void
   desktopCollapsed?: boolean
@@ -33,6 +48,7 @@ function SidebarContent({
       <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
         <Link
           href={`/series/${series.slug}`}
+          prefetch={false}
           onClick={onNavigate}
           className="line-clamp-2 text-sm font-semibold leading-snug text-foreground hover:text-primary"
         >
@@ -81,6 +97,7 @@ function SidebarContent({
                       <li key={chapter.id}>
                         <Link
                           href={`/series/${series.slug}/${chapter.slug}`}
+                          prefetch={false}
                           onClick={onNavigate}
                           className={cn(
                             'block rounded py-1.5 text-[13.5px] leading-snug transition-colors',

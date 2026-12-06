@@ -16,6 +16,7 @@ export function ArticleCard({ article }: ArticleCardProps) {
     <article>
       <Link
         href={`/articles/${article.slug}`}
+        prefetch={false}
         className="group -mx-3 grid grid-cols-1 gap-2 rounded-lg px-3 py-5 transition-colors hover:bg-muted/45 md:grid-cols-[minmax(0,1fr)_180px] md:items-baseline md:gap-8"
       >
         <div className="min-w-0 space-y-1.5">

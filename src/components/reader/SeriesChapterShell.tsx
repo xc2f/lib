@@ -3,15 +3,18 @@
 import { List } from 'lucide-react'
 import * as React from 'react'
 
-import { SeriesSidebar } from '@/components/reader/SeriesSidebar'
+import {
+  SeriesSidebar,
+  type SidebarChapterGroup,
+  type SidebarSeriesInfo,
+} from '@/components/reader/SeriesSidebar'
 import { cn } from '@/lib/utils'
-import type { ChapterGroup, LibSeries } from '@/types/cms'
 
 const STORAGE_KEY = 'lib-series-sidebar-collapsed'
 
 interface SeriesChapterShellProps {
-  series: LibSeries
-  groups: ChapterGroup[]
+  series: SidebarSeriesInfo
+  groups: SidebarChapterGroup[]
   currentChapterSlug: string
   toc: React.ReactNode
   children: React.ReactNode

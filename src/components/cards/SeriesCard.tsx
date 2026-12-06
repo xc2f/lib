@@ -183,6 +183,7 @@ export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
   return (
     <Link
       href={`/series/${series.slug}`}
+      prefetch={false}
       className="group flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_12px_32px_-14px_rgba(0,0,0,0.5)]"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border/50 bg-muted/45">

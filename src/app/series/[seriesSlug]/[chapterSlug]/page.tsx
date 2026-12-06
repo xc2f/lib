@@ -65,11 +65,24 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
   const toc = extractToc(entry.contentBlocks ?? [])
   const domain = getDomainMeta(entry.domain)
 
+  const sidebarSeries = {
+    title: series.title,
+    slug: series.slug,
+  }
+  const sidebarGroups = groups.map((group) => ({
+    title: group.title,
+    chapters: group.chapters.map((chapter) => ({
+      id: chapter.id,
+      slug: chapter.slug,
+      title: chapter.title,
+    })),
+  }))
+
   return (
     <div className="lib-container py-10">
       <SeriesChapterShell
-        series={series}
-        groups={groups}
+        series={sidebarSeries}
+        groups={sidebarGroups}
         currentChapterSlug={entry.slug}
         toc={<TableOfContents items={toc} />}
       >
@@ -154,6 +167,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             {prevChapter ? (
               <Link
                 href={`/series/${series.slug}/${prevChapter.slug}`}
+                prefetch={false}
                 className="group flex flex-col items-start rounded-xl border border-border/90 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
               >
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -167,6 +181,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             ) : (
               <Link
                 href={`/series/${series.slug}`}
+                prefetch={false}
                 className="flex flex-col items-start rounded-xl border border-dashed border-border/80 p-4 text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
               >
                 <span className="inline-flex items-center gap-1 text-xs">
@@ -180,6 +195,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             {nextChapter ? (
               <Link
                 href={`/series/${series.slug}/${nextChapter.slug}`}
+                prefetch={false}
                 className="group flex flex-col items-end rounded-xl border border-border/90 bg-card p-4 text-right shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
               >
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -193,6 +209,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             ) : (
               <Link
                 href={`/series/${series.slug}`}
+                prefetch={false}
                 className="flex flex-col items-end rounded-xl border border-dashed border-border/80 p-4 text-right text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
               >
                 <span className="inline-flex items-center gap-1 text-xs">

@@ -1,3 +1,5 @@
+import { cache } from 'react'
+
 import type {
   DifficultyLevel,
   LibDomain,
@@ -151,7 +153,9 @@ export async function getAllSeries(params?: {
   return res?.docs ?? []
 }
 
-export async function getSeriesBySlug(slug: string): Promise<LibSeries | null> {
+export const getSeriesBySlug = cache(async function getSeriesBySlug(
+  slug: string,
+): Promise<LibSeries | null> {
   const res = await fetchCms<PayloadListResponse<LibSeries>>(
     '/lib-series',
     {
@@ -164,9 +168,9 @@ export async function getSeriesBySlug(slug: string): Promise<LibSeries | null> {
     },
   )
   return res?.docs?.[0] ?? null
-}
+})
 
-export async function getSeriesChapters(
+export const getSeriesChapters = cache(async function getSeriesChapters(
   seriesId: number | string,
   seriesSlug?: string,
 ): Promise<LibEntry[]> {
@@ -179,16 +183,19 @@ export async function getSeriesChapters(
       'where[entryType][equals]': 'tutorial',
       'where[series][equals]': String(seriesId),
       'where[_status][equals]': 'published',
+      'select[contentBlocks]': false,
       limit: 200,
-      depth: 1,
+      depth: 0,
       sort: 'chapterOrder',
     },
     { tags },
   )
   return res?.docs ?? []
-}
+})
 
-export async function getEntryBySlug(slug: string): Promise<LibEntry | null> {
+export const getEntryBySlug = cache(async function getEntryBySlug(
+  slug: string,
+): Promise<LibEntry | null> {
   const res = await fetchCms<PayloadListResponse<LibEntry>>(
     '/lib-entries',
     {
@@ -202,7 +209,7 @@ export async function getEntryBySlug(slug: string): Promise<LibEntry | null> {
     },
   )
   return res?.docs?.[0] ?? null
-}
+})
 
 export async function getPaginatedArticles(params?: {
   domain?: LibDomain
@@ -214,12 +221,13 @@ export async function getPaginatedArticles(params?: {
 }): Promise<PayloadListResponse<LibEntry>> {
   const limit = params?.limit ?? 15
   const page = Math.max(1, params?.page ?? 1)
-  const query: Record<string, string | number | undefined> = {
+  const query: Record<string, string | number | boolean | undefined> = {
     'where[entryType][equals]': 'article',
     'where[_status][equals]': 'published',
+    'select[contentBlocks]': false,
     limit,
     page,
-    depth: 1,
+    depth: 0,
     sort: '-publishedAt',
   }
 
@@ -252,11 +260,12 @@ export async function getArticles(params?: {
   limit?: number
   excludeSlug?: string
 }): Promise<LibEntry[]> {
-  const query: Record<string, string | number | undefined> = {
+  const query: Record<string, string | number | boolean | undefined> = {
     'where[entryType][equals]': 'article',
     'where[_status][equals]': 'published',
+    'select[contentBlocks]': false,
     limit: params?.limit ?? 100,
-    depth: 1,
+    depth: 0,
     sort: '-publishedAt',
   }
 
@@ -282,11 +291,16 @@ export async function getArticles(params?: {
   return res?.docs ?? []
 }
 
-export async function getPublishedEntries(limit = 200): Promise<LibEntry[]> {
+export async function getPublishedEntries(
+  limit = 200,
+  options?: { includeContent?: boolean },
+): Promise<LibEntry[]> {
+  const includeContent = options?.includeContent ?? true
   const res = await fetchCms<PayloadListResponse<LibEntry>>(
     '/lib-entries',
     {
       'where[_status][equals]': 'published',
+      ...(includeContent ? {} : { 'select[contentBlocks]': false }),
       limit,
       depth: 1,
       sort: '-publishedAt',
@@ -304,6 +318,7 @@ export async function getSeriesChapterCounts(): Promise<Map<string, number>> {
     {
       'where[entryType][equals]': 'tutorial',
       'where[_status][equals]': 'published',
+      'select[series]': true,
       limit: 500,
       depth: 0,
     },

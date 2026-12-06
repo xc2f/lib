@@ -97,6 +97,7 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
             <div>
               <Link
                 href={`/series/${series.slug}/${firstChapter.slug}`}
+                prefetch={false}
                 className="group inline-flex h-9 items-center gap-1 rounded-md bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
               >
                 <span>开始阅读第一章</span>
@@ -153,6 +154,7 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                       <li key={chapter.id}>
                         <Link
                           href={`/series/${series.slug}/${chapter.slug}`}
+                          prefetch={false}
                           className="group -mx-3 flex items-baseline justify-between gap-4 rounded-lg px-3 py-3.5 transition-colors hover:bg-muted/45"
                         >
                           <div className="flex min-w-0 items-baseline gap-3.5">
