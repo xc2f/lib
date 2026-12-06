@@ -1,18 +1,8 @@
-import type * as React from 'react'
-import type { Components } from 'react-markdown'
-import ReactMarkdown from 'react-markdown'
-import rehypeKatex from 'rehype-katex'
-import remarkCjkFriendly from 'remark-cjk-friendly'
-import remarkCjkFriendlyGfmStrikethrough from 'remark-cjk-friendly-gfm-strikethrough'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
+import * as React from 'react'
 
+import { ClientRichMarkdown } from '@/components/reader/ClientRichMarkdown'
 import { normalizeMarkdownEmphasis } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
-
-type ReactMarkdownProps = React.ComponentProps<typeof ReactMarkdown>
-type RemarkPlugins = NonNullable<ReactMarkdownProps['remarkPlugins']>
-type RehypePlugins = NonNullable<ReactMarkdownProps['rehypePlugins']>
 
 interface InlineMarkdownProps {
   content: string
@@ -24,61 +14,11 @@ interface InlineMarkdownProps {
   inline?: boolean
 }
 
-const MARKDOWN_SYNTAX_RE =
-  /[\n*_`[\]$~\\<>#|]|(?:^|\s)(?:[-+]|\d+[.)])\s|https?:\/\/|www\./
-const GFM_FEATURE_RE = /[~|]|https?:\/\/|www\.|^\s*[-*+]\s+\[[ xX]\]/m
-const CJK_RE = /[\u4e00-\u9fff\u3400-\u4dbf\u3000-\u303f\uff00-\uffef]/
+const NEEDS_FULL_MARKDOWN_RE =
+  /[\n$<>]|!\[|^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>\s)|\|.*\|/
 
-const EMPTY_REHYPE_PLUGINS: RehypePlugins = []
-const REHYPE_KATEX_PLUGINS: RehypePlugins = [
-  [rehypeKatex, { throwOnError: false, strict: false }],
-]
-
-const REMARK_PLUGIN_CACHE = new Map<number, RemarkPlugins>()
-
-function getRemarkPlugins(
-  hasGfm: boolean,
-  hasCjkEmphasis: boolean,
-  hasMath: boolean,
-): RemarkPlugins {
-  const key = (hasGfm ? 1 : 0) | (hasCjkEmphasis ? 2 : 0) | (hasMath ? 4 : 0)
-  const cached = REMARK_PLUGIN_CACHE.get(key)
-  if (cached) return cached
-
-  const plugins: RemarkPlugins = []
-  if (hasGfm) plugins.push(remarkGfm)
-  if (hasCjkEmphasis) {
-    plugins.push(remarkCjkFriendly)
-    if (hasGfm) plugins.push(remarkCjkFriendlyGfmStrikethrough)
-  }
-  if (hasMath) plugins.push(remarkMath)
-
-  REMARK_PLUGIN_CACHE.set(key, plugins)
-  return plugins
-}
-
-const AnchorComponent: Components['a'] = ({ href, children, ...props }) => {
-  const isExternal = href?.startsWith('http')
-  return (
-    <a
-      href={href}
-      target={isExternal ? '_blank' : undefined}
-      rel={isExternal ? 'noopener noreferrer' : undefined}
-      {...props}
-    >
-      {children}
-    </a>
-  )
-}
-
-const INLINE_COMPONENTS: Components = {
-  p: ({ children }) => <>{children}</>,
-  a: AnchorComponent,
-}
-
-const BLOCK_COMPONENTS: Components = {
-  a: AnchorComponent,
-}
+const INLINE_TOKEN_RE =
+  /(`+)([^`]+?)\1|\[([^\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~])/g
 
 const INLINE_BASE_CLASS =
   '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:font-medium'
@@ -94,54 +34,111 @@ const BLOCK_BASE_CLASS = cn(
   'prose-table:text-sm prose-th:border prose-th:border-border prose-th:bg-muted/50 prose-th:px-3 prose-th:py-1.5 prose-td:border prose-td:border-border prose-td:px-3 prose-td:py-1.5',
 )
 
+function renderSimpleInline(text: string, depth = 0): React.ReactNode {
+  if (!text || depth > 3) return text
+  if (!/[`[\]*~\\]/.test(text)) return text
+
+  const nodes: React.ReactNode[] = []
+  let lastIndex = 0
+  let keyIdx = 0
+
+  INLINE_TOKEN_RE.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = INLINE_TOKEN_RE.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index))
+    }
+
+    const [
+      ,
+      codeTicks,
+      codeBody,
+      linkText,
+      linkDestRaw,
+      boldItalic,
+      bold,
+      italic,
+      strike,
+      escaped,
+    ] = match
+
+    if (codeTicks && codeBody !== undefined) {
+      nodes.push(<code key={keyIdx++}>{codeBody.trim()}</code>)
+    } else if (linkText !== undefined && linkDestRaw !== undefined) {
+      const href = linkDestRaw.replace(/\s+"[^"]*"$/, '').trim()
+      const isExternal = href.startsWith('http')
+      nodes.push(
+        <a
+          key={keyIdx++}
+          href={href}
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noopener noreferrer' : undefined}
+        >
+          {renderSimpleInline(linkText, depth + 1)}
+        </a>,
+      )
+    } else if (boldItalic !== undefined) {
+      nodes.push(
+        <strong key={keyIdx++}>
+          <em>{renderSimpleInline(boldItalic, depth + 1)}</em>
+        </strong>,
+      )
+    } else if (bold !== undefined) {
+      nodes.push(<strong key={keyIdx++}>{renderSimpleInline(bold, depth + 1)}</strong>)
+    } else if (italic !== undefined) {
+      nodes.push(<em key={keyIdx++}>{renderSimpleInline(italic, depth + 1)}</em>)
+    } else if (strike !== undefined) {
+      nodes.push(<del key={keyIdx++}>{renderSimpleInline(strike, depth + 1)}</del>)
+    } else if (escaped !== undefined) {
+      nodes.push(escaped)
+    }
+
+    lastIndex = match.index + match[0].length
+  }
+
+  if (lastIndex === 0) return text
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex))
+  }
+  return nodes
+}
+
 export function InlineMarkdown({ content, className, inline = false }: InlineMarkdownProps) {
   if (!content) {
     return inline ? <span className={cn(INLINE_BASE_CLASS, className)} /> : null
   }
 
-  // Fast path: plain text with no Markdown syntax skips unified/remark/rehype completely
-  if (!MARKDOWN_SYNTAX_RE.test(content)) {
+  const normalized = normalizeMarkdownEmphasis(content)
+  const wrapperClassName = inline
+    ? cn(INLINE_BASE_CLASS, className)
+    : cn(BLOCK_BASE_CLASS, className)
+
+  // Fast server-side path: zero unified/remark/rehype/katex overhead
+  if (!NEEDS_FULL_MARKDOWN_RE.test(normalized)) {
+    const rendered = renderSimpleInline(normalized)
     if (inline) {
-      return <span className={cn(INLINE_BASE_CLASS, className)}>{content}</span>
+      return <span className={wrapperClassName}>{rendered}</span>
     }
     return (
-      <div className={cn(BLOCK_BASE_CLASS, className)}>
-        <p>{content}</p>
+      <div className={wrapperClassName}>
+        <p>{rendered}</p>
       </div>
     )
   }
 
-  const normalized = normalizeMarkdownEmphasis(content)
-  const hasMath = normalized.includes('$')
-  const hasGfm = GFM_FEATURE_RE.test(normalized)
-  const hasCjkEmphasis = /[*_~]/.test(normalized) && CJK_RE.test(normalized)
-
-  const remarkPlugins = getRemarkPlugins(hasGfm, hasCjkEmphasis, hasMath)
-  const rehypePlugins = hasMath ? REHYPE_KATEX_PLUGINS : EMPTY_REHYPE_PLUGINS
-
-  if (inline) {
-    return (
-      <span className={cn(INLINE_BASE_CLASS, className)}>
-        <ReactMarkdown
-          remarkPlugins={remarkPlugins}
-          rehypePlugins={rehypePlugins}
-          components={INLINE_COMPONENTS}
-        >
-          {normalized}
-        </ReactMarkdown>
-      </span>
-    )
-  }
+  // Complex blocks (LaTeX math, multi-line lists, tables, blockquotes) hydrate on the client
+  const fallback = inline ? (
+    renderSimpleInline(normalized)
+  ) : (
+    <p className="whitespace-pre-line">{normalized}</p>
+  )
 
   return (
-    <div className={cn(BLOCK_BASE_CLASS, className)}>
-      <ReactMarkdown
-        remarkPlugins={remarkPlugins}
-        rehypePlugins={rehypePlugins}
-        components={BLOCK_COMPONENTS}
-      >
-        {normalized}
-      </ReactMarkdown>
-    </div>
+    <ClientRichMarkdown
+      content={normalized}
+      wrapperClassName={wrapperClassName}
+      inline={inline}
+      fallback={fallback}
+    />
   )
 }

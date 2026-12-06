@@ -4,9 +4,8 @@ import { BiParagraphView } from '@/components/reader/BiParagraphView'
 import { CodeBlockView } from '@/components/reader/CodeBlockView'
 import { FigureBlockView } from '@/components/reader/FigureBlockView'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
+import { MathBlockView } from '@/components/reader/MathBlockView'
 import { resolveMediaUrl } from '@/lib/cms'
-import { renderMathBlock } from '@/lib/katex'
-import { highlightCode } from '@/lib/shiki'
 import { resolveHeadingAnchors } from '@/lib/utils'
 import type { ContentBlock, MediaDoc } from '@/types/cms'
 
@@ -14,7 +13,7 @@ interface BiRendererProps {
   blocks?: ContentBlock[] | null
 }
 
-export async function BiRenderer({ blocks }: BiRendererProps) {
+export function BiRenderer({ blocks }: BiRendererProps) {
   if (!blocks || blocks.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
@@ -24,17 +23,6 @@ export async function BiRenderer({ blocks }: BiRendererProps) {
   }
 
   const anchors = resolveHeadingAnchors(blocks)
-
-  // Pre-highlight all code blocks concurrently on the server
-  const highlightedCodes = new Map<number, string>()
-  await Promise.all(
-    blocks.map(async (block, index) => {
-      if (block.blockType === 'codeBlock') {
-        const html = await highlightCode(block.code || '', block.language)
-        highlightedCodes.set(index, html)
-      }
-    }),
-  )
 
   return (
     <div className="bi-article-content">
@@ -86,11 +74,9 @@ export async function BiRenderer({ blocks }: BiRendererProps) {
           }
 
           case 'codeBlock': {
-            const html = highlightedCodes.get(index) ?? ''
             return (
               <CodeBlockView
                 key={key}
-                html={html}
                 rawCode={block.code}
                 language={block.language}
                 filename={block.filename}
@@ -100,22 +86,12 @@ export async function BiRenderer({ blocks }: BiRendererProps) {
           }
 
           case 'mathBlock': {
-            const mathHtml = renderMathBlock(block.latex)
             return (
-              <figure
+              <MathBlockView
                 key={key}
-                className="my-6 overflow-hidden rounded-xl border border-border/80 bg-muted/25 px-4 py-5"
-              >
-                <div
-                  className="overflow-x-auto text-center"
-                  dangerouslySetInnerHTML={{ __html: mathHtml }}
-                />
-                {block.caption && (
-                  <figcaption className="mt-3 text-center text-xs text-muted-foreground">
-                    {block.caption}
-                  </figcaption>
-                )}
-              </figure>
+                latex={block.latex}
+                caption={block.caption}
+              />
             )
           }
 

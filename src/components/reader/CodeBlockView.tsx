@@ -52,7 +52,7 @@ function formatLanguageLabel(language?: string): string {
 }
 
 interface CodeBlockViewProps {
-  html: string
+  html?: string | null
   rawCode: string
   language: string
   filename?: string | null
@@ -67,6 +67,34 @@ export function CodeBlockView({
   caption,
 }: CodeBlockViewProps) {
   const [copied, setCopied] = React.useState(false)
+  const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(html || null)
+
+  React.useEffect(() => {
+    if (html) {
+      setHighlightedHtml(html)
+      return
+    }
+    if (!rawCode) {
+      setHighlightedHtml(null)
+      return
+    }
+
+    let cancelled = false
+    void import('@/lib/shiki')
+      .then(({ highlightCode }) => highlightCode(rawCode, language))
+      .then((rendered) => {
+        if (!cancelled) {
+          setHighlightedHtml(rendered)
+        }
+      })
+      .catch(() => {
+        // Keep plain code fallback on error
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [html, rawCode, language])
 
   const handleCopy = async () => {
     try {
@@ -119,10 +147,18 @@ export function CodeBlockView({
         </button>
       </div>
 
-      <div
-        className="shiki-wrapper"
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      {highlightedHtml ? (
+        <div
+          className="shiki-wrapper"
+          dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+        />
+      ) : (
+        <div className="shiki-wrapper">
+          <pre className="shiki text-[#24292e] dark:text-[#e1e4e8]">
+            <code>{rawCode}</code>
+          </pre>
+        </div>
+      )}
 
       {caption && (
         <figcaption className="border-t border-border/60 bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
