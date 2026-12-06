@@ -1,7 +1,9 @@
 import { cache } from 'react'
 
 import type {
+  CmsSearchResponse,
   DifficultyLevel,
+  EntryType,
   LibDomain,
   LibEntry,
   LibGlossary,
@@ -360,4 +362,31 @@ export async function getGlossaryTerms(params?: {
     { tags },
   )
   return res?.docs ?? []
+}
+
+export async function searchLibCms(params: {
+  q: string
+  type?: string
+  domain?: LibDomain
+  entryType?: EntryType
+  series?: string
+  limit?: number
+  page?: number
+}): Promise<CmsSearchResponse | null> {
+  return fetchCms<CmsSearchResponse>(
+    '/lib/search',
+    {
+      q: params.q,
+      type: params.type,
+      domain: params.domain,
+      entryType: params.entryType,
+      series: params.series,
+      limit: params.limit ?? 18,
+      page: params.page ?? 1,
+    },
+    {
+      revalidate: 60,
+      tags: ['lib-entries', 'lib-series', 'lib-glossary'],
+    },
+  )
 }

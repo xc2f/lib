@@ -210,3 +210,68 @@ export interface ChapterGroup {
   title: string
   chapters: LibEntry[]
 }
+
+export interface CmsSearchEntryResult {
+  id: number | string
+  type: 'entry'
+  title: string
+  originalTitle: string | null
+  slug: string
+  domain: LibDomain
+  entryType: EntryType
+  difficulty: DifficultyLevel | null
+  readingTime: number
+  publishedAt: string | null
+  tags: string[]
+  series: { id: number | string; slug: string; title: string } | null
+  sectionGroup: string | null
+  matchedField: 'title' | 'originalTitle' | 'tags' | 'summary' | 'heading' | 'content' | 'code'
+  matchedAnchor: string | null
+  snippet: string
+  score: number
+}
+
+export interface CmsSearchSeriesResult {
+  id: number | string
+  type: 'series'
+  title: string
+  slug: string
+  domain: LibDomain
+  seriesType: SeriesType
+  status: SeriesStatus
+  snippet: string
+  score: number
+}
+
+export interface CmsSearchGlossaryResult {
+  id: number | string
+  type: 'glossary'
+  enTerm: string
+  zhTerm: string
+  domain: LibDomain
+  keepOriginal: boolean
+  shortDefinition: string | null
+  snippet: string
+  score: number
+}
+
+export type CmsSearchResultItem =
+  | CmsSearchEntryResult
+  | CmsSearchSeriesResult
+  | CmsSearchGlossaryResult
+
+export interface CmsSearchResponse {
+  query: string
+  page: number
+  limit: number
+  total: number
+  counts: {
+    entries: number
+    series: number
+    glossary: number
+  }
+  entries: CmsSearchEntryResult[]
+  series: CmsSearchSeriesResult[]
+  glossary: CmsSearchGlossaryResult[]
+  items: CmsSearchResultItem[]
+}
