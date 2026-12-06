@@ -19,42 +19,54 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
   React.useEffect(() => {
     if (items.length === 0) return
 
-    const elements = items
-      .map((item) => document.getElementById(item.id))
-      .filter((el): el is HTMLElement => Boolean(el))
+    let observer: IntersectionObserver | null = null
+    let observedElements: HTMLElement[] = []
 
-    if (elements.length === 0) return
+    const attachObserver = () => {
+      observer?.disconnect()
+      observedElements = items
+        .map((item) => document.getElementById(item.id))
+        .filter((el): el is HTMLElement => Boolean(el))
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        if (visible.length > 0) {
-          setActiveId(visible[0].target.id)
-        }
-      },
-      {
-        rootMargin: '-88px 0px -68% 0px',
-        threshold: 0,
-      },
-    )
+      if (observedElements.length === 0) return
 
-    elements.forEach((el) => observer.observe(el))
+      observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+          if (visible.length > 0) {
+            setActiveId(visible[0].target.id)
+          }
+        },
+        {
+          rootMargin: '-88px 0px -68% 0px',
+          threshold: 0,
+        },
+      )
+
+      observedElements.forEach((el) => observer?.observe(el))
+    }
+
+    attachObserver()
 
     const onScroll = () => {
+      if (observedElements.length === 0) return
       const nearBottom =
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 48
       if (nearBottom) {
-        setActiveId(elements[elements.length - 1].id)
+        setActiveId(observedElements[observedElements.length - 1].id)
       }
     }
+
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('lib:content-ready', attachObserver)
 
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('lib:content-ready', attachObserver)
     }
   }, [items])
 

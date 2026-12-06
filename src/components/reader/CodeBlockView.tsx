@@ -68,14 +68,36 @@ export function CodeBlockView({
 }: CodeBlockViewProps) {
   const [copied, setCopied] = React.useState(false)
   const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(html || null)
+  const [shouldHighlight, setShouldHighlight] = React.useState(Boolean(html))
+  const figureRef = React.useRef<HTMLElement | null>(null)
+
+  React.useEffect(() => {
+    if (html || shouldHighlight || !rawCode) return
+    const el = figureRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldHighlight(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldHighlight(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '400px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [html, shouldHighlight, rawCode])
 
   React.useEffect(() => {
     if (html) {
       setHighlightedHtml(html)
       return
     }
-    if (!rawCode) {
-      setHighlightedHtml(null)
+    if (!shouldHighlight || !rawCode) {
       return
     }
 
@@ -94,7 +116,7 @@ export function CodeBlockView({
     return () => {
       cancelled = true
     }
-  }, [html, rawCode, language])
+  }, [html, shouldHighlight, rawCode, language])
 
   const handleCopy = async () => {
     try {
@@ -107,7 +129,10 @@ export function CodeBlockView({
   }
 
   return (
-    <figure className="my-6 overflow-hidden rounded-xl bg-card ring-1 ring-border/75">
+    <figure
+      ref={figureRef}
+      className="my-6 overflow-hidden rounded-xl bg-card ring-1 ring-border/75"
+    >
       <div className="flex items-center justify-between border-b border-border/50 bg-muted/35 px-4 py-2 text-xs">
         <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
           <FileCode2 className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />

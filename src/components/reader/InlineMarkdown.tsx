@@ -42,11 +42,10 @@ function renderSimpleInline(text: string, depth = 0): React.ReactNode {
   let lastIndex = 0
   let keyIdx = 0
 
-  INLINE_TOKEN_RE.lastIndex = 0
-  let match: RegExpExecArray | null
-  while ((match = INLINE_TOKEN_RE.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      nodes.push(text.slice(lastIndex, match.index))
+  for (const match of text.matchAll(INLINE_TOKEN_RE)) {
+    const matchIndex = match.index ?? 0
+    if (matchIndex > lastIndex) {
+      nodes.push(text.slice(lastIndex, matchIndex))
     }
 
     const [
@@ -93,7 +92,7 @@ function renderSimpleInline(text: string, depth = 0): React.ReactNode {
       nodes.push(escaped)
     }
 
-    lastIndex = match.index + match[0].length
+    lastIndex = matchIndex + match[0].length
   }
 
   if (lastIndex === 0) return text

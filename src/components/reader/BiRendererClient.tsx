@@ -38,9 +38,11 @@ export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientP
     setMounted(true)
   }, [])
 
-  // Support direct hash navigation to headings beyond INITIAL_SSR_BLOCKS
+  // Notify TableOfContents and handle direct hash navigation once all blocks mount
   React.useEffect(() => {
-    if (!mounted || blocks.length <= INITIAL_SSR_BLOCKS) return
+    if (!mounted) return
+    window.dispatchEvent(new Event('lib:content-ready'))
+    if (blocks.length <= INITIAL_SSR_BLOCKS) return
     const hash = window.location.hash.slice(1)
     if (!hash) return
     const target = document.getElementById(decodeURIComponent(hash))
