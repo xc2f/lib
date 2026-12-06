@@ -1,12 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-import { getAllSeries, getPublishedEntries, searchLibCms } from '@/lib/cms'
+import { getAllSeries, getArticles, searchLibCms } from '@/lib/cms'
 import type {
+  CmsSearchEntryResult,
   CmsSearchResultItem,
   EntryType,
   LibDomain,
-  LibEntry,
-  LibSeries,
 } from '@/types/cms'
 
 export interface SearchResultItem {
@@ -18,14 +17,22 @@ export interface SearchResultItem {
   href: string
   snippet?: string
   badge?: string
+  seriesTitle?: string
+  matchedField?: CmsSearchEntryResult['matchedField']
 }
 
 const VALID_DOMAINS = new Set<LibDomain>(['cs', 'ai', 'graphics', 'math', 'physics'])
 const VALID_ENTRY_TYPES = new Set<EntryType>(['article', 'tutorial'])
 
-function resolveSeriesSlug(series: LibEntry['series']): string | null {
-  if (!series || typeof series !== 'object') return null
-  return (series as LibSeries).slug ?? null
+function deduplicateByHref(items: SearchResultItem[]): SearchResultItem[] {
+  const seen = new Set<string>()
+  const unique: SearchResultItem[] = []
+  for (const item of items) {
+    if (seen.has(item.href)) continue
+    seen.add(item.href)
+    unique.push(item)
+  }
+  return unique
 }
 
 function mapCmsSearchItem(item: CmsSearchResultItem): SearchResultItem {
@@ -45,7 +52,7 @@ function mapCmsSearchItem(item: CmsSearchResultItem): SearchResultItem {
     return {
       id: `glossary-${item.id}`,
       kind: 'glossary',
-      title: `${item.enTerm} → ${item.zhTerm}`,
+      title: `${item.enTerm} · ${item.zhTerm}`,
       subtitle: item.shortDefinition || undefined,
       domain: item.domain,
       href: `/glossary?domain=${item.domain}&q=${encodeURIComponent(item.enTerm)}`,
@@ -74,6 +81,8 @@ function mapCmsSearchItem(item: CmsSearchResultItem): SearchResultItem {
     href: `${baseHref}${anchorSuffix}`,
     snippet: item.snippet || undefined,
     badge: item.readingTime ? `${item.readingTime} min` : undefined,
+    seriesTitle: item.series?.title || undefined,
+    matchedField: item.matchedField,
   }
 }
 
@@ -82,39 +91,31 @@ export async function GET(request: NextRequest) {
   const q = searchParams.get('q')?.trim() ?? ''
 
   if (!q) {
-    // Return lightweight quick suggestions when search input is empty
-    const [seriesList, entries] = await Promise.all([
-      getAllSeries({ limit: 3 }),
-      getPublishedEntries(5, { includeContent: false }),
+    // Return curated, unambiguous quick suggestions (series + standalone articles)
+    const [seriesList, articles] = await Promise.all([
+      getAllSeries({ limit: 4 }),
+      getArticles({ limit: 4 }),
     ])
 
-    const results: SearchResultItem[] = [
-      ...seriesList.slice(0, 3).map((s) => ({
+    const results = deduplicateByHref([
+      ...seriesList.slice(0, 4).map((s) => ({
         id: `series-${s.id}`,
         kind: 'series' as const,
         title: s.title,
-        subtitle: s.description?.slice(0, 80) || undefined,
         domain: s.domain,
         href: `/series/${s.slug}`,
         badge: s.seriesType === 'tutorial' ? '教程' : '合集',
       })),
-      ...entries.slice(0, 5).map((e) => {
-        const sSlug = resolveSeriesSlug(e.series)
-        const href =
-          e.entryType === 'tutorial' && sSlug
-            ? `/series/${sSlug}/${e.slug}`
-            : `/articles/${e.slug}`
-        return {
-          id: `entry-${e.id}`,
-          kind: e.entryType === 'tutorial' ? ('chapter' as const) : ('article' as const),
-          title: e.title,
-          subtitle: e.sourceMeta?.originalTitle || undefined,
-          domain: e.domain,
-          href,
-          badge: e.readingTime ? `${e.readingTime} min` : undefined,
-        }
-      }),
-    ]
+      ...articles.slice(0, 4).map((e) => ({
+        id: `entry-${e.id}`,
+        kind: 'article' as const,
+        title: e.title,
+        subtitle: e.sourceMeta?.originalTitle || undefined,
+        domain: e.domain,
+        href: `/articles/${e.slug}`,
+        badge: e.readingTime ? `${e.readingTime} min` : undefined,
+      })),
+    ])
 
     return NextResponse.json({ results })
   }
@@ -157,7 +158,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({
-    results: cmsRes.items.map(mapCmsSearchItem),
+    results: deduplicateByHref(cmsRes.items.map(mapCmsSearchItem)),
     total: cmsRes.total,
     counts: cmsRes.counts,
   })

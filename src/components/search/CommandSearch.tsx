@@ -33,24 +33,35 @@ interface CommandSearchProps {
   onOpenChange: (open: boolean) => void
 }
 
+type ResultKind = SearchResultItem['kind']
+type FilterKind = 'all' | ResultKind
+
+const KIND_ORDER: ResultKind[] = ['series', 'article', 'chapter', 'glossary']
+
 const KIND_META: Record<
-  SearchResultItem['kind'],
-  { label: string; icon: React.ComponentType<{ className?: string }> }
+  ResultKind,
+  {
+    label: string
+    emptyHeading: string
+    icon: React.ComponentType<{ className?: string }>
+  }
 > = {
-  article: { label: '文章', icon: FileText },
-  chapter: { label: '章节', icon: BookOpen },
-  series: { label: '专题', icon: Layers },
-  glossary: { label: '术语', icon: Languages },
+  series: { label: '专题', emptyHeading: '专题', icon: Layers },
+  article: { label: '文章', emptyHeading: '最新文章', icon: FileText },
+  chapter: { label: '章节', emptyHeading: '章节', icon: BookOpen },
+  glossary: { label: '术语', emptyHeading: '术语', icon: Languages },
 }
 
 export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
   const router = useRouter()
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const itemRefs = React.useRef<Map<string, HTMLButtonElement>>(new Map())
   const isComposingRef = React.useRef(false)
   const [query, setQuery] = React.useState('')
   const [committedQuery, setCommittedQuery] = React.useState('')
   const [results, setResults] = React.useState<SearchResultItem[]>([])
   const [loading, setLoading] = React.useState(false)
+  const [activeKind, setActiveKind] = React.useState<FilterKind>('all')
   const [activeIndex, setActiveIndex] = React.useState(0)
 
   React.useEffect(() => {
@@ -60,6 +71,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       isComposingRef.current = false
       setQuery(next)
       setCommittedQuery(next)
+      setActiveKind('all')
       setActiveIndex(0)
       onOpenChange(true)
     }
@@ -87,6 +99,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       isComposingRef.current = false
       setQuery('')
       setCommittedQuery('')
+      setActiveKind('all')
       setActiveIndex(0)
     }
   }, [open])
@@ -106,10 +119,11 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
         if (res.ok) {
           const data = (await res.json()) as { results?: SearchResultItem[] }
           setResults(data.results ?? [])
+          setActiveKind('all')
           setActiveIndex(0)
         }
       } catch {
-        // Ignore
+        // Ignore aborted requests
       } finally {
         setLoading(false)
       }
@@ -121,11 +135,62 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
     }
   }, [committedQuery, open])
 
+  const trimmedQuery = committedQuery.trim()
+  const encodedQuery = encodeURIComponent(trimmedQuery)
+
+  const kindCounts = React.useMemo(() => {
+    const counts: Record<ResultKind, number> = {
+      series: 0,
+      article: 0,
+      chapter: 0,
+      glossary: 0,
+    }
+    for (const item of results) {
+      counts[item.kind] += 1
+    }
+    return counts
+  }, [results])
+
+  const availableKinds = React.useMemo(
+    () => KIND_ORDER.filter((k) => kindCounts[k] > 0),
+    [kindCounts],
+  )
+
+  const groups = React.useMemo(() => {
+    const filtered =
+      trimmedQuery && activeKind !== 'all'
+        ? results.filter((item) => item.kind === activeKind)
+        : results
+
+    return KIND_ORDER.map((kind) => ({
+      kind,
+      heading: trimmedQuery ? KIND_META[kind].label : KIND_META[kind].emptyHeading,
+      items: filtered.filter((item) => item.kind === kind),
+    })).filter((g) => g.items.length > 0)
+  }, [results, activeKind, trimmedQuery])
+
+  const flatItems = React.useMemo(
+    () => groups.flatMap((g) => g.items),
+    [groups],
+  )
+
+  const indexById = React.useMemo(() => {
+    const map = new Map<string, number>()
+    flatItems.forEach((item, idx) => map.set(item.id, idx))
+    return map
+  }, [flatItems])
+
   if (!open) return null
 
   const navigate = (href: string) => {
     onOpenChange(false)
     router.push(href)
+  }
+
+  const scrollItemIntoView = (index: number) => {
+    const target = flatItems[index]
+    if (!target) return
+    itemRefs.current.get(target.id)?.scrollIntoView({ block: 'nearest' })
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -134,35 +199,40 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActiveIndex((prev) => (results.length > 0 ? (prev + 1) % results.length : 0))
+      if (flatItems.length === 0) return
+      const next = (activeIndex + 1) % flatItems.length
+      setActiveIndex(next)
+      scrollItemIntoView(next)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActiveIndex((prev) =>
-        results.length > 0 ? (prev - 1 + results.length) % results.length : 0,
-      )
-    } else if (e.key === 'Enter' && results[activeIndex]) {
+      if (flatItems.length === 0) return
+      const next = (activeIndex - 1 + flatItems.length) % flatItems.length
+      setActiveIndex(next)
+      scrollItemIntoView(next)
+    } else if (e.key === 'Enter' && flatItems[activeIndex]) {
       e.preventDefault()
-      navigate(results[activeIndex].href)
+      navigate(flatItems[activeIndex].href)
     }
   }
 
-  const trimmedQuery = committedQuery.trim()
-  const encodedQuery = encodeURIComponent(trimmedQuery)
+  const showFilterBar = Boolean(trimmedQuery) && availableKinds.length > 1
+  const showGroupHeaders = !trimmedQuery || activeKind === 'all'
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="全局双语搜索"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[12vh] backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[11vh] backdrop-blur-[2px]"
       onClick={() => onOpenChange(false)}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-background shadow-xl"
+        className="w-full max-w-[600px] overflow-hidden rounded-xl border border-border bg-background shadow-xl"
       >
-        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+        {/* Search Input */}
+        <div className="flex items-center gap-3 border-b border-border/80 px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
             ref={inputRef}
@@ -181,8 +251,8 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
                 setCommittedQuery(next)
               }
             }}
-            placeholder="搜索中英文标题、正文或双语术语..."
-            className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+            placeholder="搜索标题、正文或中英术语..."
+            className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
           />
           {loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
           {query && !loading && (
@@ -192,18 +262,66 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
                 isComposingRef.current = false
                 setQuery('')
                 setCommittedQuery('')
+                setActiveKind('all')
+                setActiveIndex(0)
+                inputRef.current?.focus()
               }}
               aria-label="清空搜索"
-              className="text-muted-foreground hover:text-foreground"
+              className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
+          <kbd className="hidden shrink-0 items-center rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground sm:inline-flex">
+            Esc
+          </kbd>
         </div>
 
-        <div className="max-h-[58vh] overflow-y-auto p-1.5">
-          {results.length === 0 ? (
-            <div className="px-4 py-9 text-center">
+        {/* Category Filter Tabs (search mode with multiple categories) */}
+        {showFilterBar && (
+          <div className="flex items-center gap-1 border-b border-border/60 bg-muted/20 px-3 py-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveKind('all')
+                setActiveIndex(0)
+              }}
+              className={cn(
+                'rounded-md px-2 py-1 text-xs transition-colors',
+                activeKind === 'all'
+                  ? 'bg-background font-medium text-foreground shadow-sm ring-1 ring-border/70'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              全部
+              <span className="ml-1 text-[11px] opacity-65">{results.length}</span>
+            </button>
+            {availableKinds.map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => {
+                  setActiveKind(kind)
+                  setActiveIndex(0)
+                }}
+                className={cn(
+                  'rounded-md px-2 py-1 text-xs transition-colors',
+                  activeKind === kind
+                    ? 'bg-background font-medium text-foreground shadow-sm ring-1 ring-border/70'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {KIND_META[kind].label}
+                <span className="ml-1 text-[11px] opacity-65">{kindCounts[kind]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Results Body */}
+        <div className="max-h-[56vh] overflow-y-auto px-2 py-2">
+          {flatItems.length === 0 ? (
+            <div className="px-4 py-10 text-center">
               <p className="text-sm text-muted-foreground">
                 {loading
                   ? '检索中...'
@@ -219,7 +337,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
                     onClick={() => navigate(`/glossary?q=${encodedQuery}`)}
                     className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
                   >
-                    <span>在术语库中查看</span>
+                    <span>在术语中查看</span>
                     <ArrowUpRight className="h-3 w-3 opacity-65" />
                   </button>
                   <a
@@ -244,59 +362,137 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
               )}
             </div>
           ) : (
-            <ul className="space-y-0.5">
-              {results.map((item, idx) => {
-                const kind = KIND_META[item.kind]
-                const Icon = kind.icon
-                const domain = getDomainMeta(item.domain)
-                const active = idx === activeIndex
-                const previewText = trimmedQuery
-                  ? item.snippet || item.subtitle
-                  : item.subtitle || item.snippet
-
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => navigate(item.href)}
-                      className={cn(
-                        'flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors',
-                        active ? 'bg-accent' : 'hover:bg-accent/50',
-                      )}
-                    >
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium text-foreground">
-                          {item.title}
-                        </div>
-                        {previewText && (
-                          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                            {previewText}
-                          </p>
-                        )}
-                      </div>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">
-                        {domain.shortLabel} · {kind.label}
+            <div className="space-y-2.5">
+              {groups.map((group, groupIdx) => (
+                <section
+                  key={group.kind}
+                  className={cn(
+                    groupIdx > 0 && showGroupHeaders && 'border-t border-border/60 pt-2.5',
+                  )}
+                >
+                  {showGroupHeaders && (
+                    <div className="flex items-center justify-between px-2.5 pb-1">
+                      <span className="text-[11.5px] font-medium text-muted-foreground/85">
+                        {group.heading}
                       </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+                      {trimmedQuery && (
+                        <span className="text-[11px] tabular-nums text-muted-foreground/60">
+                          {group.items.length}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <ul className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const flatIdx = indexById.get(item.id) ?? 0
+                      const kind = KIND_META[item.kind]
+                      const Icon = kind.icon
+                      const domain = getDomainMeta(item.domain)
+                      const active = flatIdx === activeIndex
+
+                      const candidatePreview = trimmedQuery
+                        ? item.snippet || item.subtitle
+                        : item.kind === 'series'
+                          ? undefined
+                          : item.subtitle
+
+                      const rawPreview =
+                        candidatePreview &&
+                        candidatePreview.trim() !== item.title.trim()
+                          ? candidatePreview
+                          : undefined
+
+                      const secondaryText =
+                        item.kind === 'chapter' && item.seriesTitle
+                          ? rawPreview && rawPreview !== item.seriesTitle
+                            ? `${item.seriesTitle} · ${rawPreview}`
+                            : item.seriesTitle
+                          : rawPreview
+
+                      const hasSecondary = Boolean(secondaryText)
+
+                      return (
+                        <li key={item.id}>
+                          <button
+                            ref={(el) => {
+                              if (el) {
+                                itemRefs.current.set(item.id, el)
+                              } else {
+                                itemRefs.current.delete(item.id)
+                              }
+                            }}
+                            type="button"
+                            onMouseEnter={() => setActiveIndex(flatIdx)}
+                            onClick={() => navigate(item.href)}
+                            className={cn(
+                              'flex w-full gap-3 rounded-lg px-2.5 py-2 text-left transition-colors',
+                              hasSecondary ? 'items-start' : 'items-center',
+                              active ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50',
+                            )}
+                          >
+                            <Icon
+                              className={cn(
+                                'h-4 w-4 shrink-0 transition-colors',
+                                hasSecondary && 'mt-0.5',
+                                active ? 'text-foreground/85' : 'text-muted-foreground/80',
+                              )}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[13.5px] font-medium leading-snug text-foreground">
+                                {item.title}
+                              </div>
+                              {hasSecondary && (
+                                <p className="mt-0.5 truncate text-xs text-muted-foreground/85">
+                                  {secondaryText}
+                                </p>
+                              )}
+                            </div>
+                            <span
+                              className={cn(
+                                'shrink-0 text-right text-[11.5px] text-muted-foreground/80',
+                                hasSecondary && 'mt-0.5',
+                              )}
+                            >
+                              {domain.shortLabel}
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
           )}
         </div>
 
-        {trimmedQuery && results.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/25 px-4 py-2 text-[11px] text-muted-foreground">
-            <span>延伸检索</span>
-            <div className="flex items-center gap-3">
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/20 px-4 py-2 text-[11px] text-muted-foreground">
+          <div className="hidden items-center gap-3 sm:flex">
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-border/80 bg-background px-1 py-0.5 font-mono text-[10px] leading-none">
+                ↑↓
+              </kbd>
+              <span>选择</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-border/80 bg-background px-1 py-0.5 font-mono text-[10px] leading-none">
+                ↵
+              </kbd>
+              <span>打开</span>
+            </span>
+          </div>
+
+          {trimmedQuery ? (
+            <div className="ml-auto flex items-center gap-3">
+              <span className="text-muted-foreground/70">延伸检索</span>
               <button
                 type="button"
                 onClick={() => navigate(`/glossary?q=${encodedQuery}`)}
                 className="inline-flex items-center gap-0.5 transition-colors hover:text-foreground"
               >
-                <span>术语库</span>
+                <span>术语</span>
                 <ArrowUpRight className="h-3 w-3 opacity-60" />
               </button>
               <a
@@ -318,8 +514,32 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
                 <ArrowUpRight className="h-3 w-3 opacity-60" />
               </a>
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="ml-auto flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => navigate('/series')}
+                className="transition-colors hover:text-foreground"
+              >
+                全部专题
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/articles')}
+                className="transition-colors hover:text-foreground"
+              >
+                全部文章
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/glossary')}
+                className="transition-colors hover:text-foreground"
+              >
+                术语
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

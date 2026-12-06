@@ -105,7 +105,7 @@ export function SiteHeader() {
             >
               <span className="inline-flex items-center gap-2 truncate">
                 <Search className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
-                <span className="truncate">搜索文章、系列或术语...</span>
+                <span className="truncate">搜索专题、文章或术语...</span>
               </span>
               <kbd className="hidden shrink-0 rounded bg-background/90 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground sm:inline">
                 ⌘K
