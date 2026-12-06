@@ -29,7 +29,7 @@ export function SiteFooter() {
         </div>
 
         <p className="text-[11.5px] text-muted-foreground/75">
-          注：文章导读由 AI 生成，正文由 AI 翻译，如有出入请以英文原文为准。
+          中文译文由 AI 辅助翻译，细节请以原文为准。
         </p>
       </div>
     </footer>

@@ -178,9 +178,11 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                                 className="hidden sm:inline-flex"
                               />
                             )}
-                            {chapter.readingTime ? (
-                              <span>{chapter.readingTime} min</span>
-                            ) : null}
+                            {group.chapters.some((c) => Boolean(c.readingTime)) && (
+                              <span className="w-14 whitespace-nowrap text-right">
+                                {chapter.readingTime ? `${chapter.readingTime} min` : ''}
+                              </span>
+                            )}
                           </div>
                         </Link>
                       </li>
