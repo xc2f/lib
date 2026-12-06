@@ -319,7 +319,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
         )}
 
         {/* Results Body */}
-        <div className="max-h-[56vh] overflow-y-auto px-2 py-2">
+        <div className="lib-scrollbar max-h-[56vh] overflow-y-auto px-2 py-2">
           {flatItems.length === 0 ? (
             <div className="px-4 py-10 text-center">
               <p className="text-sm text-muted-foreground">

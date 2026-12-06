@@ -6,6 +6,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --font-sans: 'Inter Variable', Inter, 'PingFang SC', 'Hiragino Sans GB',
       'Noto Sans SC', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace,
@@ -30,6 +31,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 240 7% 6.5%;
     --foreground: 40 12% 93%;
     --card: 240 6% 9.2%;
@@ -115,26 +117,44 @@ html.dark .shiki-wrapper pre.shiki span {
   text-decoration: var(--shiki-dark-text-decoration) !important;
 }
 
-/* Subtle custom scrollbars for code blocks and sidebars */
-.shiki-wrapper pre.shiki::-webkit-scrollbar,
-aside::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Subtle custom scrollbars for code blocks, sidebars, and panels */
+@supports not selector(::-webkit-scrollbar) {
+  .lib-scrollbar,
+  .shiki-wrapper pre.shiki {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .lib-scrollbar:hover,
+  .shiki-wrapper pre.shiki:hover {
+    scrollbar-color: hsl(var(--muted-foreground) / 0.28) transparent;
+  }
 }
 
-.shiki-wrapper pre.shiki::-webkit-scrollbar-track,
-aside::-webkit-scrollbar-track {
+.lib-scrollbar::-webkit-scrollbar,
+.shiki-wrapper pre.shiki::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.lib-scrollbar::-webkit-scrollbar-track,
+.shiki-wrapper pre.shiki::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.shiki-wrapper pre.shiki::-webkit-scrollbar-thumb,
-aside::-webkit-scrollbar-thumb {
-  background-color: hsl(var(--border));
+.lib-scrollbar::-webkit-scrollbar-thumb,
+.shiki-wrapper pre.shiki::-webkit-scrollbar-thumb {
+  background-color: transparent;
   border-radius: 9999px;
 }
 
-.shiki-wrapper pre.shiki::-webkit-scrollbar-thumb:hover,
-aside::-webkit-scrollbar-thumb:hover {
+.lib-scrollbar:hover::-webkit-scrollbar-thumb,
+.shiki-wrapper pre.shiki:hover::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--muted-foreground) / 0.24);
+}
+
+.lib-scrollbar::-webkit-scrollbar-thumb:hover,
+.shiki-wrapper pre.shiki::-webkit-scrollbar-thumb:hover {
   background-color: hsl(var(--muted-foreground) / 0.45);
 }
 

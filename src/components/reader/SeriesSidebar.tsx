@@ -168,7 +168,7 @@ export function SeriesSidebar({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto pr-1">
+            <div className="lib-scrollbar flex-1 overflow-y-auto pr-1">
               <SidebarContent
                 series={series}
                 groups={groups}
@@ -182,7 +182,7 @@ export function SeriesSidebar({
 
       {!desktopCollapsed && (
         <aside className="hidden h-full lg:block">
-          <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] overflow-y-auto pr-4">
+          <div className="lib-scrollbar sticky top-[100px] max-h-[calc(100vh-7.5rem)] overflow-y-auto pr-3">
             <SidebarContent
               series={series}
               groups={groups}

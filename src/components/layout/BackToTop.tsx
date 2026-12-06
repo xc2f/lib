@@ -21,7 +21,9 @@ export function BackToTop() {
   }, [])
 
   const scrollToTop = () => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })
   }
 
@@ -34,13 +36,16 @@ export function BackToTop() {
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
       className={cn(
-        'fixed bottom-6 right-5 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/80 bg-background/85 text-muted-foreground shadow-sm backdrop-blur-md transition-all duration-200 hover:border-foreground/20 hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:bottom-8 sm:right-8',
+        'group fixed bottom-6 right-5 z-30 inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground/85 transition-[opacity,transform,color] duration-200 hover:text-foreground active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:bottom-8 sm:right-8',
         visible
           ? 'translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-2 opacity-0',
       )}
     >
-      <ArrowUp className="h-4 w-4" strokeWidth={1.75} />
+      <ArrowUp
+        className="h-5 w-5 transition-transform duration-200 group-hover:-translate-y-0.5"
+        strokeWidth={1.75}
+      />
     </button>
   )
 }

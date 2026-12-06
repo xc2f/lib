@@ -89,7 +89,7 @@ export function SeriesChapterShell({
       </article>
 
       <div className="hidden xl:block">
-        <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] overflow-y-auto">
+        <div className="lib-scrollbar sticky top-[100px] max-h-[calc(100vh-7.5rem)] overflow-y-auto pr-2">
           {toc}
         </div>
       </div>
