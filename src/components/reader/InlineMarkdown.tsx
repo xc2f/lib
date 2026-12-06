@@ -1,16 +1,62 @@
 import ReactMarkdown from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
+import remarkCjkFriendly from 'remark-cjk-friendly'
+import remarkCjkFriendlyGfmStrikethrough from 'remark-cjk-friendly-gfm-strikethrough'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 
+import { normalizeMarkdownEmphasis } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
 interface InlineMarkdownProps {
   content: string
   className?: string
+  /**
+   * Renders without block-level `<p>` / prose wrappers so inline Markdown
+   * (such as `` `tsc` `` or `*emphasis*`) can be embedded inside headings.
+   */
+  inline?: boolean
 }
 
-export function InlineMarkdown({ content, className }: InlineMarkdownProps) {
+const REMARK_PLUGINS = [
+  remarkGfm,
+  remarkCjkFriendly,
+  remarkCjkFriendlyGfmStrikethrough,
+  remarkMath,
+]
+
+export function InlineMarkdown({ content, className, inline = false }: InlineMarkdownProps) {
+  const normalized = normalizeMarkdownEmphasis(content)
+
+  if (inline) {
+    return (
+      <span className={cn('[&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:font-medium', className)}>
+        <ReactMarkdown
+          remarkPlugins={REMARK_PLUGINS}
+          rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
+          components={{
+            p: ({ children }) => <>{children}</>,
+            a: ({ href, children, ...props }) => {
+              const isExternal = href?.startsWith('http')
+              return (
+                <a
+                  href={href}
+                  target={isExternal ? '_blank' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
+                  {...props}
+                >
+                  {children}
+                </a>
+              )
+            },
+          }}
+        >
+          {normalized}
+        </ReactMarkdown>
+      </span>
+    )
+  }
+
   return (
     <div
       className={cn(
@@ -24,7 +70,7 @@ export function InlineMarkdown({ content, className }: InlineMarkdownProps) {
       )}
     >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
+        remarkPlugins={REMARK_PLUGINS}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
         components={{
           a: ({ href, children, ...props }) => {
@@ -42,7 +88,7 @@ export function InlineMarkdown({ content, className }: InlineMarkdownProps) {
           },
         }}
       >
-        {content}
+        {normalized}
       </ReactMarkdown>
     </div>
   )

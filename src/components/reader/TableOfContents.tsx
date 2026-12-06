@@ -3,6 +3,7 @@
 import * as React from 'react'
 
 import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
+import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { TocItem } from '@/types/cms'
 
@@ -67,7 +68,7 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
                         : 'border-transparent text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    <span className="line-clamp-2">{item.zh}</span>
+                    <span className="line-clamp-2">{stripInlineMarkdown(item.zh)}</span>
                   </a>
                 </li>
               )

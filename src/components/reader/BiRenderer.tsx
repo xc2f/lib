@@ -78,6 +78,8 @@ export async function BiRenderer({ blocks }: BiRendererProps) {
                 level={block.level || 'h2'}
                 zh={block.zh}
                 en={block.en}
+                zhNode={<InlineMarkdown content={block.zh} inline />}
+                enNode={block.en ? <InlineMarkdown content={block.en} inline /> : undefined}
                 anchor={anchor}
               />
             )
