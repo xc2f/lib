@@ -64,7 +64,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
   const activeTag = rawTag?.trim() || undefined
   const currentPage = parsePage(rawPage)
 
-  const [articlesPage, allForTags] = await Promise.all([
+  const [articlesPage, allArticles] = await Promise.all([
     getPaginatedArticles({
       domain: activeDomain,
       difficulty: activeDifficulty,
@@ -72,12 +72,21 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
       page: currentPage,
       limit: ARTICLES_PER_PAGE,
     }),
-    getArticles({ limit: 100 }),
+    getArticles({ limit: 500 }),
   ])
   const articles = articlesPage.docs
 
+  const domainCounts: Record<string, number> = { all: 0 }
+  for (const d of DOMAIN_LIST) domainCounts[d.value] = 0
+  for (const item of allArticles) {
+    if (activeDifficulty && item.difficulty !== activeDifficulty) continue
+    if (activeTag && !(item.tags ?? []).some((t) => t.trim() === activeTag)) continue
+    domainCounts.all += 1
+    domainCounts[item.domain] = (domainCounts[item.domain] ?? 0) + 1
+  }
+
   const tagCounts = new Map<string, number>()
-  for (const item of allForTags) {
+  for (const item of allArticles) {
     for (const t of item.tags ?? []) {
       const clean = t.trim()
       if (!clean) continue
@@ -111,7 +120,10 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                   : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >
-              全部学科
+              全部{' '}
+              <span className="tabular-nums text-xs opacity-65">
+                {domainCounts.all ?? 0}
+              </span>
             </Link>
             {DOMAIN_LIST.map((d) => {
               const active = activeDomain === d.value
@@ -130,7 +142,10 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                       : 'border-transparent text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {d.shortLabel}
+                  {d.shortLabel}{' '}
+                  <span className="tabular-nums text-xs opacity-65">
+                    {domainCounts[d.value] ?? 0}
+                  </span>
                 </Link>
               )
             })}

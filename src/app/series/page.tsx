@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { EmptyState } from '@/components/cards/EmptyState'
 import { SeriesCard } from '@/components/cards/SeriesCard'
 import { Pagination } from '@/components/ui/pagination'
-import { getPaginatedSeries, getSeriesChapterCounts } from '@/lib/cms'
+import { getAllSeries, getPaginatedSeries, getSeriesChapterCounts } from '@/lib/cms'
 import { DOMAIN_LIST, isValidDomain } from '@/lib/domains'
 import { cn } from '@/lib/utils'
 import type { SeriesType } from '@/types/cms'
@@ -47,16 +47,25 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
     rawType === 'tutorial' || rawType === 'collection' ? rawType : undefined
   const currentPage = parsePage(rawPage)
 
-  const [seriesPage, chapterCounts] = await Promise.all([
+  const [seriesPage, allSeries, chapterCounts] = await Promise.all([
     getPaginatedSeries({
       domain: activeDomain,
       seriesType: activeType,
       page: currentPage,
       limit: SERIES_PER_PAGE,
     }),
+    getAllSeries({ limit: 500 }),
     getSeriesChapterCounts(),
   ])
   const filtered = seriesPage.docs
+
+  const domainCounts: Record<string, number> = { all: 0 }
+  for (const d of DOMAIN_LIST) domainCounts[d.value] = 0
+  for (const item of allSeries) {
+    if (activeType && item.seriesType !== activeType) continue
+    domainCounts.all += 1
+    domainCounts[item.domain] = (domainCounts[item.domain] ?? 0) + 1
+  }
 
   return (
     <div className="lib-container space-y-8 py-12">
@@ -80,7 +89,10 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
-            全部学科
+            全部{' '}
+            <span className="tabular-nums text-xs opacity-65">
+              {domainCounts.all ?? 0}
+            </span>
           </Link>
           {DOMAIN_LIST.map((d) => {
             const active = activeDomain === d.value
@@ -98,7 +110,10 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
                     : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
-                {d.shortLabel}
+                {d.shortLabel}{' '}
+                <span className="tabular-nums text-xs opacity-65">
+                  {domainCounts[d.value] ?? 0}
+                </span>
               </Link>
             )
           })}

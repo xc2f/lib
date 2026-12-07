@@ -185,7 +185,7 @@ export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
     <Link
       href={`/series/${series.slug}`}
       prefetch={false}
-      className="group flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_12px_32px_-14px_rgba(0,0,0,0.5)]"
+      className="group flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card transition-[border-color,box-shadow] duration-300 ease-out hover:border-foreground/20 hover:shadow-[0_6px_20px_-10px_rgba(0,0,0,0.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:hover:border-foreground/20 dark:hover:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.45)]"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border/50 bg-muted/45">
         {coverUrl ? (
@@ -195,15 +195,17 @@ export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
             alt={series.title}
             loading="lazy"
             style={coverPosition ? { objectPosition: coverPosition } : undefined}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
         ) : (
           <div className="relative flex h-full w-full flex-col justify-between p-4">
-            <DefaultCoverPattern domain={series.domain} />
-            <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-background/85 text-muted-foreground backdrop-blur-sm transition-colors group-hover:text-foreground">
+            <div className="pointer-events-none absolute inset-0 opacity-80 transition-opacity duration-300 ease-out group-hover:opacity-100">
+              <DefaultCoverPattern domain={series.domain} />
+            </div>
+            <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-background/85 text-muted-foreground backdrop-blur-sm transition-colors duration-200 ease-out group-hover:border-foreground/20 group-hover:text-foreground">
               <DomainIcon domain={series.domain} className="h-4 w-4" />
             </div>
-            <div className="relative z-10 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground/75">
+            <div className="relative z-10 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground/75 transition-colors duration-200 ease-out group-hover:text-muted-foreground">
               {domain.enLabel}
             </div>
           </div>
@@ -231,7 +233,7 @@ export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
             </span>
           </div>
 
-          <h3 className="mt-2.5 text-[16px] font-semibold leading-[1.38] tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
+          <h3 className="mt-2.5 text-[16px] font-semibold leading-[1.38] tracking-[-0.015em] text-foreground transition-colors duration-200 ease-out group-hover:text-primary">
             {series.title}
           </h3>
 
@@ -246,10 +248,10 @@ export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
           <span className="tabular-nums">
             {chapterCount && chapterCount > 0 ? `共 ${chapterCount} 篇` : '筹备中'}
           </span>
-          <span className="inline-flex items-center gap-0.5 font-medium text-muted-foreground/80 transition-colors group-hover:text-primary">
+          <span className="inline-flex items-center gap-0.5 font-medium text-muted-foreground/80 transition-colors duration-200 ease-out group-hover:text-primary">
             <span>阅读</span>
             <ChevronRight
-              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
               strokeWidth={1.75}
             />
           </span>

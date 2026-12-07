@@ -1,6 +1,6 @@
 'use client'
 
-import { Menu, Search, X } from 'lucide-react'
+import { Command, Menu, Search, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -29,6 +29,13 @@ export function SiteHeader() {
   const [searchMounted, setSearchMounted] = React.useState(false)
   const [searchInitialQuery, setSearchInitialQuery] = React.useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
+  const [shortcutPlatform, setShortcutPlatform] = React.useState<'mac' | 'other' | null>(null)
+
+  React.useEffect(() => {
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
+    const platform = nav.userAgentData?.platform || navigator.platform || navigator.userAgent
+    setShortcutPlatform(/mac|iphone|ipad|ipod/i.test(platform) ? 'mac' : 'other')
+  }, [])
 
   const openSearch = React.useCallback((initialQuery = '') => {
     setSearchInitialQuery(initialQuery)
@@ -126,9 +133,27 @@ export function SiteHeader() {
                 <Search className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
                 <span className="truncate">搜索专题、文章或术语...</span>
               </span>
-              <kbd className="hidden shrink-0 rounded bg-background/90 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground sm:inline">
-                ⌘K
-              </kbd>
+              {shortcutPlatform && (
+                <kbd
+                  aria-hidden="true"
+                  className={cn(
+                    'hidden h-5 shrink-0 items-center rounded-[5px] border border-border/75 bg-background/90 px-1.5 font-sans font-medium leading-none text-muted-foreground/90 sm:inline-flex',
+                    shortcutPlatform === 'mac' ? 'gap-[3px] text-[11px]' : 'gap-1 text-[10.5px]',
+                  )}
+                >
+                  {shortcutPlatform === 'mac' ? (
+                    <>
+                      <Command className="h-[10.5px] w-[10.5px]" strokeWidth={2.15} />
+                      <span>K</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Ctrl</span>
+                      <span>K</span>
+                    </>
+                  )}
+                </kbd>
+              )}
             </button>
 
             <ThemeToggle />
