@@ -8,6 +8,7 @@ import {
   type SidebarChapterGroup,
   type SidebarSeriesInfo,
 } from '@/components/reader/SeriesSidebar'
+import { saveSeriesProgress } from '@/lib/reading-progress'
 import { cn } from '@/lib/utils'
 
 const STORAGE_KEY = 'lib-series-sidebar-collapsed'
@@ -38,6 +39,10 @@ export function SeriesChapterShell({
       // Ignore storage errors
     }
   }, [])
+
+  React.useEffect(() => {
+    saveSeriesProgress(series.slug, currentChapterSlug)
+  }, [series.slug, currentChapterSlug])
 
   const toggleCollapsed = React.useCallback((next: boolean) => {
     setCollapsed(next)

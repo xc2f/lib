@@ -39,6 +39,20 @@ export function resolveMediaUrl(
   return `${base}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`
 }
 
+export function resolveMediaObjectPosition(
+  media: MediaDoc | number | string | null | undefined,
+): string | undefined {
+  if (!media || typeof media === 'number' || typeof media === 'string') {
+    return undefined
+  }
+
+  if (typeof media.focalX === 'number' && typeof media.focalY === 'number') {
+    return `${media.focalX}% ${media.focalY}%`
+  }
+
+  return undefined
+}
+
 interface FetchCmsOptions {
   tags?: string[]
   revalidate?: number | false

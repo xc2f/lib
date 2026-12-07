@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 
 import { DomainIcon } from '@/components/ui/domain-icon'
-import { resolveMediaUrl } from '@/lib/cms'
+import { resolveMediaObjectPosition, resolveMediaUrl } from '@/lib/cms'
 import {
   getDomainMeta,
   SERIES_STATUS_LABELS,
@@ -179,6 +179,7 @@ function DefaultCoverPattern({ domain }: { domain: LibDomain }) {
 export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
   const domain = getDomainMeta(series.domain)
   const coverUrl = resolveMediaUrl(series.coverImage, 'medium')
+  const coverPosition = resolveMediaObjectPosition(series.coverImage)
 
   return (
     <Link
@@ -193,6 +194,7 @@ export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
             src={coverUrl}
             alt={series.title}
             loading="lazy"
+            style={coverPosition ? { objectPosition: coverPosition } : undefined}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (

@@ -24,6 +24,8 @@ export interface MediaDoc {
   mimeType?: string | null
   width?: number | null
   height?: number | null
+  focalX?: number | null
+  focalY?: number | null
   sizes?: {
     thumbnail?: MediaSize
     medium?: MediaSize
