@@ -76,37 +76,8 @@ export function SiteHeader() {
             <Link
               href="/"
               prefetch={false}
-              className="group flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-85"
+              className="group flex items-center text-foreground transition-opacity hover:opacity-85"
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-                className="shrink-0 text-foreground"
-              >
-                <rect
-                  x="2.5"
-                  y="3"
-                  width="5.5"
-                  height="14"
-                  rx="1.25"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <rect
-                  x="11"
-                  y="3"
-                  width="6.5"
-                  height="14"
-                  rx="1.25"
-                  fill="currentColor"
-                  fillOpacity="0.12"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
               <span className="flex items-baseline gap-1.5 tracking-[-0.02em]">
                 <span className="font-mono text-[14.5px] font-semibold">lib</span>
                 <span className="text-[13.5px] font-medium text-muted-foreground">

@@ -38,6 +38,13 @@ export const metadata: Metadata = {
     template: '%s · Lib 文库',
   },
   description: '计算机、人工智能、图形学、数学与物理的中英双语技术文库。',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
+    ],
+    apple: '/favicon.png',
+  },
 }
 
 const themeInitScript = `
