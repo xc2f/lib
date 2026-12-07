@@ -13,9 +13,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: [
-          '"Inter Variable"',
-          'var(--font-sans)',
-          'Inter',
+          'var(--font-inter)',
           '"PingFang SC"',
           '"Hiragino Sans GB"',
           '"Noto Sans SC"',
@@ -32,9 +30,7 @@ const config: Config = {
           'serif',
         ],
         mono: [
-          '"JetBrains Mono Variable"',
-          'var(--font-mono)',
-          '"JetBrains Mono"',
+          'var(--font-jetbrains-mono)',
           'ui-monospace',
           'SFMono-Regular',
           'Menlo',
@@ -88,7 +84,7 @@ const config: Config = {
             },
             code: {
               fontFamily:
-                '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+                'var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace',
               color: 'hsl(var(--foreground))',
               backgroundColor: 'hsl(var(--muted))',
               border: '1px solid hsl(var(--border) / 0.7)',

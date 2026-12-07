@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
         ...config.resolve.alias,
         [path.resolve(__dirname, 'src/lib/shiki')]: false,
         [path.resolve(__dirname, 'src/lib/katex')]: false,
+        [path.resolve(__dirname, 'src/lib/katex-css')]: false,
         'shiki/core': false,
         'shiki/engine/javascript': false,
         'react-markdown': false,

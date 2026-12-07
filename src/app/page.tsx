@@ -42,6 +42,7 @@ export default async function HomePage() {
             <Link
               key={domain.value}
               href={`/topics/${domain.value}`}
+              prefetch={false}
               className="group inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
             >
               <DomainIcon
@@ -67,6 +68,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/series"
+            prefetch={false}
             className="group inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <span>全部专题</span>
@@ -103,6 +105,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/articles"
+            prefetch={false}
             className="group inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <span>全部文章</span>
@@ -136,6 +139,7 @@ export default async function HomePage() {
             </div>
             <Link
               href="/glossary"
+              prefetch={false}
               className="group inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               <span>全部术语</span>
@@ -147,6 +151,7 @@ export default async function HomePage() {
               <Link
                 key={term.id}
                 href={`/glossary?domain=${term.domain}&q=${encodeURIComponent(term.enTerm)}`}
+                prefetch={false}
                 className="group inline-flex items-baseline gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span className="font-mono font-medium text-foreground group-hover:text-primary">

@@ -63,12 +63,17 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <nav aria-label="面包屑" className="inline-flex items-center gap-1.5">
-                <Link href="/series" className="transition-colors hover:text-foreground">
+                <Link
+                  href="/series"
+                  prefetch={false}
+                  className="transition-colors hover:text-foreground"
+                >
                   专题
                 </Link>
                 <span className="text-border">/</span>
                 <Link
                   href={`/topics/${series.domain}`}
+                  prefetch={false}
                   className="font-medium text-foreground/80 transition-colors hover:text-primary"
                 >
                   {domain.label}

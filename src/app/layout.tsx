@@ -1,7 +1,5 @@
-import '@fontsource-variable/inter'
-import '@fontsource-variable/jetbrains-mono'
-
 import type { Metadata } from 'next'
+import localFont from 'next/font/local'
 import * as React from 'react'
 
 import { BilingualProvider } from '@/components/bilingual/BilingualProvider'
@@ -11,6 +9,23 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
 
 import './globals.css'
+
+const inter = localFont({
+  src: '../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+  variable: '--font-inter',
+  display: 'swap',
+  weight: '100 900',
+  preload: true,
+})
+
+const jetbrainsMono = localFont({
+  src: '../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+  weight: '100 800',
+  preload: false,
+  adjustFontFallback: false,
+})
 
 const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL || 'https://lib.xc2f.com'
@@ -41,7 +56,11 @@ const themeInitScript = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html
+      lang="zh-CN"
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

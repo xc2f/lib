@@ -17,12 +17,17 @@ export function SiteFooter() {
               <Link
                 key={domain.value}
                 href={`/topics/${domain.value}`}
+                prefetch={false}
                 className="transition-colors hover:text-foreground"
               >
                 {domain.label}
               </Link>
             ))}
-            <Link href="/glossary" className="transition-colors hover:text-foreground">
+            <Link
+              href="/glossary"
+              prefetch={false}
+              className="transition-colors hover:text-foreground"
+            >
               术语
             </Link>
           </div>

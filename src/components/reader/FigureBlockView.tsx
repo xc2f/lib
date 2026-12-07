@@ -45,6 +45,7 @@ export function FigureBlockView({
             width={width ?? undefined}
             height={height ?? undefined}
             loading="lazy"
+            decoding="async"
             onClick={() => setZoomed(true)}
             className="max-h-[540px] w-auto cursor-zoom-in rounded-lg object-contain"
           />

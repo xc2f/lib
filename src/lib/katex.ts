@@ -1,3 +1,5 @@
+import 'katex/dist/katex.min.css'
+
 import katex from 'katex'
 
 export function renderMathBlock(latex: string): string {

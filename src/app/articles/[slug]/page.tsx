@@ -54,6 +54,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
       <div className="mb-8">
         <Link
           href="/articles"
+          prefetch={false}
           className="group inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.75} />
@@ -68,6 +69,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Link
                 href={`/topics/${entry.domain}`}
+                prefetch={false}
                 className="font-medium text-foreground/80 hover:text-primary"
               >
                 {domain.label}
@@ -114,6 +116,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
                 <Link
                   key={tag}
                   href={`/articles?tag=${encodeURIComponent(tag)}`}
+                  prefetch={false}
                   className="hover:text-foreground"
                 >
                   #{tag}
@@ -130,6 +133,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
                 </h2>
                 <Link
                   href={`/topics/${entry.domain}`}
+                  prefetch={false}
                   className="group inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <span>全部</span>

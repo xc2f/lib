@@ -14,23 +14,16 @@ import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import type { SearchResultItem } from '@/app/api/search/route'
+import { OPEN_SEARCH_EVENT, openGlobalSearch } from '@/components/search/events'
 import { getDomainMeta } from '@/lib/domains'
 import { cn } from '@/lib/utils'
 
-export const OPEN_SEARCH_EVENT = 'lib:open-search'
-
-export function openGlobalSearch(query = '') {
-  if (typeof window === 'undefined') return
-  window.dispatchEvent(
-    new CustomEvent<{ query?: string }>(OPEN_SEARCH_EVENT, {
-      detail: { query },
-    }),
-  )
-}
+export { OPEN_SEARCH_EVENT, openGlobalSearch }
 
 interface CommandSearchProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  initialQuery?: string
 }
 
 type ResultKind = SearchResultItem['kind']
@@ -52,39 +45,26 @@ const KIND_META: Record<
   glossary: { label: '术语', emptyHeading: '术语', icon: Languages },
 }
 
-export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
+export function CommandSearch({
+  open,
+  onOpenChange,
+  initialQuery = '',
+}: CommandSearchProps) {
   const router = useRouter()
   const inputRef = React.useRef<HTMLInputElement>(null)
   const itemRefs = React.useRef<Map<string, HTMLButtonElement>>(new Map())
   const isComposingRef = React.useRef(false)
-  const [query, setQuery] = React.useState('')
-  const [committedQuery, setCommittedQuery] = React.useState('')
+  const [query, setQuery] = React.useState(initialQuery)
+  const [committedQuery, setCommittedQuery] = React.useState(initialQuery)
   const [results, setResults] = React.useState<SearchResultItem[]>([])
   const [loading, setLoading] = React.useState(false)
   const [activeKind, setActiveKind] = React.useState<FilterKind>('all')
   const [activeIndex, setActiveIndex] = React.useState(0)
 
   React.useEffect(() => {
-    const onOpenSearch = (e: Event) => {
-      const detail = (e as CustomEvent<{ query?: string }>).detail
-      const next = detail?.query ?? ''
-      isComposingRef.current = false
-      setQuery(next)
-      setCommittedQuery(next)
-      setActiveKind('all')
-      setActiveIndex(0)
-      onOpenChange(true)
-    }
-    window.addEventListener(OPEN_SEARCH_EVENT, onOpenSearch)
-    return () => window.removeEventListener(OPEN_SEARCH_EVENT, onOpenSearch)
-  }, [onOpenChange])
-
-  React.useEffect(() => {
+    if (!open) return
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        onOpenChange(!open)
-      } else if (e.key === 'Escape' && open && !isComposingRef.current && !e.isComposing) {
+      if (e.key === 'Escape' && !isComposingRef.current && !e.isComposing) {
         onOpenChange(false)
       }
     }
@@ -94,6 +74,11 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
 
   React.useEffect(() => {
     if (open) {
+      isComposingRef.current = false
+      setQuery(initialQuery)
+      setCommittedQuery(initialQuery)
+      setActiveKind('all')
+      setActiveIndex(0)
       window.setTimeout(() => inputRef.current?.focus(), 20)
     } else {
       isComposingRef.current = false
@@ -102,7 +87,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       setActiveKind('all')
       setActiveIndex(0)
     }
-  }, [open])
+  }, [open, initialQuery])
 
   React.useEffect(() => {
     if (!open) return

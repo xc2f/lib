@@ -10,36 +10,62 @@ interface ClientRichMarkdownProps {
   fallback: React.ReactNode
 }
 
-type LoadedMarkdownRuntime = {
+type BaseMarkdownRuntime = {
   ReactMarkdown: typeof import('react-markdown').default
   remarkGfm: typeof import('remark-gfm').default
   remarkCjkFriendly: typeof import('remark-cjk-friendly').default
   remarkCjkFriendlyGfmStrikethrough: typeof import('remark-cjk-friendly-gfm-strikethrough').default
+}
+
+type MathMarkdownRuntime = {
   remarkMath: typeof import('remark-math').default
   rehypeKatex: typeof import('rehype-katex').default
 }
 
-let runtimePromise: Promise<LoadedMarkdownRuntime> | null = null
+type LoadedMarkdownRuntime = BaseMarkdownRuntime & Partial<MathMarkdownRuntime>
 
-function loadMarkdownRuntime(): Promise<LoadedMarkdownRuntime> {
-  if (!runtimePromise) {
-    runtimePromise = Promise.all([
+let baseRuntimePromise: Promise<BaseMarkdownRuntime> | null = null
+let mathRuntimePromise: Promise<MathMarkdownRuntime> | null = null
+
+function loadBaseRuntime(): Promise<BaseMarkdownRuntime> {
+  if (!baseRuntimePromise) {
+    baseRuntimePromise = Promise.all([
       import('react-markdown'),
       import('remark-gfm'),
       import('remark-cjk-friendly'),
       import('remark-cjk-friendly-gfm-strikethrough'),
-      import('remark-math'),
-      import('rehype-katex'),
-    ]).then(([rm, gfm, cjk, cjkStrike, math, katex]) => ({
+    ]).then(([rm, gfm, cjk, cjkStrike]) => ({
       ReactMarkdown: rm.default,
       remarkGfm: gfm.default,
       remarkCjkFriendly: cjk.default,
       remarkCjkFriendlyGfmStrikethrough: cjkStrike.default,
+    }))
+  }
+  return baseRuntimePromise
+}
+
+function loadMathRuntime(): Promise<MathMarkdownRuntime> {
+  if (!mathRuntimePromise) {
+    mathRuntimePromise = Promise.all([
+      import('remark-math'),
+      import('rehype-katex'),
+      import('@/lib/katex-css'),
+    ]).then(([math, katex]) => ({
       remarkMath: math.default,
       rehypeKatex: katex.default,
     }))
   }
-  return runtimePromise
+  return mathRuntimePromise
+}
+
+function loadMarkdownRuntime(needsMath: boolean): Promise<LoadedMarkdownRuntime> {
+  if (!needsMath) {
+    return loadBaseRuntime()
+  }
+  return Promise.all([loadBaseRuntime(), loadMathRuntime()]).then(([base, math]) => ({
+    ...base,
+    ...math,
+  }))
 }
 
 const AnchorComponent: Components['a'] = ({ href, children, ...props }) => {
@@ -73,9 +99,11 @@ export function ClientRichMarkdown({
 }: ClientRichMarkdownProps) {
   const [runtime, setRuntime] = React.useState<LoadedMarkdownRuntime | null>(null)
 
+  const hasMath = content.includes('$')
+
   React.useEffect(() => {
     let cancelled = false
-    void loadMarkdownRuntime()
+    void loadMarkdownRuntime(hasMath)
       .then((loaded) => {
         if (!cancelled) {
           setRuntime(loaded)
@@ -88,7 +116,7 @@ export function ClientRichMarkdown({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [hasMath])
 
   if (!runtime) {
     if (inline) {
@@ -106,16 +134,17 @@ export function ClientRichMarkdown({
     rehypeKatex,
   } = runtime
 
-  const hasMath = content.includes('$')
-  const remarkPlugins = hasMath
-    ? [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough, remarkMath]
-    : [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough]
+  const remarkPlugins =
+    hasMath && remarkMath
+      ? [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough, remarkMath]
+      : [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough]
 
-  const rehypePlugins = hasMath
-    ? ([[rehypeKatex, { throwOnError: false, strict: false }]] as React.ComponentProps<
-        typeof ReactMarkdown
-      >['rehypePlugins'])
-    : undefined
+  const rehypePlugins =
+    hasMath && rehypeKatex
+      ? ([[rehypeKatex, { throwOnError: false, strict: false }]] as React.ComponentProps<
+          typeof ReactMarkdown
+        >['rehypePlugins'])
+      : undefined
 
   if (inline) {
     return (

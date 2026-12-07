@@ -1,13 +1,20 @@
 'use client'
 
 import { Menu, Search, X } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import * as React from 'react'
 
 import { ThemeToggle } from '@/components/layout/ThemeProvider'
-import { CommandSearch } from '@/components/search/CommandSearch'
+import { OPEN_SEARCH_EVENT } from '@/components/search/events'
 import { cn } from '@/lib/utils'
+
+const CommandSearch = dynamic(
+  () =>
+    import('@/components/search/CommandSearch').then((m) => m.CommandSearch),
+  { ssr: false },
+)
 
 const NAV_ITEMS = [
   { href: '/series', label: '专题' },
@@ -19,7 +26,46 @@ const NAV_ITEMS = [
 export function SiteHeader() {
   const pathname = usePathname()
   const [searchOpen, setSearchOpen] = React.useState(false)
+  const [searchMounted, setSearchMounted] = React.useState(false)
+  const [searchInitialQuery, setSearchInitialQuery] = React.useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
+
+  const openSearch = React.useCallback((initialQuery = '') => {
+    setSearchInitialQuery(initialQuery)
+    setSearchMounted(true)
+    setSearchOpen(true)
+  }, [])
+
+  const handleSearchOpenChange = React.useCallback((nextOpen: boolean) => {
+    setSearchOpen(nextOpen)
+    if (!nextOpen) {
+      setSearchInitialQuery('')
+    }
+  }, [])
+
+  React.useEffect(() => {
+    const onOpenSearch = (e: Event) => {
+      const detail = (e as CustomEvent<{ query?: string }>).detail
+      openSearch(detail?.query ?? '')
+    }
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpenSearch)
+    return () => window.removeEventListener(OPEN_SEARCH_EVENT, onOpenSearch)
+  }, [openSearch])
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (searchOpen) {
+          handleSearchOpenChange(false)
+        } else {
+          openSearch('')
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [searchOpen, openSearch, handleSearchOpenChange])
 
   return (
     <>
@@ -29,6 +75,7 @@ export function SiteHeader() {
           <div className="flex h-full items-center gap-6">
             <Link
               href="/"
+              prefetch={false}
               className="group flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-85"
             >
               <svg
@@ -81,6 +128,7 @@ export function SiteHeader() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     className={cn(
                       'relative flex h-full items-center px-3 text-[13.5px] transition-colors',
                       active
@@ -99,7 +147,7 @@ export function SiteHeader() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setSearchOpen(true)}
+              onClick={() => openSearch('')}
               aria-label="打开全局双语搜索"
               className="inline-flex h-9 w-44 items-center justify-between gap-2 rounded-lg bg-muted/55 px-3 text-xs text-muted-foreground transition-colors hover:bg-muted/90 hover:text-foreground sm:w-64 lg:w-72"
             >
@@ -135,6 +183,7 @@ export function SiteHeader() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
                       'rounded-md px-2.5 py-2 text-sm transition-colors',
@@ -152,7 +201,13 @@ export function SiteHeader() {
         )}
       </header>
 
-      <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      {searchMounted && (
+        <CommandSearch
+          open={searchOpen}
+          onOpenChange={handleSearchOpenChange}
+          initialQuery={searchInitialQuery}
+        />
+      )}
     </>
   )
 }

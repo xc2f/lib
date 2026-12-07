@@ -9,9 +9,32 @@ interface MathBlockViewProps {
 
 export function MathBlockView({ latex, caption }: MathBlockViewProps) {
   const [mathHtml, setMathHtml] = React.useState<string | null>(null)
+  const [shouldRender, setShouldRender] = React.useState(false)
+  const figureRef = React.useRef<HTMLElement | null>(null)
 
   React.useEffect(() => {
-    if (!latex) return
+    if (shouldRender || !latex) return
+    const el = figureRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldRender(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldRender(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '400px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [shouldRender, latex])
+
+  React.useEffect(() => {
+    if (!shouldRender || !latex) return
 
     let cancelled = false
     void import('@/lib/katex')
@@ -27,10 +50,13 @@ export function MathBlockView({ latex, caption }: MathBlockViewProps) {
     return () => {
       cancelled = true
     }
-  }, [latex])
+  }, [shouldRender, latex])
 
   return (
-    <figure className="my-6 overflow-hidden rounded-xl border border-border/80 bg-muted/25 px-4 py-5">
+    <figure
+      ref={figureRef}
+      className="my-6 overflow-hidden rounded-xl border border-border/80 bg-muted/25 px-4 py-5"
+    >
       {mathHtml ? (
         <div
           className="overflow-x-auto text-center"

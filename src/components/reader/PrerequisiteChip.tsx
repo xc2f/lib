@@ -3,7 +3,7 @@
 import { ArrowRight, ArrowUpRight, Search } from 'lucide-react'
 import Link from 'next/link'
 
-import { openGlobalSearch } from '@/components/search/CommandSearch'
+import { openGlobalSearch } from '@/components/search/events'
 import { cn } from '@/lib/utils'
 import type { PrerequisiteItem } from '@/types/cms'
 

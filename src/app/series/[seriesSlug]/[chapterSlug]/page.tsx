@@ -90,6 +90,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <Link
                 href={`/series/${series.slug}`}
+                prefetch={false}
                 className="font-medium text-foreground/80 hover:text-primary"
               >
                 {series.title}
@@ -109,6 +110,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Link
                 href={`/topics/${entry.domain}`}
+                prefetch={false}
                 className="font-medium text-foreground/80 hover:text-primary"
               >
                 {domain.shortLabel}
@@ -151,6 +153,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
                 <Link
                   key={tag}
                   href={`/articles?tag=${encodeURIComponent(tag)}`}
+                  prefetch={false}
                   className="hover:text-foreground"
                 >
                   #{tag}

@@ -2,14 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-@import 'katex/dist/katex.min.css';
-
 @layer base {
   :root {
     color-scheme: light;
-    --font-sans: 'Inter Variable', Inter, 'PingFang SC', 'Hiragino Sans GB',
+    --font-sans: var(--font-inter), 'PingFang SC', 'Hiragino Sans GB',
       'Noto Sans SC', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace,
+    --font-mono: var(--font-jetbrains-mono), ui-monospace,
       SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     --background: 40 25% 98.5%;
