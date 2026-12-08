@@ -86,7 +86,7 @@ export function SiteHeader() {
               className="group flex items-center text-foreground transition-opacity hover:opacity-85"
             >
               <span className="flex items-baseline gap-1.5 tracking-[-0.02em]">
-                <span className="font-mono text-[14.5px] font-semibold">lib</span>
+                <span className="font-mono text-[14.5px] font-semibold">Lib</span>
                 <span className="text-[13.5px] font-medium text-muted-foreground">
                   文库
                 </span>
