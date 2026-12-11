@@ -102,14 +102,18 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
           )}
         >
           <div className="overflow-hidden">
-            <p
+            <div
               className={cn(
-                'font-sans text-sm font-normal leading-relaxed text-zinc-500 dark:text-zinc-400',
-                level === 'h2' ? 'pt-2' : 'pt-1',
+                'font-sans leading-snug text-muted-foreground',
+                level === 'h2'
+                  ? 'pt-2 text-base font-medium'
+                  : level === 'h3'
+                    ? 'pt-1 text-[0.95rem] font-medium'
+                    : 'pt-1 text-sm font-normal',
               )}
             >
               {enNode ?? en}
-            </p>
+            </div>
           </div>
         </div>
       )}

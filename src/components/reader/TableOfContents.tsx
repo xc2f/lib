@@ -80,7 +80,10 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
       <BilingualModeSwitcher variant="panel" />
 
       {items.length > 0 && (
-        <nav aria-label="本页大纲" className="space-y-2 border-t border-border/60 pt-5">
+        <nav
+          aria-label="本页大纲"
+          className="lib-scrollbar max-h-[calc(100vh-14rem)] overflow-y-auto space-y-2 border-t border-border/60 pt-5 pr-1"
+        >
           <div className="text-xs font-medium text-muted-foreground">本页大纲</div>
           <ul className="space-y-1 border-l border-border/70 text-[13px]">
             {items.map((item) => {

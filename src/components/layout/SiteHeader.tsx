@@ -83,7 +83,7 @@ export function SiteHeader() {
             <Link
               href="/"
               prefetch={false}
-              className="group flex items-center text-foreground transition-opacity hover:opacity-85"
+              className="group flex shrink-0 items-center whitespace-nowrap text-foreground transition-opacity hover:opacity-85"
             >
               <span className="flex items-baseline gap-1.5 tracking-[-0.02em]">
                 <span className="font-mono text-[14.5px] font-semibold">Lib</span>
@@ -127,12 +127,13 @@ export function SiteHeader() {
               type="button"
               onClick={() => openSearch('')}
               aria-label="打开全局双语搜索"
-              className="inline-flex h-9 w-44 items-center justify-between gap-2 rounded-lg bg-muted/55 px-3 text-xs text-muted-foreground transition-colors hover:bg-muted/90 hover:text-foreground sm:w-64 lg:w-72"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-transparent px-0 text-xs text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground sm:w-64 sm:justify-between sm:bg-muted/55 sm:px-3 sm:hover:bg-muted/90 lg:w-72"
             >
-              <span className="inline-flex items-center gap-2 truncate">
+              <span className="hidden min-w-0 items-center gap-2 truncate sm:inline-flex">
                 <Search className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
                 <span className="truncate">搜索专题、文章或术语...</span>
               </span>
+              <Search className="h-3.5 w-3.5 shrink-0 opacity-75 sm:hidden" strokeWidth={1.65} />
               {shortcutPlatform && (
                 <kbd
                   aria-hidden="true"
