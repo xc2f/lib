@@ -62,8 +62,8 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         </Link>
       </div>
 
-      {/* Optimal 760px reading column + right TOC with clean 64px gutter */}
-      <div className="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,760px)_240px] xl:gap-16">
+      {/* Keep a focused reading column and let the TOC use the remaining rail */}
+      <div className="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-16">
         <article className="w-full min-w-0">
           <header className="space-y-3 border-b border-border/80 pb-6">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">

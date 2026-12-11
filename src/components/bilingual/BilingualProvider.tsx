@@ -13,31 +13,26 @@ export const BILINGUAL_MODES: Array<{
   value: BilingualMode
   label: string
   shortLabel: string
-  description: string
 }> = [
   {
     value: 'zh',
     label: '中文',
     shortLabel: '中文',
-    description: '点击段落旁的语言图标，可临时查看原文',
   },
   {
     value: 'en',
     label: '原文',
     shortLabel: '原文',
-    description: '点击段落旁的语言图标，可临时查看中文',
   },
   {
     value: 'en-zh',
     label: '原文在上',
     shortLabel: '原文在上',
-    description: '先读英文原文，中文紧随其后',
   },
   {
     value: 'zh-en',
     label: '中文在上',
     shortLabel: '中文在上',
-    description: '先读中文，英文原文紧随其后',
   },
 ]
 
@@ -115,7 +110,7 @@ export function BilingualProvider({ children }: { children: React.ReactNode }) {
 
   const cycleMode = React.useCallback(() => {
     setModeState((prev) => {
-      const modes: BilingualMode[] = ['zh', 'en', 'en-zh', 'zh-en']
+      const modes: BilingualMode[] = ['en', 'zh', 'en-zh', 'zh-en']
       const next = modes[(modes.indexOf(prev) + 1) % modes.length]
       try {
         window.localStorage.setItem(STORAGE_KEY, next)
@@ -252,11 +247,6 @@ export function BilingualModeSwitcher({
             </div>
           )}
         </div>
-        {scope !== 'bilingual' && (
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            {BILINGUAL_MODES.find((m) => m.value === mode)?.description}
-          </p>
-        )}
       </div>
     )
   }

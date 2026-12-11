@@ -3,7 +3,10 @@
 import * as React from 'react'
 import { ListTree } from 'lucide-react'
 
-import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
+import {
+  BilingualModeSwitcher,
+  useBilingualMode,
+} from '@/components/bilingual/BilingualProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { TocItem } from '@/types/cms'
@@ -13,7 +16,62 @@ interface TableOfContentsProps {
   className?: string
 }
 
+interface TocTitleProps {
+  text: string
+  maxLines: 1 | 2
+  className: string
+}
+
+function TocTitle({ text, maxLines, className }: TocTitleProps) {
+  const ref = React.useRef<HTMLSpanElement | null>(null)
+  const [truncated, setTruncated] = React.useState(false)
+
+  React.useEffect(() => {
+    const element = ref.current
+    if (!element) return
+
+    const measure = () => {
+      if (!element.isConnected) return
+
+      if (maxLines === 1) {
+        setTruncated(element.scrollWidth > element.clientWidth + 1)
+        return
+      }
+
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      setTruncated(
+        range.getClientRects().length > maxLines ||
+          element.scrollHeight > element.clientHeight + 1,
+      )
+    }
+
+    measure()
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(measure)
+    resizeObserver?.observe(element)
+    window.addEventListener('resize', measure)
+    void document.fonts.ready.then(measure)
+
+    return () => {
+      resizeObserver?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [maxLines, text])
+
+  return (
+    <span ref={ref} title={truncated ? text : undefined} className={className}>
+      {text}
+    </span>
+  )
+}
+
 export function TableOfContents({ items, className }: TableOfContentsProps) {
+  const { mode } = useBilingualMode()
+  const showOriginal = mode === 'en' || mode === 'en-zh'
+  const showBilingual = mode === 'en-zh' || mode === 'zh-en'
   const [activeId, setActiveId] = React.useState<string>(items[0]?.id ?? '')
   const linkRefs = React.useRef<Record<string, HTMLAnchorElement | null>>({})
 
@@ -92,6 +150,20 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
           <ul className="space-y-1 border-l border-border/70 text-[13px]">
             {items.map((item) => {
               const isActive = activeId === item.id
+              const chineseTitle = stripInlineMarkdown(item.zh)
+              const englishTitle = item.en?.trim()
+                ? stripInlineMarkdown(item.en)
+                : null
+              const primaryTitle = showOriginal
+                ? englishTitle ?? chineseTitle
+                : chineseTitle
+              const secondaryTitle = showBilingual
+                ? showOriginal
+                  ? englishTitle
+                    ? chineseTitle
+                    : null
+                  : englishTitle
+                : null
               return (
                 <li key={item.id}>
                   <a
@@ -110,7 +182,18 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
                         : 'border-transparent text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    <span className="line-clamp-2">{stripInlineMarkdown(item.zh)}</span>
+                    <TocTitle
+                      text={primaryTitle}
+                      maxLines={showBilingual ? 1 : 2}
+                      className={showBilingual ? 'block truncate leading-tight' : 'line-clamp-2'}
+                    />
+                    {secondaryTitle && (
+                      <TocTitle
+                        text={secondaryTitle}
+                        maxLines={1}
+                        className="mt-0.5 block truncate text-[10.5px] font-normal leading-tight text-muted-foreground/85"
+                      />
+                    )}
                   </a>
                 </li>
               )

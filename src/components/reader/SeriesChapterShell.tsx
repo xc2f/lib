@@ -58,7 +58,7 @@ export function SeriesChapterShell({
       className={cn(
         'grid grid-cols-1 gap-10',
         collapsed
-          ? 'xl:grid-cols-[minmax(0,760px)_220px] xl:gap-16'
+          ? 'xl:grid-cols-[minmax(0,760px)_minmax(220px,1fr)] xl:gap-16'
           : 'lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_200px]',
       )}
     >
