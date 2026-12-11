@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Hash } from 'lucide-react'
+import { Check, Hash, Languages } from 'lucide-react'
 import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
@@ -34,7 +34,7 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
   }
 
   React.useEffect(() => {
-    if (mode === 'interlinear') {
+    if (mode !== 'zh') {
       setExpanded(false)
     }
   }, [mode])
@@ -42,7 +42,7 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
   const Tag = level === 'h4' ? 'h4' : level === 'h3' ? 'h3' : 'h2'
 
   const wrapperMarginClass =
-    level === 'h2' ? 'mt-12 mb-4' : level === 'h3' ? 'mt-9 mb-3' : 'mt-7 mb-2'
+    level === 'h2' ? 'mt-14 mb-5' : level === 'h3' ? 'mt-10 mb-3' : 'mt-8 mb-2'
 
   const sizeClass =
     level === 'h2'
@@ -51,13 +51,18 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
         ? 'text-[1.2rem] font-semibold tracking-tight'
         : 'text-[1.05rem] font-semibold'
 
-  const showEn = Boolean(en) && (mode === 'interlinear' || expanded)
+  const englishFirst = mode === 'en' || mode === 'en-zh'
+  const showSecondary = englishFirst
+    ? mode === 'en-zh' || (mode === 'en' && expanded)
+    : mode === 'zh-en' || (mode === 'zh' && expanded)
   const plainZh = stripInlineMarkdown(zh)
+  const mainHeading = englishFirst ? enNode ?? en : zhNode ?? zh
+  const secondaryHeading = englishFirst ? zhNode ?? zh : enNode ?? en
 
   return (
     <div id={anchor} className={cn('group scroll-mt-24', wrapperMarginClass)}>
       <Tag className={cn('relative flex items-baseline gap-2 text-foreground', sizeClass)}>
-        <span>{zhNode ?? zh}</span>
+        <span>{mainHeading}</span>
         <a
           href={`#${anchor}`}
           onClick={handleCopyAnchor}
@@ -76,20 +81,21 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
             <Hash className="h-4 w-4" />
           )}
         </a>
-        {mode === 'zh' && en && (
+        {(mode === 'zh' || mode === 'en') && en && (
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            title={expanded ? '收起英文标题' : '展开英文标题'}
+            aria-label={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
+            title={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
             className={cn(
-              'ml-auto rounded border px-1.5 py-0.5 font-mono text-[10px] font-normal tracking-wider transition-all',
+              'ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
               expanded
-                ? 'border-primary/50 bg-primary/10 text-primary opacity-100'
-                : 'border-border/70 bg-muted/50 text-muted-foreground opacity-0 hover:border-primary/40 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100',
+                ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
+                : 'border-border/60 bg-background/70 text-muted-foreground/75 opacity-0 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
             )}
           >
-            EN
+            <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
           </button>
         )}
       </Tag>
@@ -98,7 +104,7 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
         <div
           className={cn(
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-            showEn ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+            showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
           )}
         >
           <div className="overflow-hidden">
@@ -112,7 +118,7 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
                     : 'pt-1 text-sm font-normal',
               )}
             >
-              {enNode ?? en}
+              {secondaryHeading}
             </div>
           </div>
         </div>

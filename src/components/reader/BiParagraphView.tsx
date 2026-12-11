@@ -1,10 +1,13 @@
 'use client'
 
-import { MessageSquareQuote } from 'lucide-react'
+import { Languages, MessageSquareQuote } from 'lucide-react'
 import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { cn } from '@/lib/utils'
+
+const EMPHASIS_CLASS =
+  '[&_.bi-prose_strong]:font-semibold [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:font-semibold [&_.bi-prose_em]:not-italic [&_.bi-prose_em]:text-foreground'
 
 interface BiParagraphViewProps {
   zhNode: React.ReactNode
@@ -23,48 +26,79 @@ export function BiParagraphView({
   const [expanded, setExpanded] = React.useState(false)
 
   React.useEffect(() => {
-    if (mode === 'interlinear') {
+    if (mode !== 'zh') {
       setExpanded(false)
     }
   }, [mode])
 
-  const showEn = hasEn && (mode === 'interlinear' || expanded)
+  const englishFirst = mode === 'en' || mode === 'en-zh'
+  const showZh = mode !== 'en' || expanded
+  const showEn = hasEn && (mode !== 'zh' || expanded)
+  const showSecondary = englishFirst
+    ? mode === 'en-zh' || (mode === 'en' && expanded)
+    : mode === 'zh-en' || (mode === 'zh' && expanded)
+
+  const chineseBlock = (
+    <div className={cn(
+      englishFirst
+        ? 'text-sm leading-[1.8] text-muted-foreground [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
+        : 'text-[15.5px] leading-[1.95] tracking-[0.005em] text-foreground/95 sm:text-[16px]',
+      EMPHASIS_CLASS,
+    )}>
+      {zhNode}
+    </div>
+  )
+  const englishBlock = (
+    <div className={cn(
+      englishFirst
+        ? 'font-sans text-[15.5px] leading-[1.82] tracking-[-0.012em] text-foreground/95 sm:text-[16px] [&_.bi-prose]:text-foreground [&_.bi-prose_p]:leading-[1.82] [&_.bi-prose_p]:text-foreground'
+        : 'font-sans text-sm leading-[1.75] tracking-[-0.01em] text-muted-foreground [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:leading-[1.75] [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
+      EMPHASIS_CLASS,
+    )}>
+      {enNode}
+    </div>
+  )
 
   return (
-    <div className={cn('group relative', mode === 'interlinear' ? 'my-6' : 'my-5')}>
+    <div
+      className={cn(
+        'group relative',
+        mode === 'en' ? 'my-4' : mode === 'zh' ? 'my-6' : 'my-7',
+      )}
+    >
       <div className="relative pr-0 sm:pr-10">
-        <div className="text-[15.5px] leading-[1.9] tracking-[0.005em] text-foreground/95 sm:text-[16px]">
-          {zhNode}
-        </div>
+        {englishFirst && showEn && enNode ? <div className="mb-1">{englishBlock}</div> : null}
+        {!englishFirst && showZh ? chineseBlock : null}
 
-        {mode === 'zh' && hasEn && (
+        {(mode === 'zh' || mode === 'en') && hasEn && (
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
             aria-expanded={expanded}
-            title={expanded ? '收起英文原文' : '展开英文原文'}
+            aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+            title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
             className={cn(
-              'mt-1.5 inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider transition-all sm:absolute sm:right-0 sm:top-1 sm:mt-0',
+              'mt-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:absolute sm:right-0 sm:top-1 sm:mt-0',
               expanded
-                ? 'border-primary/50 bg-primary/10 text-primary opacity-100'
-                : 'border-border/80 bg-muted/60 text-muted-foreground opacity-55 hover:border-primary/40 hover:bg-primary/[0.05] hover:text-primary sm:opacity-0 sm:group-hover:opacity-100',
+                ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
+                : 'border-border/60 bg-background/70 text-muted-foreground/75 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100',
             )}
           >
-            EN
+            <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
           </button>
         )}
       </div>
 
-      {hasEn && enNode && (
+      {enNode && (
         <div
           className={cn(
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-            showEn ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+            showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
           )}
         >
           <div className="overflow-hidden">
-            <div className="mt-2.5 border-l-2 border-border pl-3.5 text-[14px] leading-[1.72] tracking-[-0.005em] text-muted-foreground">
-              {enNode}
+            <div className="mt-1">
+              {englishFirst ? chineseBlock : englishBlock}
             </div>
           </div>
         </div>

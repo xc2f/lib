@@ -75,12 +75,9 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
 
             {prerequisites.length > 0 && (
               <div className={cn('space-y-2.5', hasTldr && 'border-t border-border/55 pt-4')}>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
                   <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground/80">
                     前置知识
-                  </span>
-                  <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground/60">
-                    {String(prerequisites.length).padStart(2, '0')}
                   </span>
                 </div>
 
@@ -99,12 +96,9 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
                   (hasTldr || prerequisites.length > 0) && 'border-t border-border/55 pt-4',
                 )}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center">
                   <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground/80">
                     核心要点
-                  </span>
-                  <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground/60">
-                    {String(takeaways.length).padStart(2, '0')}
                   </span>
                 </div>
 

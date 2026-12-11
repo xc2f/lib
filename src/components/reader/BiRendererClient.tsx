@@ -71,7 +71,7 @@ export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientP
                   hasEn ? (
                     <InlineMarkdown
                       content={block.en!}
-                      className="prose-p:leading-[1.7] prose-p:my-1 text-zinc-500 dark:text-zinc-400"
+                      className="prose-p:my-1"
                     />
                   ) : undefined
                 }
@@ -136,7 +136,7 @@ export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientP
                   hasEn ? (
                     <InlineMarkdown
                       content={block.en!}
-                      className="prose-p:my-1 text-[13.5px] text-zinc-500 dark:text-zinc-400"
+                      className="prose-p:my-1"
                     />
                   ) : undefined
                 }

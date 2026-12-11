@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { ListTree } from 'lucide-react'
 
 import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
@@ -84,7 +85,10 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
           aria-label="本页大纲"
           className="lib-scrollbar max-h-[calc(100vh-14rem)] overflow-y-auto space-y-2 border-t border-border/60 pt-5 pr-1"
         >
-          <div className="text-xs font-medium text-muted-foreground">本页大纲</div>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <ListTree aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+            <span>本页大纲</span>
+          </div>
           <ul className="space-y-1 border-l border-border/70 text-[13px]">
             {items.map((item) => {
               const isActive = activeId === item.id
