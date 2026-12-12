@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import * as React from 'react'
 import type { Components } from 'react-markdown'
 
@@ -69,6 +70,13 @@ function loadMarkdownRuntime(needsMath: boolean): Promise<LoadedMarkdownRuntime>
 }
 
 const AnchorComponent: Components['a'] = ({ href, children, ...props }) => {
+  if (href?.startsWith('/')) {
+    return (
+      <Link href={href} prefetch={false} {...props}>
+        {children}
+      </Link>
+    )
+  }
   const isExternal = href?.startsWith('http')
   return (
     <a
@@ -82,13 +90,31 @@ const AnchorComponent: Components['a'] = ({ href, children, ...props }) => {
   )
 }
 
+const ImageComponent: Components['img'] = ({ src, alt, ...props }) => {
+  if (!src) return null
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt ?? ''}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      className="my-4 max-h-[540px] max-w-full rounded-lg border border-border/60 object-contain"
+      {...props}
+    />
+  )
+}
+
 const INLINE_COMPONENTS: Components = {
   p: ({ children }) => <>{children}</>,
   a: AnchorComponent,
+  img: ImageComponent,
 }
 
 const BLOCK_COMPONENTS: Components = {
   a: AnchorComponent,
+  img: ImageComponent,
 }
 
 export function ClientRichMarkdown({

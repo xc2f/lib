@@ -1,5 +1,6 @@
 import { cache } from 'react'
 
+import { buildSourceLinkMap } from '@/lib/internalLinks'
 import type {
   CmsSearchResponse,
   DifficultyLevel,
@@ -377,6 +378,30 @@ export async function getGlossaryTerms(params?: {
   )
   return res?.docs ?? []
 }
+
+export const getPublishedSourceLinkMap = cache(async function getPublishedSourceLinkMap(): Promise<
+  Map<string, string>
+> {
+  const res = await fetchCms<
+    PayloadListResponse<Pick<LibEntry, 'slug' | 'entryType' | 'series' | 'sourceMeta'>>
+  >(
+    '/lib-entries',
+    {
+      'where[_status][equals]': 'published',
+      'select[slug]': true,
+      'select[entryType]': true,
+      'select[series]': true,
+      'select[sourceMeta]': true,
+      limit: 500,
+      depth: 1,
+    },
+    {
+      tags: ['lib-entries', 'lib-series'],
+    },
+  )
+
+  return buildSourceLinkMap(res?.docs ?? [])
+})
 
 export async function searchLibCms(params: {
   q: string

@@ -9,7 +9,6 @@ import {
   SeriesProgressProvider,
   SeriesReadingCta,
 } from '@/components/reader/SeriesReadingProgress'
-import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
 import {
   getSeriesBySlug,
   getSeriesChapters,
@@ -226,19 +225,11 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-muted-foreground">
-                            {chapter.difficulty && (
-                              <DifficultyIndicator
-                                level={chapter.difficulty}
-                                className="hidden sm:inline-flex"
-                              />
-                            )}
-                            {group.chapters.some((c) => Boolean(c.readingTime)) && (
-                              <span className="w-14 whitespace-nowrap text-right">
-                                {chapter.readingTime ? `${chapter.readingTime} min` : ''}
-                              </span>
-                            )}
-                          </div>
+                          {group.chapters.some((c) => Boolean(c.readingTime)) && (
+                            <span className="w-14 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground">
+                              {chapter.readingTime ? `${chapter.readingTime} min` : ''}
+                            </span>
+                          )}
                         </Link>
                       </li>
                     ))}

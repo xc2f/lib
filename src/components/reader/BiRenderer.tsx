@@ -2,7 +2,11 @@ import {
   BiRendererClient,
   type PreparedFigureMeta,
 } from '@/components/reader/BiRendererClient'
-import { resolveMediaUrl } from '@/lib/cms'
+import { getPublishedSourceLinkMap, resolveMediaUrl } from '@/lib/cms'
+import {
+  blocksHaveExternalMarkdownLinks,
+  rewriteBlocksInternalLinks,
+} from '@/lib/internalLinks'
 import { resolveHeadingAnchors } from '@/lib/utils'
 import type { ContentBlock, MediaDoc } from '@/types/cms'
 
@@ -10,7 +14,7 @@ interface BiRendererProps {
   blocks?: ContentBlock[] | null
 }
 
-export function BiRenderer({ blocks }: BiRendererProps) {
+export async function BiRenderer({ blocks }: BiRendererProps) {
   if (!blocks || blocks.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
@@ -19,14 +23,20 @@ export function BiRenderer({ blocks }: BiRendererProps) {
     )
   }
 
-  const anchorMap = resolveHeadingAnchors(blocks)
+  const linkMap = blocksHaveExternalMarkdownLinks(blocks)
+    ? await getPublishedSourceLinkMap()
+    : null
+  const resolvedBlocks =
+    linkMap && linkMap.size > 0 ? rewriteBlocksInternalLinks(blocks, linkMap) : blocks
+
+  const anchorMap = resolveHeadingAnchors(resolvedBlocks)
   const anchors: Record<number, string> = {}
   for (const [idx, id] of anchorMap.entries()) {
     anchors[idx] = id
   }
 
   const figures: Record<number, PreparedFigureMeta> = {}
-  const sanitizedBlocks: ContentBlock[] = blocks.map((block, index) => {
+  const sanitizedBlocks: ContentBlock[] = resolvedBlocks.map((block, index) => {
     if (block.blockType !== 'figureBlock') return block
 
     const src = resolveMediaUrl(block.image, 'large')

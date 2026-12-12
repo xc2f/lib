@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import * as React from 'react'
 
 import { ClientRichMarkdown } from '@/components/reader/ClientRichMarkdown'
@@ -65,17 +66,25 @@ function renderSimpleInline(text: string, depth = 0): React.ReactNode {
       nodes.push(<code key={keyIdx++}>{codeBody.trim()}</code>)
     } else if (linkText !== undefined && linkDestRaw !== undefined) {
       const href = linkDestRaw.replace(/\s+"[^"]*"$/, '').trim()
-      const isExternal = href.startsWith('http')
-      nodes.push(
-        <a
-          key={keyIdx++}
-          href={href}
-          target={isExternal ? '_blank' : undefined}
-          rel={isExternal ? 'noopener noreferrer' : undefined}
-        >
-          {renderSimpleInline(linkText, depth + 1)}
-        </a>,
-      )
+      if (href.startsWith('/')) {
+        nodes.push(
+          <Link key={keyIdx++} href={href} prefetch={false}>
+            {renderSimpleInline(linkText, depth + 1)}
+          </Link>,
+        )
+      } else {
+        const isExternal = href.startsWith('http')
+        nodes.push(
+          <a
+            key={keyIdx++}
+            href={href}
+            target={isExternal ? '_blank' : undefined}
+            rel={isExternal ? 'noopener noreferrer' : undefined}
+          >
+            {renderSimpleInline(linkText, depth + 1)}
+          </a>,
+        )
+      }
     } else if (boldItalic !== undefined) {
       nodes.push(
         <strong key={keyIdx++}>
