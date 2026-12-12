@@ -252,11 +252,11 @@ export function BilingualModeSwitcher({
   }
 
   return (
-    <div className={cn('space-y-1', className)}>
+    <div className={cn('w-full space-y-1.5 sm:w-auto', className)}>
       <div
         role="radiogroup"
         aria-label="显示范围"
-        className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5"
+        className="flex w-full items-center gap-1 rounded-lg bg-muted/55 p-1 sm:inline-flex sm:w-auto"
       >
         {READING_SCOPES.map((item) => {
           const active = scope === item.value
@@ -269,9 +269,9 @@ export function BilingualModeSwitcher({
               title={item.label}
               onClick={() => selectScope(item.value)}
               className={cn(
-                'rounded-md px-2 py-1 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs',
+                'min-h-10 flex-1 rounded-md px-2.5 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:flex-none sm:px-2.5 sm:py-1 sm:text-xs',
                 active
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-background text-foreground ring-1 ring-border/50'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -281,12 +281,12 @@ export function BilingualModeSwitcher({
         })}
       </div>
       {scope === 'bilingual' && (
-        <div className="flex items-center gap-1.5 pl-1">
-          <span className="text-[10px] text-muted-foreground">顺序</span>
+        <div className="flex items-center gap-2 px-1 pt-0.5">
+          <span className="shrink-0 text-[11px] text-muted-foreground">双语顺序</span>
           <div
             role="radiogroup"
             aria-label="双语顺序"
-            className="inline-flex items-center gap-0.5 rounded-md bg-muted/40 p-0.5"
+            className="flex flex-1 items-center gap-1 rounded-md bg-muted/35 p-0.5 sm:flex-none"
           >
             {BILINGUAL_ORDERS.map((item) => {
               const active = mode === item.value
@@ -299,9 +299,9 @@ export function BilingualModeSwitcher({
                   title={item.label}
                   onClick={() => setMode(item.value)}
                   className={cn(
-                    'rounded px-2 py-1 text-[10px] font-medium transition-colors sm:text-[11px]',
+                    'min-h-9 flex-1 rounded px-2 py-1.5 text-[11px] font-medium transition-colors sm:flex-none sm:py-1',
                     active
-                      ? 'bg-background text-foreground shadow-sm'
+                    ? 'bg-background text-foreground ring-1 ring-border/50'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >

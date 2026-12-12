@@ -56,7 +56,7 @@ export function SeriesChapterShell({
   return (
     <div
       className={cn(
-        'grid grid-cols-1 gap-10',
+        'grid grid-cols-1 gap-4 lg:gap-10',
         collapsed
           ? 'xl:grid-cols-[minmax(0,760px)_minmax(220px,1fr)] xl:gap-16'
           : 'lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_200px]',
@@ -79,14 +79,14 @@ export function SeriesChapterShell({
         )}
       >
         {collapsed && (
-          <div className="mb-4 hidden lg:block">
+          <div className="mb-3 hidden lg:block">
             <button
               type="button"
               onClick={() => toggleCollapsed(false)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-muted/55 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              <List className="h-3.5 w-3.5 opacity-80" strokeWidth={1.65} />
-              <span>章节目录</span>
+              <List className="h-3.5 w-3.5" strokeWidth={1.65} />
+              <span>{series.title}</span>
             </button>
           </div>
         )}

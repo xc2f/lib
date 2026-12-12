@@ -87,21 +87,11 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
         toc={<TableOfContents items={toc} />}
       >
           <header className="space-y-3 border-b border-border/80 pb-6">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-              <Link
-                href={`/series/${series.slug}`}
-                prefetch={false}
-                className="font-medium text-foreground/80 hover:text-primary"
-              >
-                {series.title}
-              </Link>
-              {entry.sectionGroup && (
-                <>
-                  <span className="text-border">/</span>
-                  <span>{entry.sectionGroup}</span>
-                </>
-              )}
-            </div>
+            {entry.sectionGroup && (
+              <div className="hidden text-xs text-muted-foreground lg:block">
+                {entry.sectionGroup}
+              </div>
+            )}
 
             <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-[30px] sm:leading-[1.22]">
               {entry.title}
@@ -139,6 +129,8 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               <BilingualModeSwitcher variant="compact" />
             </div>
           </header>
+
+          {toc.length > 0 && <div className="mt-4 xl:hidden"><TableOfContents items={toc} /></div>}
 
           <SourceMetaCard sourceMeta={entry.sourceMeta} />
           <AiSummaryCard aiSummary={entry.aiSummary} />

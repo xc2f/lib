@@ -45,7 +45,7 @@ function SidebarContent({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+      {!onNavigate && <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
         <Link
           href={`/series/${series.slug}`}
           prefetch={false}
@@ -65,7 +65,7 @@ function SidebarContent({
             <ChevronsLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
           </button>
         )}
-      </div>
+      </div>}
 
       <nav aria-label="章节目录" className="space-y-4">
         {groups.map((group) => {
@@ -132,7 +132,7 @@ export function SeriesSidebar({
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between border-b border-border pb-3 lg:hidden">
+      <div className="mb-1 flex items-center justify-between border-b border-border pb-2 lg:hidden">
         <span className="truncate text-xs font-medium text-foreground">
           {series.title}
         </span>
@@ -158,7 +158,7 @@ export function SeriesSidebar({
           />
           <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-background p-5 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">章节目录</span>
+              <span className="truncate text-xs font-medium text-muted-foreground">{series.title}</span>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}

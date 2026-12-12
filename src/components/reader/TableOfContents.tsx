@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { ListTree } from 'lucide-react'
+import { ChevronDown, ListTree } from 'lucide-react'
 
 import {
   BilingualModeSwitcher,
@@ -73,6 +73,7 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
   const showOriginal = mode === 'en' || mode === 'en-zh'
   const showBilingual = mode === 'en-zh' || mode === 'zh-en'
   const [activeId, setActiveId] = React.useState<string>(items[0]?.id ?? '')
+  const [mobileOpen, setMobileOpen] = React.useState(false)
   const linkRefs = React.useRef<Record<string, HTMLAnchorElement | null>>({})
 
   React.useEffect(() => {
@@ -136,6 +137,14 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
 
   return (
     <aside className={cn('space-y-6', className)}>
+      <div className="xl:hidden">
+        <button type="button" aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)} className="flex min-h-10 w-full items-center justify-between py-2 text-sm font-medium text-muted-foreground">
+          <span className="flex items-center gap-2"><ListTree className="h-4 w-4" strokeWidth={1.7} />本页大纲</span>
+          <ChevronDown className={cn('h-4 w-4 transition-transform', mobileOpen && 'rotate-180')} />
+        </button>
+        {mobileOpen && <ul className="mb-2 space-y-1 border-l border-border/70 text-[13px]">{items.map((item) => <li key={item.id}><a href={`#${item.id}`} onClick={() => setMobileOpen(false)} className={cn('block border-l-2 py-1.5 text-muted-foreground', item.level === 'h2' && 'pl-3', item.level === 'h3' && 'pl-5 text-[12.5px]', item.level === 'h4' && 'pl-7 text-xs')}>{stripInlineMarkdown(showOriginal ? item.en?.trim() || item.zh : item.zh)}</a></li>)}</ul>}
+      </div>
+      <div className="hidden xl:block">
       <BilingualModeSwitcher variant="panel" />
 
       {items.length > 0 && (
@@ -201,6 +210,7 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
           </ul>
         </nav>
       )}
+      </div>
     </aside>
   )
 }

@@ -103,6 +103,8 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
             </div>
           </header>
 
+          {toc.length > 0 && <div className="mt-4 xl:hidden"><TableOfContents items={toc} /></div>}
+
           <SourceMetaCard sourceMeta={entry.sourceMeta} />
           <AiSummaryCard aiSummary={entry.aiSummary} />
 
