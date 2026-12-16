@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import * as React from 'react'
 
@@ -30,6 +30,12 @@ const jetbrainsMono = localFont({
 const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL || 'https://lib.xc2f.com'
 ).replace(/\/+$/, '')
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

@@ -91,7 +91,7 @@ export function BiHeadingView({
 
   const handleMobileTap = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!canToggle) return
-    if (window.matchMedia('(min-width: 640px)').matches) return
+    if (window.matchMedia('(min-width: 1024px)').matches) return
     const target = event.target as HTMLElement | null
     if (target?.closest('a, button, input, textarea, select, summary, [role="button"]')) {
       return
@@ -115,7 +115,7 @@ export function BiHeadingView({
       onClick={handleMobileTap}
       className={cn(
         'group scroll-mt-24',
-        canToggle && 'cursor-pointer sm:cursor-auto',
+        canToggle && 'cursor-pointer lg:cursor-auto',
         wrapperMarginClass,
       )}
     >
@@ -152,7 +152,7 @@ export function BiHeadingView({
             aria-label={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
             title={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
             className={cn(
-              'ml-auto hidden h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:inline-flex',
+              'ml-auto hidden h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:inline-flex',
               expanded
                 ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
                 : 'border-border/60 bg-background/70 text-muted-foreground/75 opacity-0 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',

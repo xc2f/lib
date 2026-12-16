@@ -59,7 +59,7 @@ export function BiParagraphView({
 
   const handleMobileTap = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!canToggle) return
-    if (window.matchMedia('(min-width: 640px)').matches) return
+    if (window.matchMedia('(min-width: 1024px)').matches) return
     const target = event.target as HTMLElement | null
     if (target?.closest('a, button, input, textarea, select, summary, [role="button"]')) {
       return
@@ -115,7 +115,7 @@ export function BiParagraphView({
     >
       <div
         onClick={handleMobileTap}
-        className={cn('relative pr-0 sm:pr-10', canToggle && 'cursor-pointer sm:cursor-auto')}
+        className={cn('relative pr-0 lg:pr-10', canToggle && 'cursor-pointer lg:cursor-auto')}
       >
         {englishFirst && showEn && enNode ? <div className="mb-1">{englishBlock}</div> : null}
         {!englishFirst && showZh ? chineseBlock : null}
@@ -128,7 +128,7 @@ export function BiParagraphView({
             aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
             title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
             className={cn(
-              'hidden sm:inline-flex absolute right-0 top-1 h-7 w-7 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+              'hidden lg:inline-flex absolute right-0 top-1 h-7 w-7 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
               expanded
                 ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
                 : 'border-border/60 bg-background/70 text-muted-foreground/75 opacity-0 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
@@ -145,7 +145,7 @@ export function BiParagraphView({
           data-ann-collapsed={showSecondary ? undefined : 'true'}
           className={cn(
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-            canToggle && showSecondary && 'cursor-pointer sm:cursor-auto',
+            canToggle && showSecondary && 'cursor-pointer lg:cursor-auto',
             showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
           )}
         >

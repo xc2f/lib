@@ -92,7 +92,7 @@ function SelectionToolbar() {
 
   const { anchor } = pendingSelection
   const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200
-  const isMobile = viewportWidth < 640
+  const isMobile = viewportWidth < 1024
   const panelWidth = noteOpen ? 300 : 244
   const left = clamp(
     docRect.left + docRect.width / 2 - panelWidth / 2,
@@ -189,7 +189,7 @@ function SelectionToolbar() {
       }
       className={cn(
         'z-50 animate-in fade-in-0 zoom-in-[0.98] duration-150 rounded-xl border border-border/80 bg-card/95 text-card-foreground shadow-[0_10px_28px_-8px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)]',
-        isMobile && 'fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] mx-auto max-w-md',
+        isMobile && 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md',
       )}
     >
       {!noteOpen ? (
@@ -808,7 +808,7 @@ function HighlightPopover() {
   )
   const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200
   const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
-  const isMobile = viewportWidth < 640
+  const isMobile = viewportWidth < 1024
   const estimatedWidth = isCompactPureHighlight ? 280 : hasLongNote ? 384 : 308
   const left = clamp(
     docRect.left + docRect.width / 2 - estimatedWidth / 2,
@@ -837,7 +837,7 @@ function HighlightPopover() {
       className={cn(
         'lib-scrollbar z-50 max-h-[70vh] overflow-y-auto animate-in fade-in-0 zoom-in-[0.98] duration-150 rounded-xl border border-border/80 bg-card/95 text-card-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)]',
         isCompactPureHighlight ? 'px-3 py-2' : 'px-3.5 py-3',
-        isMobile && 'fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] mx-auto max-w-md',
+        isMobile && 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md',
       )}
     >
       {isMultiple && (
@@ -938,7 +938,7 @@ function MobileAnnotationDrawer() {
         onClick={() => setOpen(false)}
       >
         <div
-          className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[env(safe-area-inset-bottom)] pt-2.5 shadow-xl"
+          className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-xl"
           onClick={(e) => e.stopPropagation()}
         >
           <div

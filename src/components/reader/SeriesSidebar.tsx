@@ -249,7 +249,7 @@ export function SeriesMobileNavBar({
             role="dialog"
             aria-modal="true"
             aria-label="章节目录"
-            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[env(safe-area-inset-bottom)] pt-2.5 shadow-xl"
+            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div

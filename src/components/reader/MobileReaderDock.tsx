@@ -38,6 +38,7 @@ export function MobileReaderDock({
   const [activeSheet, setActiveSheet] = React.useState<ActiveSheet>(null)
   const [activeTocId, setActiveTocId] = React.useState<string>(toc[0]?.id ?? '')
   const touchStartYRef = React.useRef<number | null>(null)
+  const dockNavRef = React.useRef<HTMLElement | null>(null)
 
   const hasToc = toc.length > 0
   const showOriginal = mode === 'en' || mode === 'en-zh'
@@ -45,10 +46,28 @@ export function MobileReaderDock({
   const noteCount = annotationCtx?.annotations.length ?? 0
   const unlocked = annotationCtx?.unlocked ?? false
 
-  // Signal BackToTop to lift above the floating dock on mobile
+  // Signal BackToTop to lift above the floating dock whenever the dock is actually visible
   React.useEffect(() => {
-    document.documentElement.style.setProperty('--lib-dock-offset', '3.5rem')
+    const navEl = dockNavRef.current
+    if (!navEl) return
+
+    const syncDockOffset = () => {
+      const isVisible = navEl.getBoundingClientRect().height > 0
+      if (isVisible) {
+        document.documentElement.style.setProperty('--lib-dock-offset', '3.5rem')
+      } else {
+        document.documentElement.style.removeProperty('--lib-dock-offset')
+      }
+    }
+
+    syncDockOffset()
+    const observer = new ResizeObserver(syncDockOffset)
+    observer.observe(navEl)
+    window.addEventListener('resize', syncDockOffset, { passive: true })
+
     return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', syncDockOffset)
       document.documentElement.style.removeProperty('--lib-dock-offset')
     }
   }, [])
@@ -163,7 +182,7 @@ export function MobileReaderDock({
       <div
         data-annotation-ui="true"
         className={cn(
-          'pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-4 transition-[opacity,transform] duration-200 ease-out',
+          'pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] z-40 flex justify-center px-4 transition-[opacity,transform] duration-200 ease-out',
           shouldShowDock
             ? 'translate-y-0 opacity-100'
             : 'translate-y-6 opacity-0',
@@ -171,6 +190,7 @@ export function MobileReaderDock({
         )}
       >
         <nav
+          ref={dockNavRef}
           aria-label="阅读快捷工具栏"
           className={cn(
             'inline-flex max-w-full items-center gap-0.5 rounded-full border border-border/80 bg-background/92 p-1 text-xs shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-background/85 dark:bg-card/92 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)]',
@@ -239,7 +259,7 @@ export function MobileReaderDock({
             role="dialog"
             aria-modal="true"
             aria-label="阅读视图设置"
-            className="w-full rounded-t-2xl border-t border-border bg-background px-4 pb-[env(safe-area-inset-bottom)] pt-2.5 shadow-xl"
+            className="w-full rounded-t-2xl border-t border-border bg-background px-4 pb-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div
@@ -273,7 +293,7 @@ export function MobileReaderDock({
             role="dialog"
             aria-modal="true"
             aria-label="本页目录"
-            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[env(safe-area-inset-bottom)] pt-2.5 shadow-xl"
+            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div

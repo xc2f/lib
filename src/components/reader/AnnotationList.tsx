@@ -196,7 +196,7 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
                 'absolute right-1.5 top-1.5 inline-flex h-5 items-center justify-center rounded-md transition-all',
                 confirmDeleteId === item.id
                   ? 'bg-red-500/15 px-1.5 text-[10.5px] font-medium text-red-600 opacity-100 backdrop-blur-sm hover:bg-red-500/25 dark:text-red-400'
-                  : 'w-5 text-muted-foreground/70 opacity-0 hover:bg-red-500/10 hover:text-red-600 group-hover:opacity-100 focus-visible:opacity-100 dark:hover:text-red-400',
+                  : 'w-5 text-muted-foreground/70 opacity-75 hover:bg-red-500/10 hover:text-red-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 dark:hover:text-red-400',
               )}
             >
               {confirmDeleteId === item.id ? (

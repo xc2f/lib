@@ -74,7 +74,7 @@ export function BiCalloutView({
 
   const handleMobileTap = (event: React.MouseEvent<HTMLElement>) => {
     if (!canToggle) return
-    if (window.matchMedia('(min-width: 640px)').matches) return
+    if (window.matchMedia('(min-width: 1024px)').matches) return
     const target = event.target as HTMLElement | null
     if (target?.closest('a, button, input, textarea, select, summary, [role="button"]')) {
       return
@@ -97,7 +97,7 @@ export function BiCalloutView({
       onClick={handleMobileTap}
       className={cn(
         'group my-7 rounded-r-md border-y border-r border-border/60 border-l-2 bg-muted/20 px-4 py-3.5 text-[15px] leading-[1.85]',
-        canToggle && 'cursor-pointer sm:cursor-auto',
+        canToggle && 'cursor-pointer lg:cursor-auto',
         config.borderClass,
       )}
     >
@@ -113,7 +113,7 @@ export function BiCalloutView({
             aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
             title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
             className={cn(
-              'hidden h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:inline-flex',
+              'hidden h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:inline-flex',
               expanded
                 ? 'text-primary opacity-100'
                 : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
