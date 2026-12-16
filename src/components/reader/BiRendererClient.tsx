@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 
+import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { BiCalloutView } from '@/components/reader/BiCalloutView'
 import { BiHeadingView } from '@/components/reader/BiHeadingView'
 import { BiParagraphView } from '@/components/reader/BiParagraphView'
@@ -9,6 +10,7 @@ import { CodeBlockView } from '@/components/reader/CodeBlockView'
 import { BilingualFigureView, FigureBlockView } from '@/components/reader/FigureBlockView'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
+import { parseFootnoteDefinition } from '@/lib/footnotes'
 import type { ContentBlock } from '@/types/cms'
 
 /**
@@ -50,9 +52,81 @@ interface BiRendererClientProps {
   blocks: ContentBlock[]
   anchors: Record<number, string>
   figures: Record<number, PreparedFigureMeta>
+  footnoteNumbers?: Record<string, number>
 }
 
-export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientProps) {
+interface FootnoteBlockViewProps {
+  id: string
+  number: number
+  isFirstInGroup: boolean
+  zhNode?: React.ReactNode
+  enNode?: React.ReactNode
+}
+
+function FootnoteBlockView({
+  id,
+  number,
+  isFirstInGroup,
+  zhNode,
+  enNode,
+}: FootnoteBlockViewProps) {
+  const { mode } = useBilingualMode()
+  const englishFirst = mode === 'en' || mode === 'en-zh'
+  const showBoth = mode === 'zh-en' || mode === 'en-zh'
+
+  const primary = englishFirst ? (enNode ?? zhNode) : (zhNode ?? enNode)
+  const secondary = showBoth ? (englishFirst ? zhNode : enNode) : undefined
+
+  return (
+    <aside
+      id={`fn-${id}`}
+      className={
+        isFirstInGroup
+          ? 'mt-12 scroll-mt-24 border-t border-border/70 pt-5'
+          : 'mt-2.5 scroll-mt-24'
+      }
+    >
+      {isFirstInGroup && (
+        <div className="mb-3 text-xs font-medium text-muted-foreground/80">
+          {englishFirst ? 'Notes' : '注释'}
+        </div>
+      )}
+      <div className="flex items-baseline gap-2.5 text-[13.5px] leading-relaxed text-muted-foreground">
+        <span className="shrink-0 font-sans text-xs font-medium tabular-nums text-muted-foreground/80">
+          [{number}]
+        </span>
+        <div className="min-w-0 flex-1 space-y-1 [&_a:not([data-fn-back])]:text-primary [&_a:not([data-fn-back])]:underline [&_a:not([data-fn-back])]:decoration-primary/35 [&_a:not([data-fn-back])]:underline-offset-4 hover:[&_a:not([data-fn-back])]:decoration-primary">
+          {primary && (
+            <div>
+              {primary}
+              <a
+                data-fn-back=""
+                href={`#fnref-${id}`}
+                aria-label="返回正文"
+                title="返回正文"
+                className="ml-1.5 inline-block text-xs text-muted-foreground/70 no-underline transition-colors hover:text-primary"
+              >
+                ↩
+              </a>
+            </div>
+          )}
+          {secondary && (
+            <div className="text-xs leading-relaxed text-muted-foreground/75">
+              {secondary}
+            </div>
+          )}
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+export function BiRendererClient({
+  blocks,
+  anchors,
+  figures,
+  footnoteNumbers,
+}: BiRendererClientProps) {
   const [mounted, setMounted] = React.useState(false)
 
   React.useEffect(() => {
@@ -84,6 +158,37 @@ export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientP
             const hasEn = Boolean(block.en && block.en.trim())
             const hasNote = Boolean(block.translatorNote && block.translatorNote.trim())
 
+            const zhFnDef = parseFootnoteDefinition(block.zh)
+            const enFnDef = hasEn ? parseFootnoteDefinition(block.en) : null
+            const fnId = zhFnDef?.id ?? enFnDef?.id
+            if (fnId && !hasNote) {
+              const prevBlock = index > 0 ? blocks[index - 1] : undefined
+              const prevIsFootnote =
+                prevBlock?.blockType === 'biParagraph' &&
+                Boolean(
+                  parseFootnoteDefinition(prevBlock.zh) || parseFootnoteDefinition(prevBlock.en),
+                )
+              const fnNum = footnoteNumbers?.[fnId] ?? 1
+              return (
+                <FootnoteBlockView
+                  key={key}
+                  id={fnId}
+                  number={fnNum}
+                  isFirstInGroup={!prevIsFootnote}
+                  zhNode={
+                    zhFnDef ? (
+                      <InlineMarkdown content={zhFnDef.body} inline />
+                    ) : undefined
+                  }
+                  enNode={
+                    enFnDef ? (
+                      <InlineMarkdown content={enFnDef.body} inline />
+                    ) : undefined
+                  }
+                />
+              )
+            }
+
             if (!hasNote) {
               const zhFig = parseStandaloneFigureMarkdown(block.zh)
               const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
@@ -109,12 +214,13 @@ export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientP
               <BiParagraphView
                 key={key}
                 hasEn={hasEn}
-                zhNode={<InlineMarkdown content={block.zh} />}
+                zhNode={<InlineMarkdown content={block.zh} footnoteNumbers={footnoteNumbers} />}
                 enNode={
                   hasEn ? (
                     <InlineMarkdown
                       content={block.en!}
                       className="prose-p:my-1"
+                      footnoteNumbers={footnoteNumbers}
                     />
                   ) : undefined
                 }
@@ -123,6 +229,7 @@ export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientP
                     <InlineMarkdown
                       content={block.translatorNote!}
                       className="prose-p:my-0 text-[13.5px] leading-relaxed"
+                      footnoteNumbers={footnoteNumbers}
                     />
                   ) : undefined
                 }
@@ -174,12 +281,13 @@ export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientP
                 key={key}
                 variant={block.variant || 'note'}
                 hasEn={hasEn}
-                zhNode={<InlineMarkdown content={block.zh} />}
+                zhNode={<InlineMarkdown content={block.zh} footnoteNumbers={footnoteNumbers} />}
                 enNode={
                   hasEn ? (
                     <InlineMarkdown
                       content={block.en!}
                       className="prose-p:my-1"
+                      footnoteNumbers={footnoteNumbers}
                     />
                   ) : undefined
                 }

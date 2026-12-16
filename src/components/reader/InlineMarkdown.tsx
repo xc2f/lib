@@ -13,13 +13,14 @@ interface InlineMarkdownProps {
    * (such as `` `tsc` `` or `*emphasis*`) can be embedded inside headings.
    */
   inline?: boolean
+  footnoteNumbers?: Record<string, number>
 }
 
 const NEEDS_FULL_MARKDOWN_RE =
   /[\n$<>]|!\[|^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>\s)|\|.*\|/
 
 const INLINE_TOKEN_RE =
-  /(`+)([^`]+?)\1|\[([^\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~])/g
+  /(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)|\[([^\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~])/g
 
 const INLINE_BASE_CLASS =
   '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:font-medium'
@@ -35,9 +36,13 @@ const BLOCK_BASE_CLASS = cn(
   'prose-table:text-sm prose-th:border prose-th:border-border prose-th:bg-muted/50 prose-th:px-3 prose-th:py-1.5 prose-td:border prose-td:border-border prose-td:px-3 prose-td:py-1.5',
 )
 
-function renderSimpleInline(text: string, depth = 0): React.ReactNode {
+function renderSimpleInline(
+  text: string,
+  footnoteNumbers?: Record<string, number>,
+  depth = 0,
+): React.ReactNode {
   if (!text || depth > 3) return text
-  if (!/[`[\]*~\\]/.test(text)) return text
+  if (!/[`[\]*~\\]|https?:\/\//.test(text)) return text
 
   const nodes: React.ReactNode[] = []
   let lastIndex = 0
@@ -53,8 +58,10 @@ function renderSimpleInline(text: string, depth = 0): React.ReactNode {
       ,
       codeTicks,
       codeBody,
+      footnoteId,
       linkText,
       linkDestRaw,
+      bareUrl,
       boldItalic,
       bold,
       italic,
@@ -64,12 +71,30 @@ function renderSimpleInline(text: string, depth = 0): React.ReactNode {
 
     if (codeTicks && codeBody !== undefined) {
       nodes.push(<code key={keyIdx++}>{codeBody.trim()}</code>)
+    } else if (footnoteId !== undefined) {
+      const fnNum = footnoteNumbers?.[footnoteId]
+      if (fnNum !== undefined) {
+        nodes.push(
+          <sup key={keyIdx++} className="ml-0.5 font-sans text-[0.72em] font-medium">
+            <a
+              id={`fnref-${footnoteId}`}
+              href={`#fn-${footnoteId}`}
+              aria-label={`脚注 ${fnNum}`}
+              className="scroll-mt-24 text-primary no-underline hover:underline"
+            >
+              [{fnNum}]
+            </a>
+          </sup>,
+        )
+      } else {
+        nodes.push(match[0])
+      }
     } else if (linkText !== undefined && linkDestRaw !== undefined) {
       const href = linkDestRaw.replace(/\s+"[^"]*"$/, '').trim()
       if (href.startsWith('/')) {
         nodes.push(
           <Link key={keyIdx++} href={href} prefetch={false}>
-            {renderSimpleInline(linkText, depth + 1)}
+            {renderSimpleInline(linkText, footnoteNumbers, depth + 1)}
           </Link>,
         )
       } else {
@@ -81,22 +106,45 @@ function renderSimpleInline(text: string, depth = 0): React.ReactNode {
             target={isExternal ? '_blank' : undefined}
             rel={isExternal ? 'noopener noreferrer' : undefined}
           >
-            {renderSimpleInline(linkText, depth + 1)}
+            {renderSimpleInline(linkText, footnoteNumbers, depth + 1)}
           </a>,
         )
+      }
+    } else if (bareUrl !== undefined) {
+      const cleaned = bareUrl.replace(/[.,;:!?]+$/, '')
+      const trailing = bareUrl.slice(cleaned.length)
+      nodes.push(
+        <a
+          key={keyIdx++}
+          href={cleaned}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="break-all"
+        >
+          {cleaned}
+        </a>,
+      )
+      if (trailing) {
+        nodes.push(trailing)
       }
     } else if (boldItalic !== undefined) {
       nodes.push(
         <strong key={keyIdx++}>
-          <em>{renderSimpleInline(boldItalic, depth + 1)}</em>
+          <em>{renderSimpleInline(boldItalic, footnoteNumbers, depth + 1)}</em>
         </strong>,
       )
     } else if (bold !== undefined) {
-      nodes.push(<strong key={keyIdx++}>{renderSimpleInline(bold, depth + 1)}</strong>)
+      nodes.push(
+        <strong key={keyIdx++}>{renderSimpleInline(bold, footnoteNumbers, depth + 1)}</strong>,
+      )
     } else if (italic !== undefined) {
-      nodes.push(<em key={keyIdx++}>{renderSimpleInline(italic, depth + 1)}</em>)
+      nodes.push(
+        <em key={keyIdx++}>{renderSimpleInline(italic, footnoteNumbers, depth + 1)}</em>,
+      )
     } else if (strike !== undefined) {
-      nodes.push(<del key={keyIdx++}>{renderSimpleInline(strike, depth + 1)}</del>)
+      nodes.push(
+        <del key={keyIdx++}>{renderSimpleInline(strike, footnoteNumbers, depth + 1)}</del>,
+      )
     } else if (escaped !== undefined) {
       nodes.push(escaped)
     }
@@ -111,7 +159,25 @@ function renderSimpleInline(text: string, depth = 0): React.ReactNode {
   return nodes
 }
 
-export function InlineMarkdown({ content, className, inline = false }: InlineMarkdownProps) {
+function replaceKnownFootnoteRefs(
+  markdown: string,
+  footnoteNumbers?: Record<string, number>,
+): string {
+  if (!footnoteNumbers || !markdown.includes('[^')) return markdown
+  return markdown.replace(/(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)/g, (full, ticks, _body, fnId) => {
+    if (ticks) return full
+    const num = fnId ? footnoteNumbers[fnId] : undefined
+    if (num === undefined) return full
+    return `[[^${num}]](#fn-${fnId})`
+  })
+}
+
+export function InlineMarkdown({
+  content,
+  className,
+  inline = false,
+  footnoteNumbers,
+}: InlineMarkdownProps) {
   if (!content) {
     return inline ? <span className={cn(INLINE_BASE_CLASS, className)} /> : null
   }
@@ -123,7 +189,7 @@ export function InlineMarkdown({ content, className, inline = false }: InlineMar
 
   // Fast server-side path: zero unified/remark/rehype/katex overhead
   if (!NEEDS_FULL_MARKDOWN_RE.test(normalized)) {
-    const rendered = renderSimpleInline(normalized)
+    const rendered = renderSimpleInline(normalized, footnoteNumbers)
     if (inline) {
       return <span className={wrapperClassName}>{rendered}</span>
     }
@@ -135,15 +201,16 @@ export function InlineMarkdown({ content, className, inline = false }: InlineMar
   }
 
   // Complex blocks (LaTeX math, multi-line lists, tables, blockquotes) hydrate on the client
+  const prepared = replaceKnownFootnoteRefs(normalized, footnoteNumbers)
   const fallback = inline ? (
-    renderSimpleInline(normalized)
+    renderSimpleInline(normalized, footnoteNumbers)
   ) : (
     <p className="whitespace-pre-line">{normalized}</p>
   )
 
   return (
     <ClientRichMarkdown
-      content={normalized}
+      content={prepared}
       wrapperClassName={wrapperClassName}
       inline={inline}
       fallback={fallback}

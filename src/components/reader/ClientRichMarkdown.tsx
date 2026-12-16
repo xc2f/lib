@@ -72,6 +72,26 @@ function loadMarkdownRuntime(needsMath: boolean): Promise<LoadedMarkdownRuntime>
 }
 
 const AnchorComponent: Components['a'] = ({ node: _node, href, children, ...props }) => {
+  if (href?.startsWith('#fn-')) {
+    const fnId = href.slice('#fn-'.length)
+    const label = typeof children === 'string' ? children : ''
+    const numMatch = label.match(/^\[\^(\d+)\]$/)
+    if (fnId && numMatch) {
+      const fnNum = numMatch[1]
+      return (
+        <sup className="ml-0.5 font-sans text-[0.72em] font-medium">
+          <a
+            id={`fnref-${fnId}`}
+            href={href}
+            aria-label={`脚注 ${fnNum}`}
+            className="scroll-mt-24 text-primary no-underline hover:underline"
+          >
+            [{fnNum}]
+          </a>
+        </sup>
+      )
+    }
+  }
   if (href?.startsWith('/')) {
     return (
       <Link href={href} prefetch={false} {...props}>

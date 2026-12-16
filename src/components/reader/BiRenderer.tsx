@@ -3,6 +3,7 @@ import {
   type PreparedFigureMeta,
 } from '@/components/reader/BiRendererClient'
 import { getPublishedSourceLinkMap, resolveMediaUrl } from '@/lib/cms'
+import { resolveFootnoteNumbers } from '@/lib/footnotes'
 import {
   blocksHaveExternalMarkdownLinks,
   rewriteBlocksInternalLinks,
@@ -34,6 +35,7 @@ export async function BiRenderer({ blocks }: BiRendererProps) {
   for (const [idx, id] of anchorMap.entries()) {
     anchors[idx] = id
   }
+  const footnoteNumbers = resolveFootnoteNumbers(resolvedBlocks)
 
   const figures: Record<number, PreparedFigureMeta> = {}
   const sanitizedBlocks: ContentBlock[] = resolvedBlocks.map((block, index) => {
@@ -65,6 +67,7 @@ export async function BiRenderer({ blocks }: BiRendererProps) {
       blocks={sanitizedBlocks}
       anchors={anchors}
       figures={figures}
+      footnoteNumbers={footnoteNumbers}
     />
   )
 }
