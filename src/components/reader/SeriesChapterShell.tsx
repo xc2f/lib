@@ -1,9 +1,10 @@
 'use client'
 
-import { List } from 'lucide-react'
 import * as React from 'react'
 
 import {
+  SeriesHoverSidebar,
+  SeriesMobileNavBar,
   SeriesSidebar,
   type SidebarChapterGroup,
   type SidebarSeriesInfo,
@@ -76,6 +77,21 @@ export function SeriesChapterShell({
 
   return (
     <SeriesShellContext.Provider value={shellContextValue}>
+      <SeriesMobileNavBar
+        series={series}
+        groups={groups}
+        currentChapterSlug={currentChapterSlug}
+      />
+
+      {collapsed && (
+        <SeriesHoverSidebar
+          series={series}
+          groups={groups}
+          currentChapterSlug={currentChapterSlug}
+          onPinDesktop={() => toggleCollapsed(false)}
+        />
+      )}
+
       <div
         className={cn(
           'grid grid-cols-1 gap-4 lg:gap-10',
@@ -84,20 +100,17 @@ export function SeriesChapterShell({
             : 'lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_200px]',
         )}
       >
-        <div
-          className={cn(
-            'mx-auto w-full max-w-[760px] lg:mx-0 lg:max-w-none',
-            collapsed && 'lg:hidden',
-          )}
-        >
-          <SeriesSidebar
-            series={series}
-            groups={groups}
-            currentChapterSlug={currentChapterSlug}
-            desktopCollapsed={collapsed}
-            onCollapseDesktop={() => toggleCollapsed(true)}
-          />
-        </div>
+        {!collapsed && (
+          <div className="hidden h-full lg:block">
+            <SeriesSidebar
+              series={series}
+              groups={groups}
+              currentChapterSlug={currentChapterSlug}
+              desktopCollapsed={collapsed}
+              onCollapseDesktop={() => toggleCollapsed(true)}
+            />
+          </div>
+        )}
 
         <article
           className={cn(
@@ -107,22 +120,10 @@ export function SeriesChapterShell({
               : 'max-w-[760px] lg:max-w-[700px]',
           )}
         >
-          {collapsed && (
-            <div className="mb-3 hidden lg:block">
-              <button
-                type="button"
-                onClick={() => toggleCollapsed(false)}
-                className="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-              >
-                <List className="h-3.5 w-3.5" strokeWidth={1.65} />
-                <span>{series.title}</span>
-              </button>
-            </div>
-          )}
           {children}
         </article>
 
-        <div className={cn('hidden', collapsed ? 'lg:block' : 'xl:block')}>
+        <div className={cn('hidden h-full', collapsed ? 'lg:block' : 'xl:block')}>
           <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] pr-2">
             {toc}
           </div>
