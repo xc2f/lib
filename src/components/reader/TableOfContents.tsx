@@ -13,6 +13,7 @@ import type { TocItem } from '@/types/cms'
 
 interface TableOfContentsProps {
   items: TocItem[]
+  variant?: 'sidebar' | 'inline'
   className?: string
 }
 
@@ -68,7 +69,11 @@ function TocTitle({ text, maxLines, className }: TocTitleProps) {
   )
 }
 
-export function TableOfContents({ items, className }: TableOfContentsProps) {
+export function TableOfContents({
+  items,
+  variant = 'sidebar',
+  className,
+}: TableOfContentsProps) {
   const { mode } = useBilingualMode()
   const showOriginal = mode === 'en' || mode === 'en-zh'
   const showBilingual = mode === 'en-zh' || mode === 'zh-en'
@@ -77,7 +82,7 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
   const linkRefs = React.useRef<Record<string, HTMLAnchorElement | null>>({})
 
   React.useEffect(() => {
-    if (items.length === 0) return
+    if (variant !== 'sidebar' || items.length === 0) return
 
     let observer: IntersectionObserver | null = null
     let observedElements: HTMLElement[] = []
@@ -128,23 +133,57 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('lib:content-ready', attachObserver)
     }
-  }, [items])
+  }, [items, variant])
 
   React.useEffect(() => {
-    if (!activeId) return
+    if (variant !== 'sidebar' || !activeId) return
     linkRefs.current[activeId]?.scrollIntoView({ block: 'nearest' })
-  }, [activeId])
+  }, [activeId, variant])
+
+  if (variant === 'inline') {
+    if (items.length === 0) return null
+    return (
+      <aside className={className}>
+        <button
+          type="button"
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((open) => !open)}
+          className="flex min-h-10 w-full items-center justify-between py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <span className="flex items-center gap-2">
+            <ListTree className="h-4 w-4" strokeWidth={1.7} />
+            本页大纲
+          </span>
+          <ChevronDown
+            className={cn('h-4 w-4 transition-transform', mobileOpen && 'rotate-180')}
+          />
+        </button>
+        {mobileOpen && (
+          <ul className="mb-2 space-y-1 border-l border-border/70 text-[13px]">
+            {items.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    'block border-l-2 border-transparent py-1.5 text-muted-foreground transition-colors hover:text-foreground',
+                    item.level === 'h2' && 'pl-3',
+                    item.level === 'h3' && 'pl-5 text-[12.5px]',
+                    item.level === 'h4' && 'pl-7 text-xs',
+                  )}
+                >
+                  {stripInlineMarkdown(showOriginal ? item.en?.trim() || item.zh : item.zh)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
+    )
+  }
 
   return (
-    <aside className={cn('space-y-6', className)}>
-      <div className="xl:hidden">
-        <button type="button" aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)} className="flex min-h-10 w-full items-center justify-between py-2 text-sm font-medium text-muted-foreground">
-          <span className="flex items-center gap-2"><ListTree className="h-4 w-4" strokeWidth={1.7} />本页大纲</span>
-          <ChevronDown className={cn('h-4 w-4 transition-transform', mobileOpen && 'rotate-180')} />
-        </button>
-        {mobileOpen && <ul className="mb-2 space-y-1 border-l border-border/70 text-[13px]">{items.map((item) => <li key={item.id}><a href={`#${item.id}`} onClick={() => setMobileOpen(false)} className={cn('block border-l-2 py-1.5 text-muted-foreground', item.level === 'h2' && 'pl-3', item.level === 'h3' && 'pl-5 text-[12.5px]', item.level === 'h4' && 'pl-7 text-xs')}>{stripInlineMarkdown(showOriginal ? item.en?.trim() || item.zh : item.zh)}</a></li>)}</ul>}
-      </div>
-      <div className="hidden xl:block">
+    <aside className={cn('space-y-5', className)}>
       <BilingualModeSwitcher variant="panel" />
 
       {items.length > 0 && (
@@ -210,7 +249,6 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
           </ul>
         </nav>
       )}
-      </div>
     </aside>
   )
 }

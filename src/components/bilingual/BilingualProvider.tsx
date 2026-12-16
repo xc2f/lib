@@ -216,12 +216,14 @@ export function BilingualModeSwitcher({
             })}
           </div>
           {scope === 'bilingual' && (
-            <div className="flex items-center justify-between gap-3 px-1 pt-0.5">
-              <span className="text-[11px] text-muted-foreground">顺序</span>
+            <div className="flex items-center justify-between gap-2 px-0.5 pt-0.5">
+              <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">
+                双语顺序
+              </span>
               <div
                 role="radiogroup"
                 aria-label="双语顺序"
-                className="inline-flex items-center gap-0.5 rounded-md bg-muted/35 p-0.5"
+                className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/35 p-0.5"
               >
                 {BILINGUAL_ORDERS.map((item) => {
                   const active = mode === item.value
@@ -233,7 +235,7 @@ export function BilingualModeSwitcher({
                       aria-checked={active}
                       onClick={() => setMode(item.value)}
                       className={cn(
-                        'min-h-7 rounded px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                        'min-h-7 whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                         active
                           ? 'bg-background text-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground',
@@ -252,7 +254,12 @@ export function BilingualModeSwitcher({
   }
 
   return (
-    <div className={cn('w-full space-y-1.5 sm:w-auto', className)}>
+    <div
+      className={cn(
+        'w-full space-y-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3 sm:space-y-0',
+        className,
+      )}
+    >
       <div
         role="radiogroup"
         aria-label="显示范围"
@@ -281,7 +288,7 @@ export function BilingualModeSwitcher({
         })}
       </div>
       {scope === 'bilingual' && (
-        <div className="flex items-center gap-2 px-1 pt-0.5">
+        <div className="flex items-center gap-2 px-1 pt-0.5 sm:px-0 sm:pt-0">
           <span className="shrink-0 text-[11px] text-muted-foreground">双语顺序</span>
           <div
             role="radiogroup"
@@ -299,9 +306,9 @@ export function BilingualModeSwitcher({
                   title={item.label}
                   onClick={() => setMode(item.value)}
                   className={cn(
-                    'min-h-9 flex-1 rounded px-2 py-1.5 text-[11px] font-medium transition-colors sm:flex-none sm:py-1',
+                    'min-h-9 flex-1 rounded px-2 py-1.5 text-[11px] font-medium transition-colors sm:min-h-7 sm:flex-none sm:py-1',
                     active
-                    ? 'bg-background text-foreground ring-1 ring-border/50'
+                      ? 'bg-background text-foreground ring-1 ring-border/50'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >

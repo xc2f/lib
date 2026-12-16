@@ -51,7 +51,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
 
   return (
     <div className="lib-container py-10">
-      <div className="mb-8">
+      <div className="mx-auto mb-8 max-w-[760px] lg:mx-0 lg:max-w-none">
         <Link
           href="/articles"
           prefetch={false}
@@ -63,8 +63,8 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
       </div>
 
       {/* Keep a focused reading column and let the TOC use the remaining rail */}
-      <div className="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-16">
-        <article className="w-full min-w-0">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,720px)_minmax(200px,1fr)] xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-16">
+        <article className="mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">
           <header className="space-y-3 border-b border-border/80 pb-6">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Link
@@ -98,12 +98,16 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
               {entry.title}
             </h1>
 
-            <div className="pt-1 xl:hidden">
+            <div className="pt-1 lg:hidden">
               <BilingualModeSwitcher variant="compact" />
             </div>
           </header>
 
-          {toc.length > 0 && <div className="mt-4 xl:hidden"><TableOfContents items={toc} /></div>}
+          {toc.length > 0 && (
+            <div className="mt-4 lg:hidden">
+              <TableOfContents items={toc} variant="inline" />
+            </div>
+          )}
 
           <SourceMetaCard sourceMeta={entry.sourceMeta} />
           <AiSummaryCard aiSummary={entry.aiSummary} />
@@ -151,9 +155,9 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           )}
         </article>
 
-        <div className="hidden xl:block">
-          <div className="sticky top-[100px] h-full max-h-[calc(100vh-7.5rem)] pr-2">
-            <TableOfContents items={toc} />
+        <div className="hidden lg:block">
+          <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] pr-2">
+            <TableOfContents items={toc} variant="sidebar" />
           </div>
         </div>
       </div>

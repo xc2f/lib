@@ -6,7 +6,10 @@ import { notFound } from 'next/navigation'
 import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
 import { AiSummaryCard } from '@/components/reader/AiSummaryCard'
 import { BiRenderer } from '@/components/reader/BiRenderer'
-import { SeriesChapterShell } from '@/components/reader/SeriesChapterShell'
+import {
+  SeriesChapterShell,
+  SeriesInlineOnly,
+} from '@/components/reader/SeriesChapterShell'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
 import { TableOfContents } from '@/components/reader/TableOfContents'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
@@ -84,7 +87,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
         series={sidebarSeries}
         groups={sidebarGroups}
         currentChapterSlug={entry.slug}
-        toc={<TableOfContents items={toc} />}
+        toc={<TableOfContents items={toc} variant="sidebar" />}
       >
           <header className="space-y-3 border-b border-border/80 pb-6">
             {entry.sectionGroup && (
@@ -125,12 +128,16 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               )}
             </div>
 
-            <div className="pt-1 xl:hidden">
+            <SeriesInlineOnly className="pt-1">
               <BilingualModeSwitcher variant="compact" />
-            </div>
+            </SeriesInlineOnly>
           </header>
 
-          {toc.length > 0 && <div className="mt-4 xl:hidden"><TableOfContents items={toc} /></div>}
+          {toc.length > 0 && (
+            <SeriesInlineOnly className="mt-4">
+              <TableOfContents items={toc} variant="inline" />
+            </SeriesInlineOnly>
+          )}
 
           <SourceMetaCard sourceMeta={entry.sourceMeta} />
           <AiSummaryCard aiSummary={entry.aiSummary} />
