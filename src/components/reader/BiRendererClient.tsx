@@ -6,7 +6,7 @@ import { BiCalloutView } from '@/components/reader/BiCalloutView'
 import { BiHeadingView } from '@/components/reader/BiHeadingView'
 import { BiParagraphView } from '@/components/reader/BiParagraphView'
 import { CodeBlockView } from '@/components/reader/CodeBlockView'
-import { FigureBlockView } from '@/components/reader/FigureBlockView'
+import { BilingualFigureView, FigureBlockView } from '@/components/reader/FigureBlockView'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
 import type { ContentBlock } from '@/types/cms'
@@ -17,6 +17,27 @@ import type { ContentBlock } from '@/types/cms'
  * Remaining blocks mount immediately on client hydration.
  */
 const INITIAL_SSR_BLOCKS = 12
+
+const STANDALONE_FIGURE_RE =
+  /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)(?:\s*\n+\s*(?:\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\n]+)_))?$/
+
+interface ParsedStandaloneFigure {
+  alt: string
+  src: string
+  caption?: string
+}
+
+function parseStandaloneFigureMarkdown(raw?: string | null): ParsedStandaloneFigure | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('![')) return null
+  const match = trimmed.match(STANDALONE_FIGURE_RE)
+  if (!match) return null
+  const [, alt = '', src = '', boldStar, boldUnder, emStar, emUnder] = match
+  if (!src) return null
+  const caption = (boldStar ?? boldUnder ?? emStar ?? emUnder)?.trim()
+  return { alt: alt.trim(), src: src.trim(), caption: caption || undefined }
+}
 
 export interface PreparedFigureMeta {
   src: string
@@ -62,6 +83,28 @@ export function BiRendererClient({ blocks, anchors, figures }: BiRendererClientP
           case 'biParagraph': {
             const hasEn = Boolean(block.en && block.en.trim())
             const hasNote = Boolean(block.translatorNote && block.translatorNote.trim())
+
+            if (!hasNote) {
+              const zhFig = parseStandaloneFigureMarkdown(block.zh)
+              const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
+              if (zhFig && (!hasEn || (enFig && enFig.src === zhFig.src))) {
+                return (
+                  <BilingualFigureView
+                    key={key}
+                    src={zhFig.src}
+                    alt={zhFig.alt}
+                    enAlt={enFig?.alt}
+                    zhCaptionNode={
+                      zhFig.caption ? <InlineMarkdown content={zhFig.caption} inline /> : undefined
+                    }
+                    enCaptionNode={
+                      enFig?.caption ? <InlineMarkdown content={enFig.caption} inline /> : undefined
+                    }
+                  />
+                )
+              }
+            }
+
             return (
               <BiParagraphView
                 key={key}

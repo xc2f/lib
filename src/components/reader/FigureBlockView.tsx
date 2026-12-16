@@ -3,10 +3,13 @@
 import { Maximize2, X } from 'lucide-react'
 import * as React from 'react'
 
+import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+
 interface FigureBlockViewProps {
   src: string
   alt: string
-  caption?: string | null
+  caption?: React.ReactNode
+  secondaryCaption?: React.ReactNode
   width?: number | null
   height?: number | null
 }
@@ -15,6 +18,7 @@ export function FigureBlockView({
   src,
   alt,
   caption,
+  secondaryCaption,
   width,
   height,
 }: FigureBlockViewProps) {
@@ -36,7 +40,7 @@ export function FigureBlockView({
 
   return (
     <>
-      <figure className="my-7 overflow-hidden rounded-xl border border-border bg-muted/20">
+      <figure className="not-prose my-7 overflow-hidden rounded-xl border border-border/80 bg-muted/20">
         <div className="group relative flex items-center justify-center bg-background/50 p-2 sm:p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -46,6 +50,7 @@ export function FigureBlockView({
             height={height ?? undefined}
             loading="lazy"
             decoding="async"
+            referrerPolicy="no-referrer"
             onClick={() => setZoomed(true)}
             className="max-h-[540px] w-auto cursor-zoom-in rounded-lg object-contain"
           />
@@ -58,9 +63,14 @@ export function FigureBlockView({
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
         </div>
-        {caption && (
-          <figcaption className="border-t border-border/60 px-4 py-2.5 text-center text-xs text-muted-foreground">
-            {caption}
+        {(caption || secondaryCaption) && (
+          <figcaption className="border-t border-border/60 px-4 py-2.5 text-center text-[13px] font-normal leading-relaxed text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
+            {caption && <div>{caption}</div>}
+            {secondaryCaption && (
+              <div className="mt-0.5 text-xs text-muted-foreground/75">
+                {secondaryCaption}
+              </div>
+            )}
           </figcaption>
         )}
       </figure>
@@ -84,19 +94,59 @@ export function FigureBlockView({
           <img
             src={src}
             alt={alt}
+            referrerPolicy="no-referrer"
             onClick={(e) => e.stopPropagation()}
             className="max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
           />
-          {caption && (
-            <p
+          {(caption || secondaryCaption) && (
+            <div
               onClick={(e) => e.stopPropagation()}
-              className="max-w-2xl text-center text-xs leading-relaxed text-white/75"
+              className="max-w-2xl text-center text-xs font-normal leading-relaxed text-white/80"
             >
-              {caption}
-            </p>
+              {caption && <div>{caption}</div>}
+              {secondaryCaption && (
+                <div className="mt-0.5 text-white/60">{secondaryCaption}</div>
+              )}
+            </div>
           )}
         </div>
       )}
     </>
+  )
+}
+
+interface BilingualFigureViewProps {
+  src: string
+  alt: string
+  enAlt?: string
+  zhCaptionNode?: React.ReactNode
+  enCaptionNode?: React.ReactNode
+}
+
+export function BilingualFigureView({
+  src,
+  alt,
+  enAlt,
+  zhCaptionNode,
+  enCaptionNode,
+}: BilingualFigureViewProps) {
+  const { mode } = useBilingualMode()
+  const englishFirst = mode === 'en' || mode === 'en-zh'
+  const showBoth = mode === 'zh-en' || mode === 'en-zh'
+
+  const primaryCaption = englishFirst ? (enCaptionNode ?? zhCaptionNode) : zhCaptionNode
+  const secondaryCaption = showBoth
+    ? englishFirst
+      ? zhCaptionNode
+      : enCaptionNode
+    : undefined
+
+  return (
+    <FigureBlockView
+      src={src}
+      alt={englishFirst && enAlt ? enAlt : alt}
+      caption={primaryCaption}
+      secondaryCaption={secondaryCaption}
+    />
   )
 }

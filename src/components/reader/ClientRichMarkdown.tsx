@@ -4,6 +4,8 @@ import Link from 'next/link'
 import * as React from 'react'
 import type { Components } from 'react-markdown'
 
+import { FigureBlockView } from '@/components/reader/FigureBlockView'
+
 interface ClientRichMarkdownProps {
   content: string
   wrapperClassName: string
@@ -69,7 +71,7 @@ function loadMarkdownRuntime(needsMath: boolean): Promise<LoadedMarkdownRuntime>
   }))
 }
 
-const AnchorComponent: Components['a'] = ({ href, children, ...props }) => {
+const AnchorComponent: Components['a'] = ({ node: _node, href, children, ...props }) => {
   if (href?.startsWith('/')) {
     return (
       <Link href={href} prefetch={false} {...props}>
@@ -90,7 +92,7 @@ const AnchorComponent: Components['a'] = ({ href, children, ...props }) => {
   )
 }
 
-const ImageComponent: Components['img'] = ({ src, alt, ...props }) => {
+const ImageComponent: Components['img'] = ({ node: _node, src, alt, ...props }) => {
   if (!src) return null
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -106,6 +108,42 @@ const ImageComponent: Components['img'] = ({ src, alt, ...props }) => {
   )
 }
 
+const ParagraphComponent: Components['p'] = ({ children }) => {
+  const nodes = React.Children.toArray(children).filter((child) => {
+    if (typeof child === 'string') return child.trim().length > 0
+    if (React.isValidElement(child) && child.type === 'br') return false
+    return true
+  })
+
+  if (nodes.length >= 1 && nodes.length <= 2) {
+    const first = nodes[0]
+    if (
+      React.isValidElement<{ src?: string; alt?: string }>(first) &&
+      (first.type === ImageComponent || first.type === 'img') &&
+      typeof first.props.src === 'string' &&
+      first.props.src.length > 0
+    ) {
+      const second = nodes[1]
+      const isEmphasisCaption =
+        second !== undefined &&
+        React.isValidElement<{ children?: React.ReactNode }>(second) &&
+        (second.type === 'em' || second.type === 'strong')
+
+      if (nodes.length === 1 || isEmphasisCaption) {
+        return (
+          <FigureBlockView
+            src={first.props.src}
+            alt={first.props.alt ?? ''}
+            caption={isEmphasisCaption ? second.props.children : undefined}
+          />
+        )
+      }
+    }
+  }
+
+  return <p>{children}</p>
+}
+
 const INLINE_COMPONENTS: Components = {
   p: ({ children }) => <>{children}</>,
   a: AnchorComponent,
@@ -113,6 +151,7 @@ const INLINE_COMPONENTS: Components = {
 }
 
 const BLOCK_COMPONENTS: Components = {
+  p: ParagraphComponent,
   a: AnchorComponent,
   img: ImageComponent,
 }
