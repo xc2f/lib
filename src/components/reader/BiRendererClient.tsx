@@ -92,24 +92,16 @@ function FootnoteBlockView({
         </div>
       )}
       <div className="flex items-baseline gap-2.5 text-[13.5px] leading-relaxed text-muted-foreground">
-        <span className="shrink-0 font-sans text-xs font-medium tabular-nums text-muted-foreground/80">
+        <a
+          href={`#fnref-${id}`}
+          aria-label={`返回正文注释 ${number}`}
+          title="返回正文"
+          className="shrink-0 font-sans text-xs font-medium tabular-nums text-muted-foreground/80 no-underline transition-colors hover:text-primary hover:underline"
+        >
           [{number}]
-        </span>
-        <div className="min-w-0 flex-1 space-y-1 [&_a:not([data-fn-back])]:text-primary [&_a:not([data-fn-back])]:underline [&_a:not([data-fn-back])]:decoration-primary/35 [&_a:not([data-fn-back])]:underline-offset-4 hover:[&_a:not([data-fn-back])]:decoration-primary">
-          {primary && (
-            <div>
-              {primary}
-              <a
-                data-fn-back=""
-                href={`#fnref-${id}`}
-                aria-label="返回正文"
-                title="返回正文"
-                className="ml-1.5 inline-block text-xs text-muted-foreground/70 no-underline transition-colors hover:text-primary"
-              >
-                ↩
-              </a>
-            </div>
-          )}
+        </a>
+        <div className="min-w-0 flex-1 space-y-1 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/35 [&_a]:underline-offset-4 hover:[&_a]:decoration-primary">
+          {primary && <div>{primary}</div>}
           {secondary && (
             <div className="text-xs leading-relaxed text-muted-foreground/75">
               {secondary}
