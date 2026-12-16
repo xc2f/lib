@@ -33,7 +33,7 @@ export function FootnoteRefLink({ id, number }: FootnoteAnchorProps) {
         onClick={(e) => jumpToElementInstant(e, targetId)}
         aria-label={`跳转到注释 ${number}`}
         title={`查看注释 ${number}`}
-        className="inline-block scroll-mt-24 cursor-pointer rounded bg-primary/[0.08] px-1 py-px font-sans text-[0.72em] font-medium leading-none tabular-nums text-primary no-underline transition-colors hover:bg-primary/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="inline-block scroll-mt-24 cursor-pointer px-0.5 font-sans text-[0.75em] font-medium leading-none tabular-nums text-primary no-underline transition-colors hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         [{number}]
       </a>
@@ -49,7 +49,7 @@ export function FootnoteBackLink({ id, number }: FootnoteAnchorProps) {
       onClick={(e) => jumpToElementInstant(e, targetId)}
       aria-label={`返回正文注释 ${number}`}
       title="返回正文"
-      className="inline-flex shrink-0 cursor-pointer items-center rounded bg-primary/[0.08] px-1.5 py-0.5 font-sans text-xs font-medium leading-none tabular-nums text-primary no-underline transition-colors hover:bg-primary/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="inline-flex shrink-0 cursor-pointer items-center font-sans text-xs font-medium leading-none tabular-nums text-primary no-underline transition-colors hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       [{number}]
     </a>

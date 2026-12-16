@@ -256,25 +256,29 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
               autoFocus
               className="w-full rounded-md border border-border/80 bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none"
             />
-            {unlockError && <p className="text-[11px] text-red-600 dark:text-red-400">{unlockError}</p>}
-            <div className="flex items-center justify-end gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setUnlockOpen(false)
-                  setUnlockError(null)
-                }}
-                className="rounded px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
-              >
-                取消
-              </button>
-              <button
-                type="submit"
-                disabled={unlocking}
-                className="rounded bg-foreground px-2.5 py-0.5 text-[11px] font-medium text-background disabled:opacity-50"
-              >
-                {unlocking ? '验证中...' : '解锁'}
-              </button>
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-[11px] text-red-600 dark:text-red-400">
+                {unlockError ?? ''}
+              </p>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUnlockOpen(false)
+                    setUnlockError(null)
+                  }}
+                  className="rounded px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  disabled={unlocking}
+                  className="rounded bg-foreground px-2.5 py-0.5 text-[11px] font-medium text-background disabled:opacity-50"
+                >
+                  {unlocking ? '验证中...' : '解锁'}
+                </button>
+              </div>
             </div>
           </form>
         )}

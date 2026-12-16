@@ -266,7 +266,8 @@ export function AnnotationProvider({
 
     let timer: number | null = null
 
-    const handleSelectionEnd = () => {
+    const handleSelectionEnd = (event: MouseEvent | TouchEvent) => {
+      if (isEventInsideAnnotationUi(event)) return
       if (timer !== null) window.clearTimeout(timer)
       timer = window.setTimeout(() => {
         const sel = window.getSelection()
@@ -641,7 +642,10 @@ export function AnnotationProvider({
       authChecked,
       pendingSelection,
       activePopover,
-      clearPendingSelection: () => setPendingSelection(null),
+      clearPendingSelection: () => {
+        setPendingSelection(null)
+        window.getSelection()?.removeAllRanges()
+      },
       closePopover: () => setActivePopover(null),
       unlock,
       lock,

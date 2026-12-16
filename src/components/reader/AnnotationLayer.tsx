@@ -39,8 +39,13 @@ function SelectionToolbar() {
   const [saving, setSaving] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
+  const copyTimerRef = React.useRef<number | null>(null)
 
   React.useEffect(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = null
+    }
     setNoteOpen(false)
     setSelectedColor(lastUsedColor)
     setNoteText('')
@@ -48,6 +53,14 @@ function SelectionToolbar() {
     setCopied(false)
     setVisibility(role === 'member' ? 'private' : 'public')
   }, [pendingSelection, role])
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const docRect = React.useMemo(() => {
     if (!pendingSelection || typeof window === 'undefined') return null
@@ -125,16 +138,37 @@ function SelectionToolbar() {
   }
 
   const handleCopy = async () => {
+    if (copied) return
+    let ok = false
     try {
       await navigator.clipboard.writeText(anchor.exact)
-      setCopied(true)
-      window.setTimeout(() => {
-        setCopied(false)
-        clearPendingSelection()
-      }, 600)
+      ok = true
     } catch {
-      // Ignore clipboard failure
+      try {
+        const textarea = document.createElement('textarea')
+        textarea.value = anchor.exact
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        ok = document.execCommand('copy')
+        document.body.removeChild(textarea)
+      } catch {
+        ok = false
+      }
     }
+
+    if (!ok) {
+      setErrorMsg('复制失败，请手动复制')
+      return
+    }
+
+    setCopied(true)
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null
+      setCopied(false)
+      clearPendingSelection()
+    }, 700)
   }
 
   const toolbar = (
@@ -203,12 +237,12 @@ function SelectionToolbar() {
           <button
             type="button"
             onClick={() => void handleCopy()}
-            title="复制选中文本"
-            aria-label="复制选中文本"
+            title={copied ? '已复制' : '复制选中文本'}
+            aria-label={copied ? '已复制' : '复制选中文本'}
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
             ) : (
               <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
             )}
