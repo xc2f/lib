@@ -40,7 +40,7 @@ export function FigureBlockView({
 
   return (
     <>
-      <figure className="not-prose my-7 overflow-hidden rounded-xl border border-border/80 bg-muted/20">
+      <figure className="not-prose my-5 overflow-hidden rounded-xl border border-border/80 bg-muted/20 sm:my-7">
         <div className="group relative flex items-center justify-center bg-background/50 p-2 sm:p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -64,7 +64,7 @@ export function FigureBlockView({
           </button>
         </div>
         {(caption || secondaryCaption) && (
-          <figcaption className="border-t border-border/60 px-4 py-2.5 text-center text-[13px] font-normal leading-relaxed text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
+          <figcaption className="border-t border-border/60 px-3.5 py-2.5 text-center text-[13px] font-normal leading-relaxed text-muted-foreground sm:px-4 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
             {caption && <div>{caption}</div>}
             {secondaryCaption && (
               <div className="mt-0.5 text-xs text-muted-foreground/75">

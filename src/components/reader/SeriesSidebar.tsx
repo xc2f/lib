@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Menu, PanelLeft, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, PanelLeft } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 
@@ -184,6 +184,17 @@ export function SeriesMobileNavBar({
   currentChapterSlug,
 }: Pick<SeriesSidebarProps, 'series' | 'groups' | 'currentChapterSlug'>) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
+  const touchStartYRef = React.useRef<number | null>(null)
+  const totalChapters = React.useMemo(
+    () => groups.reduce((sum, group) => sum + group.chapters.length, 0),
+    [groups],
+  )
+
+  React.useEffect(() => {
+    const onOpen = () => setMobileOpen(true)
+    window.addEventListener('lib:open-series-drawer', onOpen)
+    return () => window.removeEventListener('lib:open-series-drawer', onOpen)
+  }, [])
 
   React.useEffect(() => {
     if (!mobileOpen) return
@@ -199,52 +210,72 @@ export function SeriesMobileNavBar({
     }
   }, [mobileOpen])
 
+  const handleHeaderTouchStart = (event: React.TouchEvent) => {
+    touchStartYRef.current = event.touches[0]?.clientY ?? null
+  }
+
+  const handleHeaderTouchEnd = (event: React.TouchEvent) => {
+    if (touchStartYRef.current === null) return
+    const endY = event.changedTouches[0]?.clientY ?? touchStartYRef.current
+    if (endY - touchStartYRef.current > 48) {
+      setMobileOpen(false)
+    }
+    touchStartYRef.current = null
+  }
+
   return (
     <>
-      <div className="sticky top-[60px] z-30 -mx-5 -mt-6 mb-5 border-b border-border/60 bg-background/85 px-5 py-2 backdrop-blur-md supports-[backdrop-filter]:bg-background/80 sm:-mx-8 sm:px-8 lg:hidden">
-        <div className="mx-auto flex max-w-[760px] items-center justify-between gap-3">
-          <span className="truncate text-xs font-medium text-foreground">
-            {series.title}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <Menu className="h-3.5 w-3.5" />
-            <span>目录</span>
-          </button>
-        </div>
+      <div className="mx-auto mb-5 max-w-[760px] sm:mb-8 lg:hidden">
+        <Link
+          href={`/series/${series.slug}`}
+          prefetch={false}
+          className="group inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronLeft
+            className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5"
+            strokeWidth={1.75}
+          />
+          <span className="truncate">{series.title}</span>
+        </Link>
       </div>
 
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-50 flex lg:hidden"
-          role="dialog"
-          aria-modal="true"
+          data-annotation-ui="true"
+          className="fixed inset-0 z-50 flex items-end bg-black/30 backdrop-blur-[1px] lg:hidden"
+          onClick={() => setMobileOpen(false)}
         >
           <div
-            className="fixed inset-0 bg-black/40"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-background p-5 shadow-xl">
-            <div className="mb-3 flex shrink-0 items-center justify-between border-b border-border/70 pb-3">
-              <Link
-                href={`/series/${series.slug}`}
-                prefetch={false}
-                onClick={() => setMobileOpen(false)}
-                className="truncate text-xs font-medium text-muted-foreground hover:text-primary"
-              >
-                {series.title}
-              </Link>
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="关闭目录"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
+            role="dialog"
+            aria-modal="true"
+            aria-label="章节目录"
+            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[env(safe-area-inset-bottom)] pt-2.5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              onTouchStart={handleHeaderTouchStart}
+              onTouchEnd={handleHeaderTouchEnd}
+              className="mb-3 shrink-0 border-b border-border/60 pb-2.5"
+            >
+              <div
+                aria-hidden="true"
+                className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <Link
+                  href={`/series/${series.slug}`}
+                  prefetch={false}
+                  onClick={() => setMobileOpen(false)}
+                  className="truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
+                >
+                  {series.title}
+                </Link>
+                {totalChapters > 0 && (
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {totalChapters} 篇
+                  </span>
+                )}
+              </div>
             </div>
             <SidebarContent
               series={series}
@@ -254,6 +285,13 @@ export function SeriesMobileNavBar({
               visible={mobileOpen}
               onNavigate={() => setMobileOpen(false)}
             />
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="-mx-4 mt-2 flex min-h-11 w-[calc(100%+2rem)] shrink-0 items-center justify-center border-t border-border/55 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground active:bg-muted/40"
+            >
+              关闭
+            </button>
           </div>
         </div>
       )}

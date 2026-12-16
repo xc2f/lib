@@ -55,7 +55,7 @@ export function MathBlockView({ latex, caption }: MathBlockViewProps) {
   return (
     <figure
       ref={figureRef}
-      className="my-6 overflow-hidden rounded-xl border border-border/80 bg-muted/25 px-4 py-5"
+      className="my-5 overflow-hidden rounded-xl border border-border/80 bg-muted/25 px-3 py-4 sm:my-6 sm:px-4 sm:py-5"
     >
       {mathHtml ? (
         <div

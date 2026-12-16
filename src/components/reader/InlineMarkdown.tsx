@@ -2,6 +2,7 @@ import Link from 'next/link'
 import * as React from 'react'
 
 import { ClientRichMarkdown } from '@/components/reader/ClientRichMarkdown'
+import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 import { normalizeMarkdownEmphasis } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
@@ -74,18 +75,7 @@ function renderSimpleInline(
     } else if (footnoteId !== undefined) {
       const fnNum = footnoteNumbers?.[footnoteId]
       if (fnNum !== undefined) {
-        nodes.push(
-          <sup key={keyIdx++} className="ml-0.5 font-sans text-[0.72em] font-medium">
-            <a
-              id={`fnref-${footnoteId}`}
-              href={`#fn-${footnoteId}`}
-              aria-label={`脚注 ${fnNum}`}
-              className="scroll-mt-24 text-primary no-underline hover:underline"
-            >
-              [{fnNum}]
-            </a>
-          </sup>,
-        )
+        nodes.push(<FootnoteRefLink key={keyIdx++} id={footnoteId} number={fnNum} />)
       } else {
         nodes.push(match[0])
       }

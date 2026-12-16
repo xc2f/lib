@@ -133,7 +133,7 @@ export function CodeBlockView({
       ref={figureRef}
       className="my-6 overflow-hidden rounded-xl bg-card ring-1 ring-border/75"
     >
-      <div className="flex items-center justify-between border-b border-border/50 bg-muted/35 px-4 py-2 text-xs">
+      <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/35 px-3.5 py-2 text-xs sm:px-4">
         <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
           <FileCode2 className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
           {filename ? (
@@ -156,7 +156,7 @@ export function CodeBlockView({
           type="button"
           onClick={handleCopy}
           aria-label="复制代码"
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
         >
           {copied ? (
             <>

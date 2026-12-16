@@ -4,13 +4,19 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { ArticleCard } from '@/components/cards/ArticleCard'
-import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
 import { AiSummaryCard } from '@/components/reader/AiSummaryCard'
+import { AnnotationLayer } from '@/components/reader/AnnotationLayer'
+import { AnnotationProvider } from '@/components/reader/AnnotationProvider'
 import { BiRenderer } from '@/components/reader/BiRenderer'
+import { MobileReaderDock } from '@/components/reader/MobileReaderDock'
+import { ReaderSidebarPanel } from '@/components/reader/ReaderSidebarPanel'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
-import { TableOfContents } from '@/components/reader/TableOfContents'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
-import { getArticles, getEntryBySlug } from '@/lib/cms'
+import {
+  getArticles,
+  getEntryBySlug,
+  getPublicAnnotationsByEntrySlug,
+} from '@/lib/cms'
 import { getDomainMeta } from '@/lib/domains'
 import { extractToc, formatDate } from '@/lib/utils'
 
@@ -40,18 +46,26 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
     notFound()
   }
 
-  const relatedArticles = await getArticles({
-    domain: entry.domain,
-    excludeSlug: entry.slug,
-    limit: 4,
-  })
+  const [relatedArticles, initialAnnotations] = await Promise.all([
+    getArticles({
+      domain: entry.domain,
+      excludeSlug: entry.slug,
+      limit: 4,
+    }),
+    getPublicAnnotationsByEntrySlug(entry.slug),
+  ])
 
   const toc = extractToc(entry.contentBlocks ?? [])
   const domain = getDomainMeta(entry.domain)
 
   return (
-    <div className="lib-container py-10">
-      <div className="mx-auto mb-8 max-w-[760px] lg:mx-0 lg:max-w-none">
+    <AnnotationProvider
+      entrySlug={entry.slug}
+      entryTitle={entry.title}
+      initialAnnotations={initialAnnotations}
+    >
+      <div className="lib-container pb-24 pt-6 sm:pt-10 lg:py-10">
+      <div className="mx-auto mb-5 max-w-[760px] sm:mb-8 lg:mx-0 lg:max-w-none">
         <Link
           href="/articles"
           prefetch={false}
@@ -65,7 +79,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
       {/* Keep a focused reading column and let the TOC use the remaining rail */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,720px)_minmax(200px,1fr)] xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-16">
         <article className="mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">
-          <header className="space-y-3 border-b border-border/80 pb-6">
+          <header className="space-y-3 border-b border-border/80 pb-5 sm:pb-6">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Link
                 href={`/topics/${entry.domain}`}
@@ -94,20 +108,10 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
               )}
             </div>
 
-            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-[32px] sm:leading-[1.22]">
+            <h1 className="text-[22px] font-semibold leading-[1.3] tracking-[-0.025em] text-foreground sm:text-[32px] sm:leading-[1.22]">
               {entry.title}
             </h1>
-
-            <div className="pt-1 lg:hidden">
-              <BilingualModeSwitcher variant="compact" />
-            </div>
           </header>
-
-          {toc.length > 0 && (
-            <div className="mt-4 lg:hidden">
-              <TableOfContents items={toc} variant="inline" />
-            </div>
-          )}
 
           <SourceMetaCard sourceMeta={entry.sourceMeta} />
           <AiSummaryCard aiSummary={entry.aiSummary} />
@@ -155,12 +159,15 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           )}
         </article>
 
-        <div className="hidden lg:block">
+        <div className="hidden h-full lg:block">
           <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] pr-2">
-            <TableOfContents items={toc} variant="sidebar" />
+            <ReaderSidebarPanel toc={toc} />
           </div>
         </div>
       </div>
-    </div>
+      </div>
+      <MobileReaderDock toc={toc} className="lg:hidden" />
+      <AnnotationLayer />
+    </AnnotationProvider>
   )
 }

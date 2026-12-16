@@ -5,6 +5,7 @@ import type {
   CmsSearchResponse,
   DifficultyLevel,
   EntryType,
+  LibAnnotation,
   LibDomain,
   LibEntry,
   LibGlossary,
@@ -428,4 +429,21 @@ export async function searchLibCms(params: {
       tags: ['lib-entries', 'lib-series', 'lib-glossary'],
     },
   )
+}
+
+export async function getPublicAnnotationsByEntrySlug(
+  entrySlug: string,
+): Promise<LibAnnotation[]> {
+  if (!entrySlug) return []
+
+  const res = await fetchCms<{ docs: LibAnnotation[]; totalDocs: number }>(
+    '/lib/annotations',
+    { entrySlug },
+    {
+      revalidate: DEFAULT_REVALIDATE,
+      tags: ['lib-annotations', `lib-annotations:${entrySlug}`],
+    },
+  )
+
+  return res?.docs ?? []
 }

@@ -8,6 +8,7 @@ import { BiHeadingView } from '@/components/reader/BiHeadingView'
 import { BiParagraphView } from '@/components/reader/BiParagraphView'
 import { CodeBlockView } from '@/components/reader/CodeBlockView'
 import { BilingualFigureView, FigureBlockView } from '@/components/reader/FigureBlockView'
+import { FootnoteBackLink } from '@/components/reader/FootnoteAnchor'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
 import { parseFootnoteDefinition } from '@/lib/footnotes'
@@ -92,14 +93,7 @@ function FootnoteBlockView({
         </div>
       )}
       <div className="flex items-baseline gap-2.5 text-[13.5px] leading-relaxed text-muted-foreground">
-        <a
-          href={`#fnref-${id}`}
-          aria-label={`返回正文注释 ${number}`}
-          title="返回正文"
-          className="shrink-0 font-sans text-xs font-medium tabular-nums text-muted-foreground/80 no-underline transition-colors hover:text-primary hover:underline"
-        >
-          [{number}]
-        </a>
+        <FootnoteBackLink id={id} number={number} />
         <div className="min-w-0 flex-1 space-y-1 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/35 [&_a]:underline-offset-4 hover:[&_a]:decoration-primary">
           {primary && <div>{primary}</div>}
           {secondary && (
@@ -205,6 +199,7 @@ export function BiRendererClient({
             return (
               <BiParagraphView
                 key={key}
+                blockId={key}
                 hasEn={hasEn}
                 zhNode={<InlineMarkdown content={block.zh} footnoteNumbers={footnoteNumbers} />}
                 enNode={
@@ -234,6 +229,7 @@ export function BiRendererClient({
             return (
               <BiHeadingView
                 key={key}
+                blockId={key}
                 level={block.level || 'h2'}
                 zh={block.zh}
                 en={block.en}
@@ -271,6 +267,7 @@ export function BiRendererClient({
             return (
               <BiCalloutView
                 key={key}
+                blockId={key}
                 variant={block.variant || 'note'}
                 hasEn={hasEn}
                 zhNode={<InlineMarkdown content={block.zh} footnoteNumbers={footnoteNumbers} />}

@@ -86,13 +86,22 @@
 /* Shiki dual-theme support */
 .shiki-wrapper pre.shiki {
   margin: 0;
-  padding: 1.15rem 1.35rem;
+  padding: 0.95rem 1rem;
   overflow-x: auto;
-  font-size: 0.84375rem;
-  line-height: 1.76;
+  -webkit-overflow-scrolling: touch;
+  font-size: 0.8125rem;
+  line-height: 1.72;
   letter-spacing: -0.01em;
   tab-size: 2;
   background-color: transparent !important;
+}
+
+@media (min-width: 640px) {
+  .shiki-wrapper pre.shiki {
+    padding: 1.15rem 1.35rem;
+    font-size: 0.84375rem;
+    line-height: 1.76;
+  }
 }
 
 .shiki-wrapper pre.shiki code {
@@ -173,4 +182,46 @@ html.dark .shiki-wrapper pre.shiki span {
 }
 .bi-prose > p:last-child {
   margin-bottom: 0;
+}
+
+/* CSS Custom Highlight API — low-saturation academic highlighter palette */
+::highlight(lib-hl-amber) {
+  background-color: rgba(242, 194, 72, 0.28);
+}
+::highlight(lib-hl-sage) {
+  background-color: rgba(108, 178, 132, 0.25);
+}
+::highlight(lib-hl-sky) {
+  background-color: rgba(98, 160, 218, 0.24);
+}
+::highlight(lib-hl-rose) {
+  background-color: rgba(224, 128, 142, 0.24);
+}
+::highlight(lib-hl-flash) {
+  background-color: rgba(242, 176, 56, 0.48);
+}
+::highlight(lib-hl-noted) {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgba(120, 113, 108, 0.55);
+  text-underline-offset: 3px;
+}
+
+.dark ::highlight(lib-hl-amber) {
+  background-color: rgba(235, 180, 60, 0.24);
+}
+.dark ::highlight(lib-hl-sage) {
+  background-color: rgba(92, 178, 124, 0.23);
+}
+.dark ::highlight(lib-hl-sky) {
+  background-color: rgba(90, 158, 224, 0.24);
+}
+.dark ::highlight(lib-hl-rose) {
+  background-color: rgba(220, 114, 134, 0.24);
+}
+.dark ::highlight(lib-hl-flash) {
+  background-color: rgba(242, 184, 72, 0.42);
+}
+.dark ::highlight(lib-hl-noted) {
+  text-decoration-color: rgba(168, 162, 158, 0.55);
 }

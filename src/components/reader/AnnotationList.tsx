@@ -1,0 +1,320 @@
+'use client'
+
+import { Download, EyeOff, Lock, LockOpen, Trash2 } from 'lucide-react'
+import * as React from 'react'
+
+import { useAnnotations } from '@/components/reader/AnnotationProvider'
+import {
+  ANNOTATION_LANG_LABELS,
+  formatAnnotationsAsMarkdown,
+  getAnnotationColorMeta,
+} from '@/lib/annotations'
+import { stripInlineMarkdown } from '@/lib/markdown'
+import { cn } from '@/lib/utils'
+import type { LibAnnotation } from '@/types/cms'
+
+function toPlainNotePreview(raw: string): string {
+  const cleaned = raw
+    .replace(/```[^\n]*\n?([\s\S]*?)```/g, '$1')
+    .replace(/^\s{0,3}(?:>+\s?|#{1,6}\s+|[-*+]\s+|\d+[.)]\s+)/gm, '')
+    .replace(/\$\$([\s\S]*?)\$\$/g, ' $1 ')
+    .replace(/\$([^$\n]+?)\$/g, '$1')
+  return stripInlineMarkdown(cleaned).replace(/\s+/g, ' ').trim()
+}
+
+interface AnnotationListProps {
+  onNavigate?: () => void
+  className?: string
+}
+
+export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
+  const {
+    entrySlug,
+    entryTitle,
+    annotations,
+    orphanedIds,
+    unlocked,
+    configured,
+    unlock,
+    lock,
+    deleteAnnotation,
+    scrollToAnnotation,
+  } = useAnnotations()
+
+  const [unlockOpen, setUnlockOpen] = React.useState(false)
+  const [passcode, setPasscode] = React.useState('')
+  const [unlockError, setUnlockError] = React.useState<string | null>(null)
+  const [unlocking, setUnlocking] = React.useState(false)
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null)
+  const confirmTimerRef = React.useRef<number | null>(null)
+
+  React.useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current !== null) {
+        window.clearTimeout(confirmTimerRef.current)
+      }
+    }
+  }, [])
+
+  const handleDeleteClick = (id: string) => {
+    if (confirmDeleteId !== id) {
+      setConfirmDeleteId(id)
+      if (confirmTimerRef.current !== null) {
+        window.clearTimeout(confirmTimerRef.current)
+      }
+      confirmTimerRef.current = window.setTimeout(() => {
+        setConfirmDeleteId(null)
+        confirmTimerRef.current = null
+      }, 3000)
+      return
+    }
+    if (confirmTimerRef.current !== null) {
+      window.clearTimeout(confirmTimerRef.current)
+      confirmTimerRef.current = null
+    }
+    setConfirmDeleteId(null)
+    void deleteAnnotation(id)
+  }
+
+  const activeItems = React.useMemo(
+    () => annotations.filter((item) => !orphanedIds.has(item.id)),
+    [annotations, orphanedIds],
+  )
+  const orphanedItems = React.useMemo(
+    () => annotations.filter((item) => orphanedIds.has(item.id)),
+    [annotations, orphanedIds],
+  )
+
+  const handleUnlockSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!passcode.trim() || unlocking) return
+    setUnlocking(true)
+    setUnlockError(null)
+    const result = await unlock(passcode)
+    setUnlocking(false)
+    if (result.ok) {
+      setPasscode('')
+      setUnlockOpen(false)
+    } else {
+      setUnlockError(result.error || '口令错误')
+    }
+  }
+
+  const handleExportMarkdown = () => {
+    if (annotations.length === 0) return
+    const pageUrl = typeof window !== 'undefined' ? window.location.href : ''
+    const md = formatAnnotationsAsMarkdown(entryTitle, pageUrl, annotations)
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${entrySlug}-notes.md`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const renderItem = (item: LibAnnotation, isOrphaned: boolean) => {
+    const colorMeta = getAnnotationColorMeta(item.color)
+    const hasNote = item.note.trim().length > 0
+    const showLangBadge = item.anchor.lang === 'note'
+
+    return (
+      <li key={item.id} className="group relative">
+        <div
+          role={isOrphaned ? undefined : 'button'}
+          tabIndex={isOrphaned ? undefined : 0}
+          onClick={() => {
+            if (isOrphaned) return
+            scrollToAnnotation(item)
+            onNavigate?.()
+          }}
+          onKeyDown={(e) => {
+            if (isOrphaned) return
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              scrollToAnnotation(item)
+              onNavigate?.()
+            }
+          }}
+          className={cn(
+            'relative rounded-lg px-2 py-2 transition-colors',
+            !isOrphaned && 'cursor-pointer hover:bg-muted/55',
+          )}
+        >
+          <div className="flex items-stretch gap-2.5">
+            <span
+              className={cn('my-0.5 w-[2.5px] shrink-0 rounded-full', colorMeta.barClass)}
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p
+                className={cn(
+                  'line-clamp-2 break-words [overflow-wrap:anywhere] text-[12px] leading-[1.6]',
+                  hasNote ? 'text-muted-foreground/85' : 'text-foreground/80',
+                )}
+              >
+                {item.anchor.exact}
+              </p>
+
+              {hasNote && (
+                <p className="line-clamp-3 break-words [overflow-wrap:anywhere] text-[12.5px] leading-[1.65] text-foreground/95">
+                  {toPlainNotePreview(item.note)}
+                </p>
+              )}
+
+              {(showLangBadge || item.visibility === 'private') && (
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  {showLangBadge && (
+                    <span className="lib-meta-tag">{ANNOTATION_LANG_LABELS[item.anchor.lang]}</span>
+                  )}
+                  {item.visibility === 'private' && (
+                    <span
+                      className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground/75"
+                      title="仅站长可见"
+                    >
+                      <EyeOff className="h-2.5 w-2.5" />
+                      <span>私有</span>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {unlocked && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleDeleteClick(item.id)
+              }}
+              title={confirmDeleteId === item.id ? '再次点击确认删除' : '删除笔记'}
+              aria-label={confirmDeleteId === item.id ? '确认删除笔记' : '删除笔记'}
+              className={cn(
+                'absolute right-1.5 top-1.5 inline-flex h-5 items-center justify-center rounded-md transition-all',
+                confirmDeleteId === item.id
+                  ? 'bg-red-500/15 px-1.5 text-[10.5px] font-medium text-red-600 opacity-100 backdrop-blur-sm hover:bg-red-500/25 dark:text-red-400'
+                  : 'w-5 text-muted-foreground/70 opacity-0 hover:bg-red-500/10 hover:text-red-600 group-hover:opacity-100 focus-visible:opacity-100 dark:hover:text-red-400',
+              )}
+            >
+              {confirmDeleteId === item.id ? (
+                <span>确认删除</span>
+              ) : (
+                <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+              )}
+            </button>
+          )}
+        </div>
+      </li>
+    )
+  }
+
+  return (
+    <div className={cn('flex flex-col', className)} data-annotation-ui="true">
+      <div className="lib-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-1">
+        {annotations.length === 0 ? (
+          <p className="py-3 text-xs leading-relaxed text-muted-foreground/80">
+            {unlocked
+              ? '选中正文任意文字即可划线或添加批注。'
+              : '本文暂无公开划线笔记。'}
+          </p>
+        ) : (
+          <div className="space-y-3 pb-1">
+            {activeItems.length > 0 && (
+              <ul className="space-y-1">
+                {activeItems.map((item) => renderItem(item, false))}
+              </ul>
+            )}
+
+            {orphanedItems.length > 0 && (
+              <div className="space-y-1.5 border-t border-border/60 pt-3">
+                <div className="text-[11px] font-medium text-muted-foreground/75">
+                  原文已变更 ({orphanedItems.length})
+                </div>
+                <ul className="space-y-1 opacity-70">
+                  {orphanedItems.map((item) => renderItem(item, true))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2 shrink-0 space-y-2.5 border-t border-border/60 pt-2.5">
+        {unlockOpen && !unlocked && (
+          <form
+            onSubmit={handleUnlockSubmit}
+            className="space-y-2 rounded-lg border border-border/80 bg-muted/30 p-2.5"
+          >
+            <input
+              type="password"
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              placeholder="输入站长编辑口令"
+              autoFocus
+              className="w-full rounded-md border border-border/80 bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none"
+            />
+            {unlockError && <p className="text-[11px] text-red-600 dark:text-red-400">{unlockError}</p>}
+            <div className="flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setUnlockOpen(false)
+                  setUnlockError(null)
+                }}
+                className="rounded px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                disabled={unlocking}
+                className="rounded bg-foreground px-2.5 py-0.5 text-[11px] font-medium text-background disabled:opacity-50"
+              >
+                {unlocking ? '验证中...' : '解锁'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <button
+            type="button"
+            disabled={annotations.length === 0}
+            onClick={handleExportMarkdown}
+            className="inline-flex items-center gap-1 transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Download className="h-3 w-3" strokeWidth={1.75} />
+            <span>导出 Markdown</span>
+          </button>
+
+          {configured && (
+            unlocked ? (
+              <button
+                type="button"
+                onClick={() => void lock()}
+                title="当前处于编辑态，点击锁定"
+                className="inline-flex items-center gap-1 text-emerald-700 transition-colors hover:text-foreground dark:text-emerald-400"
+              >
+                <LockOpen className="h-3 w-3" strokeWidth={1.75} />
+                <span>已解锁</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setUnlockOpen((prev) => !prev)}
+                title="站长解锁划线编辑"
+                aria-label="站长解锁划线编辑"
+                className="inline-flex items-center gap-1 text-muted-foreground/70 transition-colors hover:text-foreground"
+              >
+                <Lock className="h-3 w-3" strokeWidth={1.75} />
+              </button>
+            )
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

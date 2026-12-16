@@ -1,6 +1,5 @@
 'use client'
 
-import { Languages } from 'lucide-react'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
@@ -176,23 +175,20 @@ export function BilingualModeSwitcher({
   if (variant === 'panel') {
     return (
       <div className={cn('space-y-2', className)}>
-        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <Languages className="h-3.5 w-3.5" />
-            <span>阅读视图</span>
-          </div>
+        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <span>视图</span>
           <kbd
-            title="按 B 键快速切换阅读视图"
-            className="rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground/80"
+            title="按 B 键快速切换视图"
+            className="rounded border border-border/70 bg-muted/45 px-1 py-0.5 font-mono text-[10px] font-normal leading-none text-muted-foreground/75"
           >
             B
           </kbd>
         </div>
-        <div className="space-y-1.5">
+        <div className="rounded-lg bg-muted/40 p-1">
           <div
             role="radiogroup"
             aria-label="显示范围"
-            className="grid grid-cols-3 gap-1 rounded-lg bg-muted/40 p-1"
+            className="grid grid-cols-3 gap-1"
           >
             {READING_SCOPES.map((item) => {
               const active = scope === item.value
@@ -216,36 +212,31 @@ export function BilingualModeSwitcher({
             })}
           </div>
           {scope === 'bilingual' && (
-            <div className="flex items-center justify-between gap-2 px-0.5 pt-0.5">
-              <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">
-                双语顺序
-              </span>
-              <div
-                role="radiogroup"
-                aria-label="双语顺序"
-                className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/35 p-0.5"
-              >
-                {BILINGUAL_ORDERS.map((item) => {
-                  const active = mode === item.value
-                  return (
-                    <button
-                      key={item.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setMode(item.value)}
-                      className={cn(
-                        'min-h-7 whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                        active
-                          ? 'bg-background text-foreground shadow-sm'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  )
-                })}
-              </div>
+            <div
+              role="radiogroup"
+              aria-label="双语顺序"
+              className="mt-1 grid grid-cols-2 gap-1 border-t border-border/45 pt-1"
+            >
+              {BILINGUAL_ORDERS.map((item) => {
+                const active = mode === item.value
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setMode(item.value)}
+                    className={cn(
+                      'min-h-7 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                      active
+                        ? 'bg-background text-foreground ring-1 ring-border/45'
+                        : 'text-muted-foreground hover:bg-background/50 hover:text-foreground',
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
@@ -256,14 +247,14 @@ export function BilingualModeSwitcher({
   return (
     <div
       className={cn(
-        'w-full space-y-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3 sm:space-y-0',
+        'w-full rounded-lg bg-muted/45 p-1',
         className,
       )}
     >
       <div
         role="radiogroup"
         aria-label="显示范围"
-        className="flex w-full items-center gap-1 rounded-lg bg-muted/55 p-1 sm:inline-flex sm:w-auto"
+        className="grid grid-cols-3 gap-1"
       >
         {READING_SCOPES.map((item) => {
           const active = scope === item.value
@@ -276,10 +267,10 @@ export function BilingualModeSwitcher({
               title={item.label}
               onClick={() => selectScope(item.value)}
               className={cn(
-                'min-h-10 flex-1 rounded-md px-2.5 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:flex-none sm:px-2.5 sm:py-1 sm:text-xs',
+                'min-h-10 rounded-md px-2.5 py-2 text-xs font-medium transition-colors',
                 active
                   ? 'bg-background text-foreground ring-1 ring-border/50'
-                  : 'text-muted-foreground hover:text-foreground',
+                  : 'text-muted-foreground hover:bg-background/50 hover:text-foreground',
               )}
             >
               {item.label}
@@ -288,35 +279,32 @@ export function BilingualModeSwitcher({
         })}
       </div>
       {scope === 'bilingual' && (
-        <div className="flex items-center gap-2 px-1 pt-0.5 sm:px-0 sm:pt-0">
-          <span className="shrink-0 text-[11px] text-muted-foreground">双语顺序</span>
-          <div
-            role="radiogroup"
-            aria-label="双语顺序"
-            className="flex flex-1 items-center gap-1 rounded-md bg-muted/35 p-0.5 sm:flex-none"
-          >
-            {BILINGUAL_ORDERS.map((item) => {
-              const active = mode === item.value
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  title={item.label}
-                  onClick={() => setMode(item.value)}
-                  className={cn(
-                    'min-h-9 flex-1 rounded px-2 py-1.5 text-[11px] font-medium transition-colors sm:min-h-7 sm:flex-none sm:py-1',
-                    active
-                      ? 'bg-background text-foreground ring-1 ring-border/50'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
-          </div>
+        <div
+          role="radiogroup"
+          aria-label="双语顺序"
+          className="mt-1 grid grid-cols-2 gap-1 border-t border-border/45 pt-1"
+        >
+          {BILINGUAL_ORDERS.map((item) => {
+            const active = mode === item.value
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                title={item.label}
+                onClick={() => setMode(item.value)}
+                className={cn(
+                  'min-h-9 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+                  active
+                    ? 'bg-background text-foreground ring-1 ring-border/45'
+                    : 'text-muted-foreground hover:bg-background/50 hover:text-foreground',
+                )}
+              >
+                {item.label}
+              </button>
+            )
+          })}
         </div>
       )}
     </div>

@@ -1,0 +1,383 @@
+import type {
+  LibAnnotation,
+  LibAnnotationAnchor,
+  LibAnnotationColor,
+  LibAnnotationLang,
+} from '@/types/cms'
+
+export interface AnnotationColorMeta {
+  id: LibAnnotationColor
+  label: string
+  dotClass: string
+  barClass: string
+  softBgClass: string
+}
+
+export const ANNOTATION_COLORS: AnnotationColorMeta[] = [
+  {
+    id: 'amber',
+    label: '琥珀',
+    dotClass: 'bg-amber-400/90 dark:bg-amber-400/80',
+    barClass: 'bg-amber-400/85 dark:bg-amber-400/75',
+    softBgClass: 'bg-amber-500/12',
+  },
+  {
+    id: 'sage',
+    label: '鼠尾草',
+    dotClass: 'bg-emerald-500/80 dark:bg-emerald-400/75',
+    barClass: 'bg-emerald-500/75 dark:bg-emerald-400/70',
+    softBgClass: 'bg-emerald-500/12',
+  },
+  {
+    id: 'sky',
+    label: '柔雾蓝',
+    dotClass: 'bg-sky-500/80 dark:bg-sky-400/75',
+    barClass: 'bg-sky-500/75 dark:bg-sky-400/70',
+    softBgClass: 'bg-sky-500/12',
+  },
+  {
+    id: 'rose',
+    label: '浅玫瑰',
+    dotClass: 'bg-rose-400/85 dark:bg-rose-400/75',
+    barClass: 'bg-rose-400/80 dark:bg-rose-400/70',
+    softBgClass: 'bg-rose-500/12',
+  },
+]
+
+export function getAnnotationColorMeta(color: LibAnnotationColor): AnnotationColorMeta {
+  return ANNOTATION_COLORS.find((item) => item.id === color) ?? ANNOTATION_COLORS[0]
+}
+
+export const ANNOTATION_LANG_LABELS: Record<LibAnnotationLang, string> = {
+  zh: '中',
+  en: 'EN',
+  note: '译者注',
+}
+
+interface TextSegment {
+  node: Text
+  start: number
+  end: number
+}
+
+function isIgnoredElement(el: Element | null): boolean {
+  if (!el) return false
+  return Boolean(
+    el.closest('.katex-mathml, [data-ann-ignore="true"], script, style, noscript'),
+  )
+}
+
+function collectTextSegments(container: Element): {
+  segments: TextSegment[]
+  fullText: string
+} {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (!node.nodeValue || node.nodeValue.length === 0) {
+        return NodeFilter.FILTER_REJECT
+      }
+      if (isIgnoredElement(node.parentElement)) {
+        return NodeFilter.FILTER_REJECT
+      }
+      return NodeFilter.FILTER_ACCEPT
+    },
+  })
+
+  const segments: TextSegment[] = []
+  let offset = 0
+  let current = walker.nextNode()
+  while (current) {
+    const textNode = current as Text
+    const len = textNode.nodeValue?.length ?? 0
+    if (len > 0) {
+      segments.push({ node: textNode, start: offset, end: offset + len })
+      offset += len
+    }
+    current = walker.nextNode()
+  }
+
+  return {
+    segments,
+    fullText: segments.map((seg) => seg.node.nodeValue ?? '').join(''),
+  }
+}
+
+function findAnnotationContainer(node: Node | null): HTMLElement | null {
+  if (!node) return null
+  const el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement
+  return el?.closest<HTMLElement>('[data-ann-block][data-ann-lang]') ?? null
+}
+
+function resolveBoundaryOffset(
+  container: Element,
+  segments: TextSegment[],
+  targetNode: Node,
+  targetOffset: number,
+): number | null {
+  if (targetNode.nodeType === Node.TEXT_NODE) {
+    const seg = segments.find((item) => item.node === targetNode)
+    if (!seg) return null
+    return seg.start + Math.max(0, Math.min(targetOffset, seg.end - seg.start))
+  }
+
+  // Boundary is an Element node: measure length of all segments preceding the boundary point
+  const probe = document.createRange()
+  probe.setStart(container, 0)
+  try {
+    probe.setEnd(targetNode, targetOffset)
+  } catch {
+    return null
+  }
+
+  let total = 0
+  for (const seg of segments) {
+    const cmpEnd = probe.comparePoint(seg.node, seg.end - seg.start)
+    if (cmpEnd <= 0) {
+      // segment ends at or before probe end
+      total = seg.end
+    } else {
+      const cmpStart = probe.comparePoint(seg.node, 0)
+      if (cmpStart < 0) {
+        total = seg.start
+      }
+      break
+    }
+  }
+  return total
+}
+
+export interface CapturedSelection {
+  anchor: LibAnnotationAnchor
+  rect: DOMRect
+}
+
+const CONTEXT_WINDOW = 28
+
+export function captureSelectionAnchor(selection: Selection | null): CapturedSelection | null {
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null
+
+  const range = selection.getRangeAt(0)
+  if (range.collapsed) return null
+
+  const startContainerEl = findAnnotationContainer(range.startContainer)
+  const endContainerEl = findAnnotationContainer(range.endContainer)
+
+  if (!startContainerEl || !endContainerEl || startContainerEl !== endContainerEl) {
+    return null
+  }
+
+  const blockId = startContainerEl.dataset.annBlock
+  const lang = startContainerEl.dataset.annLang as LibAnnotationLang | undefined
+  if (!blockId || !lang || (lang !== 'zh' && lang !== 'en' && lang !== 'note')) {
+    return null
+  }
+
+  const { segments, fullText } = collectTextSegments(startContainerEl)
+  if (segments.length === 0) return null
+
+  const rawStart = resolveBoundaryOffset(
+    startContainerEl,
+    segments,
+    range.startContainer,
+    range.startOffset,
+  )
+  const rawEnd = resolveBoundaryOffset(
+    startContainerEl,
+    segments,
+    range.endContainer,
+    range.endOffset,
+  )
+
+  if (rawStart === null || rawEnd === null || rawEnd <= rawStart) {
+    return null
+  }
+
+  // Trim leading/trailing whitespace from the captured range
+  let startOffset = rawStart
+  let endOffset = rawEnd
+  while (startOffset < endOffset && /\s/.test(fullText[startOffset])) {
+    startOffset += 1
+  }
+  while (endOffset > startOffset && /\s/.test(fullText[endOffset - 1])) {
+    endOffset -= 1
+  }
+
+  const exact = fullText.slice(startOffset, endOffset)
+  if (!exact || exact.length > 2000) return null
+
+  const prefix = fullText.slice(Math.max(0, startOffset - CONTEXT_WINDOW), startOffset)
+  const suffix = fullText.slice(endOffset, Math.min(fullText.length, endOffset + CONTEXT_WINDOW))
+
+  const rect = range.getBoundingClientRect()
+  if (rect.width === 0 && rect.height === 0) return null
+
+  return {
+    anchor: {
+      blockId,
+      lang,
+      startOffset,
+      endOffset,
+      exact,
+      prefix,
+      suffix,
+    },
+    rect,
+  }
+}
+
+function buildRangeFromOffsets(
+  segments: TextSegment[],
+  startOffset: number,
+  endOffset: number,
+): Range | null {
+  let startNode: Text | null = null
+  let startLocal = 0
+  let endNode: Text | null = null
+  let endLocal = 0
+
+  for (const seg of segments) {
+    if (!startNode && startOffset >= seg.start && startOffset < seg.end) {
+      startNode = seg.node
+      startLocal = startOffset - seg.start
+    }
+    if (endOffset > seg.start && endOffset <= seg.end) {
+      endNode = seg.node
+      endLocal = endOffset - seg.start
+      break
+    }
+  }
+
+  if (!startNode || !endNode) return null
+
+  const range = document.createRange()
+  try {
+    range.setStart(startNode, startLocal)
+    range.setEnd(endNode, endLocal)
+  } catch {
+    return null
+  }
+  return range
+}
+
+function findFuzzyOffset(fullText: string, anchor: LibAnnotationAnchor): number {
+  const { exact, prefix, suffix, startOffset } = anchor
+  if (!exact) return -1
+
+  const candidates: number[] = []
+  let idx = fullText.indexOf(exact)
+  while (idx !== -1) {
+    candidates.push(idx)
+    idx = fullText.indexOf(exact, idx + 1)
+  }
+
+  if (candidates.length === 0) return -1
+  if (candidates.length === 1) return candidates[0]
+
+  // Score each candidate by prefix/suffix match and proximity to original startOffset
+  let bestIdx = candidates[0]
+  let bestScore = -1
+  for (const pos of candidates) {
+    let score = 0
+    if (prefix) {
+      const actualPrefix = fullText.slice(Math.max(0, pos - prefix.length), pos)
+      if (actualPrefix.endsWith(prefix)) score += 100
+      else if (actualPrefix.endsWith(prefix.slice(-10))) score += 40
+    }
+    if (suffix) {
+      const actualSuffix = fullText.slice(pos + exact.length, pos + exact.length + suffix.length)
+      if (actualSuffix.startsWith(suffix)) score += 100
+      else if (actualSuffix.startsWith(suffix.slice(0, 10))) score += 40
+    }
+    const distancePenalty = Math.min(30, Math.abs(pos - startOffset) / 20)
+    score -= distancePenalty
+    if (score > bestScore) {
+      bestScore = score
+      bestIdx = pos
+    }
+  }
+
+  return bestIdx
+}
+
+function isElementCollapsed(container: HTMLElement): boolean {
+  if (container.closest('[data-ann-collapsed="true"]')) return true
+  const rect = container.getBoundingClientRect()
+  return rect.width === 0 || rect.height === 0
+}
+
+export function resolveAnchorToRange(
+  root: ParentNode,
+  anchor: LibAnnotationAnchor,
+): Range | null {
+  const selector = `[data-ann-block="${CSS.escape(anchor.blockId)}"][data-ann-lang="${CSS.escape(anchor.lang)}"]`
+  const container = root.querySelector<HTMLElement>(selector)
+  if (!container) return null
+
+  // Skip containers currently collapsed/hidden (e.g. secondary bilingual text in grid-rows-[0fr])
+  if (isElementCollapsed(container)) {
+    return null
+  }
+
+  const { segments, fullText } = collectTextSegments(container)
+  if (segments.length === 0) return null
+
+  // 1. Exact offset fast path
+  if (
+    anchor.startOffset >= 0 &&
+    anchor.endOffset <= fullText.length &&
+    fullText.slice(anchor.startOffset, anchor.endOffset) === anchor.exact
+  ) {
+    return buildRangeFromOffsets(segments, anchor.startOffset, anchor.endOffset)
+  }
+
+  // 2. Fuzzy quote fallback
+  const fuzzyStart = findFuzzyOffset(fullText, anchor)
+  if (fuzzyStart !== -1) {
+    return buildRangeFromOffsets(segments, fuzzyStart, fuzzyStart + anchor.exact.length)
+  }
+
+  return null
+}
+
+export function isAnchorCollapsedInDom(root: ParentNode, anchor: LibAnnotationAnchor): boolean {
+  const selector = `[data-ann-block="${CSS.escape(anchor.blockId)}"][data-ann-lang="${CSS.escape(anchor.lang)}"]`
+  const container = root.querySelector<HTMLElement>(selector)
+  if (!container) return false
+  return isElementCollapsed(container)
+}
+
+function formatExportTimestamp(date: Date): string {
+  const yyyy = date.getFullYear()
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  const hh = String(date.getHours()).padStart(2, '0')
+  const min = String(date.getMinutes()).padStart(2, '0')
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}`
+}
+
+export function formatAnnotationsAsMarkdown(
+  title: string,
+  pageUrl: string,
+  annotations: LibAnnotation[],
+): string {
+  const lines: string[] = [`# ${title} — 划线笔记`, '']
+  if (pageUrl) {
+    lines.push(`来源：${pageUrl}`)
+  }
+  lines.push(`导出时间：${formatExportTimestamp(new Date())}`, '', '---', '')
+
+  for (const item of annotations) {
+    const quoteLines = item.anchor.exact
+      .split(/\r?\n/)
+      .map((l) => `> ${l}`)
+      .join('\n')
+    lines.push(quoteLines, '')
+
+    const trimmedNote = item.note.trim()
+    if (trimmedNote) {
+      lines.push(trimmedNote, '')
+    }
+  }
+
+  return lines.join('\n').trim() + '\n'
+}

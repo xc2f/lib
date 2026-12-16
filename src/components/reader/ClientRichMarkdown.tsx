@@ -5,6 +5,7 @@ import * as React from 'react'
 import type { Components } from 'react-markdown'
 
 import { FigureBlockView } from '@/components/reader/FigureBlockView'
+import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 
 interface ClientRichMarkdownProps {
   content: string
@@ -77,19 +78,7 @@ const AnchorComponent: Components['a'] = ({ node: _node, href, children, ...prop
     const label = typeof children === 'string' ? children : ''
     const numMatch = label.match(/^\[\^(\d+)\]$/)
     if (fnId && numMatch) {
-      const fnNum = numMatch[1]
-      return (
-        <sup className="ml-0.5 font-sans text-[0.72em] font-medium">
-          <a
-            id={`fnref-${fnId}`}
-            href={href}
-            aria-label={`脚注 ${fnNum}`}
-            className="scroll-mt-24 text-primary no-underline hover:underline"
-          >
-            [{fnNum}]
-          </a>
-        </sup>
-      )
+      return <FootnoteRefLink id={fnId} number={numMatch[1]!} />
     }
   }
   if (href?.startsWith('/')) {

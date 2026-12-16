@@ -4,11 +4,13 @@ import { Check, Hash, Languages } from 'lucide-react'
 import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { HeadingLevel } from '@/types/cms'
 
 interface BiHeadingViewProps {
+  blockId?: string
   level: HeadingLevel
   zh: string
   en?: string | null
@@ -17,8 +19,17 @@ interface BiHeadingViewProps {
   anchor: string
 }
 
-export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadingViewProps) {
+export function BiHeadingView({
+  blockId,
+  level,
+  zh,
+  en,
+  zhNode,
+  enNode,
+  anchor,
+}: BiHeadingViewProps) {
   const { mode } = useBilingualMode()
+  const annotationCtx = useOptionalAnnotations()
   const [expanded, setExpanded] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
 
@@ -34,23 +45,42 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
   }
 
   React.useEffect(() => {
-    if (mode !== 'zh') {
-      setExpanded(false)
-    }
+    setExpanded(false)
   }, [mode])
+
+  React.useEffect(() => {
+    if (!blockId) return
+    const onExpand = (event: Event) => {
+      const detail = (event as CustomEvent<{ blockId?: string }>).detail
+      if (detail?.blockId === blockId) {
+        setExpanded(true)
+      }
+    }
+    window.addEventListener('lib:expand-block', onExpand)
+    return () => window.removeEventListener('lib:expand-block', onExpand)
+  }, [blockId])
+
+  React.useEffect(() => {
+    window.dispatchEvent(new Event('lib:block-expanded'))
+  }, [expanded])
 
   const Tag = level === 'h4' ? 'h4' : level === 'h3' ? 'h3' : 'h2'
 
   const wrapperMarginClass =
-    level === 'h2' ? 'mt-14 mb-5' : level === 'h3' ? 'mt-10 mb-3' : 'mt-8 mb-2'
+    level === 'h2'
+      ? 'mt-11 mb-4 sm:mt-14 sm:mb-5'
+      : level === 'h3'
+        ? 'mt-8 mb-2.5 sm:mt-10 sm:mb-3'
+        : 'mt-7 mb-2 sm:mt-8'
 
   const sizeClass =
     level === 'h2'
-      ? 'pb-2 border-b border-border/70 text-[1.45rem] font-semibold tracking-tight'
+      ? 'pb-2 border-b border-border/70 text-[1.3rem] font-semibold tracking-tight sm:text-[1.45rem]'
       : level === 'h3'
-        ? 'text-[1.2rem] font-semibold tracking-tight'
-        : 'text-[1.05rem] font-semibold'
+        ? 'text-[1.125rem] font-semibold tracking-tight sm:text-[1.2rem]'
+        : 'text-[1.02rem] font-semibold sm:text-[1.05rem]'
 
+  const canToggle = (mode === 'zh' || mode === 'en') && Boolean(en)
   const englishFirst = mode === 'en' || mode === 'en-zh'
   const showSecondary = englishFirst
     ? mode === 'en-zh' || (mode === 'en' && expanded)
@@ -59,10 +89,43 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
   const mainHeading = englishFirst ? enNode ?? en : zhNode ?? zh
   const secondaryHeading = englishFirst ? zhNode ?? zh : enNode ?? en
 
+  const handleMobileTap = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!canToggle) return
+    if (window.matchMedia('(min-width: 640px)').matches) return
+    const target = event.target as HTMLElement | null
+    if (target?.closest('a, button, input, textarea, select, summary, [role="button"]')) {
+      return
+    }
+    const selection = window.getSelection()
+    if (selection && !selection.isCollapsed && selection.toString().trim().length > 0) {
+      return
+    }
+    if (annotationCtx?.activePopover || annotationCtx?.pendingSelection) {
+      return
+    }
+    if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
+      return
+    }
+    setExpanded((v) => !v)
+  }
+
   return (
-    <div id={anchor} className={cn('group scroll-mt-24', wrapperMarginClass)}>
+    <div
+      id={anchor}
+      onClick={handleMobileTap}
+      className={cn(
+        'group scroll-mt-24',
+        canToggle && 'cursor-pointer sm:cursor-auto',
+        wrapperMarginClass,
+      )}
+    >
       <Tag className={cn('relative flex items-baseline gap-2 text-foreground', sizeClass)}>
-        <span>{mainHeading}</span>
+        <span
+          data-ann-block={blockId}
+          data-ann-lang={blockId ? (englishFirst ? 'en' : 'zh') : undefined}
+        >
+          {mainHeading}
+        </span>
         <a
           href={`#${anchor}`}
           onClick={handleCopyAnchor}
@@ -81,7 +144,7 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
             <Hash className="h-4 w-4" />
           )}
         </a>
-        {(mode === 'zh' || mode === 'en') && en && (
+        {canToggle && (
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
@@ -89,7 +152,7 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
             aria-label={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
             title={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
             className={cn(
-              'ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+              'ml-auto hidden h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:inline-flex',
               expanded
                 ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
                 : 'border-border/60 bg-background/70 text-muted-foreground/75 opacity-0 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
@@ -102,6 +165,7 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
 
       {en && (
         <div
+          data-ann-collapsed={showSecondary ? undefined : 'true'}
           className={cn(
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
             showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
@@ -109,6 +173,8 @@ export function BiHeadingView({ level, zh, en, zhNode, enNode, anchor }: BiHeadi
         >
           <div className="overflow-hidden">
             <div
+              data-ann-block={blockId}
+              data-ann-lang={blockId ? (englishFirst ? 'zh' : 'en') : undefined}
               className={cn(
                 'font-sans leading-snug text-muted-foreground',
                 level === 'h2'

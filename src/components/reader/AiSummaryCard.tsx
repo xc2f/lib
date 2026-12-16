@@ -36,7 +36,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="group flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/35"
+        className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/35 sm:px-5"
       >
         <div className="flex min-w-0 items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary/80" strokeWidth={1.75} />
@@ -66,7 +66,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
         )}
       >
         <div className="overflow-hidden">
-          <div className="space-y-5 border-t border-border/60 px-5 pb-5 pt-4">
+          <div className="space-y-4 border-t border-border/60 px-4 pb-4 pt-3.5 sm:space-y-5 sm:px-5 sm:pb-5 sm:pt-4">
             {hasTldr && (
               <p className="text-[14.5px] leading-[1.82] tracking-[-0.005em] text-foreground/90">
                 {aiSummary.tldr}
@@ -76,7 +76,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
             {prerequisites.length > 0 && (
               <div className={cn('space-y-2.5', hasTldr && 'border-t border-border/55 pt-4')}>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground/80">
+                  <span className="text-xs font-medium text-muted-foreground/85">
                     前置知识
                   </span>
                 </div>
@@ -97,7 +97,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
                 )}
               >
                 <div className="flex items-center">
-                  <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground/80">
+                  <span className="text-xs font-medium text-muted-foreground/85">
                     核心要点
                   </span>
                 </div>

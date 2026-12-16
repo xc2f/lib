@@ -2,7 +2,7 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import { NextResponse, type NextRequest } from 'next/server'
 
 interface RevalidatePayload {
-  collection?: 'lib-entries' | 'lib-series' | 'lib-glossary'
+  collection?: 'lib-entries' | 'lib-series' | 'lib-glossary' | 'lib-annotations'
   operation?: 'create' | 'update' | 'delete'
   slug?: string
   paths?: string[]

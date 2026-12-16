@@ -4,10 +4,12 @@ import * as React from 'react'
 import { Languages } from 'lucide-react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { cn } from '@/lib/utils'
 import type { CalloutVariant } from '@/types/cms'
 
 interface BiCalloutViewProps {
+  blockId?: string
   variant: CalloutVariant
   zhNode: React.ReactNode
   enNode?: React.ReactNode
@@ -33,30 +35,69 @@ const VARIANT_CONFIG: Record<
 }
 
 export function BiCalloutView({
+  blockId,
   variant,
   zhNode,
   enNode,
   hasEn,
 }: BiCalloutViewProps) {
   const { mode } = useBilingualMode()
+  const annotationCtx = useOptionalAnnotations()
   const [expanded, setExpanded] = React.useState(false)
 
   React.useEffect(() => {
-    if (mode !== 'zh') {
-      setExpanded(false)
-    }
+    setExpanded(false)
   }, [mode])
 
+  React.useEffect(() => {
+    if (!blockId) return
+    const onExpand = (event: Event) => {
+      const detail = (event as CustomEvent<{ blockId?: string }>).detail
+      if (detail?.blockId === blockId) {
+        setExpanded(true)
+      }
+    }
+    window.addEventListener('lib:expand-block', onExpand)
+    return () => window.removeEventListener('lib:expand-block', onExpand)
+  }, [blockId])
+
+  React.useEffect(() => {
+    window.dispatchEvent(new Event('lib:block-expanded'))
+  }, [expanded])
+
+  const canToggle = (mode === 'zh' || mode === 'en') && hasEn
   const config = VARIANT_CONFIG[variant] ?? VARIANT_CONFIG.note
   const englishFirst = mode === 'en' || mode === 'en-zh'
   const showSecondary = englishFirst
     ? mode === 'en-zh' || (mode === 'en' && expanded)
     : mode === 'zh-en' || (mode === 'zh' && expanded)
 
+  const handleMobileTap = (event: React.MouseEvent<HTMLElement>) => {
+    if (!canToggle) return
+    if (window.matchMedia('(min-width: 640px)').matches) return
+    const target = event.target as HTMLElement | null
+    if (target?.closest('a, button, input, textarea, select, summary, [role="button"]')) {
+      return
+    }
+    const selection = window.getSelection()
+    if (selection && !selection.isCollapsed && selection.toString().trim().length > 0) {
+      return
+    }
+    if (annotationCtx?.activePopover || annotationCtx?.pendingSelection) {
+      return
+    }
+    if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
+      return
+    }
+    setExpanded((v) => !v)
+  }
+
   return (
     <aside
+      onClick={handleMobileTap}
       className={cn(
         'group my-7 rounded-r-md border-y border-r border-border/60 border-l-2 bg-muted/20 px-4 py-3.5 text-[15px] leading-[1.85]',
+        canToggle && 'cursor-pointer sm:cursor-auto',
         config.borderClass,
       )}
     >
@@ -64,7 +105,7 @@ export function BiCalloutView({
         <span className="text-xs font-semibold text-foreground/80">
           {config.label}
         </span>
-        {(mode === 'zh' || mode === 'en') && hasEn && (
+        {canToggle && (
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
@@ -72,10 +113,10 @@ export function BiCalloutView({
             aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
             title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
             className={cn(
-              'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+              'hidden h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:inline-flex',
               expanded
                 ? 'text-primary opacity-100'
-                : 'text-muted-foreground opacity-60 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100',
+                : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
             )}
           >
             <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -84,38 +125,51 @@ export function BiCalloutView({
       </div>
 
       {englishFirst && enNode && (
-        <div className={cn(
-          'mb-1',
-          'text-[15px] leading-[1.85] text-foreground/90 [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
-        )}>
+        <div
+          data-ann-block={blockId}
+          data-ann-lang={blockId ? 'en' : undefined}
+          className={cn(
+            'mb-1',
+            'text-[15px] leading-[1.85] text-foreground/90 [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
+          )}
+        >
           {enNode}
         </div>
       )}
 
       {!englishFirst && (
-        <div className={cn(
-          englishFirst
-            ? 'mt-3 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
-            : 'text-foreground/90',
-        )}>
+        <div
+          data-ann-block={blockId}
+          data-ann-lang={blockId ? 'zh' : undefined}
+          className={cn(
+            englishFirst
+              ? 'mt-3 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
+              : 'text-foreground/90',
+          )}
+        >
           {zhNode}
         </div>
       )}
 
       {enNode && (
         <div
+          data-ann-collapsed={showSecondary ? undefined : 'true'}
           className={cn(
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
             showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
           )}
         >
           <div className="overflow-hidden">
-            <div className={cn(
-            'mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
-              englishFirst
-                ? '[&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground'
-                : '',
-            )}>
+            <div
+              data-ann-block={blockId}
+              data-ann-lang={blockId ? (englishFirst ? 'zh' : 'en') : undefined}
+              className={cn(
+                'mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
+                englishFirst
+                  ? '[&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground'
+                  : '',
+              )}
+            >
               {englishFirst ? zhNode : enNode}
             </div>
           </div>

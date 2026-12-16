@@ -3,17 +3,24 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { BilingualModeSwitcher } from '@/components/bilingual/BilingualProvider'
 import { AiSummaryCard } from '@/components/reader/AiSummaryCard'
+import { AnnotationLayer } from '@/components/reader/AnnotationLayer'
+import { AnnotationProvider } from '@/components/reader/AnnotationProvider'
 import { BiRenderer } from '@/components/reader/BiRenderer'
+import { MobileReaderDock } from '@/components/reader/MobileReaderDock'
+import { ReaderSidebarPanel } from '@/components/reader/ReaderSidebarPanel'
 import {
   SeriesChapterShell,
   SeriesInlineOnly,
 } from '@/components/reader/SeriesChapterShell'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
-import { TableOfContents } from '@/components/reader/TableOfContents'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
-import { getEntryBySlug, getSeriesBySlug, getSeriesChapters } from '@/lib/cms'
+import {
+  getEntryBySlug,
+  getPublicAnnotationsByEntrySlug,
+  getSeriesBySlug,
+  getSeriesChapters,
+} from '@/lib/cms'
 import { getDomainMeta } from '@/lib/domains'
 import {
   extractToc,
@@ -54,7 +61,10 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
     notFound()
   }
 
-  const chapters = await getSeriesChapters(series.id, series.slug)
+  const [chapters, initialAnnotations] = await Promise.all([
+    getSeriesChapters(series.id, series.slug),
+    getPublicAnnotationsByEntrySlug(entry.slug),
+  ])
   const groups = groupChaptersBySection(series, chapters)
   const flatChapters = flattenGroupedChapters(groups)
 
@@ -82,21 +92,26 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
   }))
 
   return (
-    <div className="lib-container py-10">
-      <SeriesChapterShell
-        series={sidebarSeries}
-        groups={sidebarGroups}
-        currentChapterSlug={entry.slug}
-        toc={<TableOfContents items={toc} variant="sidebar" />}
-      >
-          <header className="space-y-3 border-b border-border/80 pb-6">
+    <AnnotationProvider
+      entrySlug={entry.slug}
+      entryTitle={entry.title}
+      initialAnnotations={initialAnnotations}
+    >
+      <div className="lib-container pb-24 pt-6 sm:pt-10 xl:py-10">
+        <SeriesChapterShell
+          series={sidebarSeries}
+          groups={sidebarGroups}
+          currentChapterSlug={entry.slug}
+          toc={<ReaderSidebarPanel toc={toc} />}
+        >
+          <header className="space-y-3 border-b border-border/80 pb-5 sm:pb-6">
             {entry.sectionGroup && (
-              <div className="hidden text-xs text-muted-foreground lg:block">
+              <div className="text-xs text-muted-foreground">
                 {entry.sectionGroup}
               </div>
             )}
 
-            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-[30px] sm:leading-[1.22]">
+            <h1 className="text-[22px] font-semibold leading-[1.3] tracking-[-0.025em] text-foreground sm:text-[30px] sm:leading-[1.22]">
               {entry.title}
             </h1>
 
@@ -127,17 +142,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
                 </>
               )}
             </div>
-
-            <SeriesInlineOnly className="pt-1">
-              <BilingualModeSwitcher variant="compact" />
-            </SeriesInlineOnly>
           </header>
-
-          {toc.length > 0 && (
-            <SeriesInlineOnly className="mt-4">
-              <TableOfContents items={toc} variant="inline" />
-            </SeriesInlineOnly>
-          )}
 
           <SourceMetaCard sourceMeta={entry.sourceMeta} />
           <AiSummaryCard aiSummary={entry.aiSummary} />
@@ -222,7 +227,12 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               </Link>
             )}
           </nav>
-      </SeriesChapterShell>
-    </div>
+          <SeriesInlineOnly>
+            <MobileReaderDock toc={toc} hasSeriesChapters />
+          </SeriesInlineOnly>
+        </SeriesChapterShell>
+      </div>
+      <AnnotationLayer />
+    </AnnotationProvider>
   )
 }

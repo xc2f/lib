@@ -188,6 +188,33 @@ export interface LibGlossary {
   updatedAt: string
 }
 
+export type LibAnnotationColor = 'amber' | 'sage' | 'sky' | 'rose'
+export type LibAnnotationLang = 'zh' | 'en' | 'note'
+export type LibAnnotationVisibility = 'public' | 'private'
+export type AnnotationActorRole = 'admin' | 'member' | 'guest'
+
+export interface LibAnnotationAnchor {
+  blockId: string
+  lang: LibAnnotationLang
+  startOffset: number
+  endOffset: number
+  exact: string
+  prefix: string
+  suffix: string
+}
+
+export interface LibAnnotation {
+  id: string
+  entrySlug: string
+  ownerId: string | null
+  color: LibAnnotationColor
+  visibility: LibAnnotationVisibility
+  note: string
+  anchor: LibAnnotationAnchor
+  createdAt: string
+  updatedAt: string
+}
+
 export interface PayloadListResponse<T> {
   docs: T[]
   totalDocs: number
