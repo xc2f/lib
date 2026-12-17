@@ -74,6 +74,8 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
     currentIdx >= 0 && currentIdx < flatChapters.length - 1
       ? flatChapters[currentIdx + 1]
       : null
+  const prevGroup = prevChapter?.sectionGroup?.trim() || null
+  const nextGroup = nextChapter?.sectionGroup?.trim() || null
 
   const toc = extractToc(entry.contentBlocks ?? [])
   const domain = getDomainMeta(entry.domain)
@@ -175,11 +177,19 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               <Link
                 href={`/series/${series.slug}/${prevChapter.slug}`}
                 prefetch={false}
-                className="group flex flex-col items-start rounded-xl border border-border/90 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
+                className="group flex min-w-0 flex-col items-start rounded-xl border border-border/90 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
               >
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.75} />
-                  上一章
+                <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="inline-flex shrink-0 items-center gap-1">
+                    <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.75} />
+                    上一章
+                  </span>
+                  {prevGroup && (
+                    <>
+                      <span className="shrink-0 text-border">·</span>
+                      <span className="truncate">{prevGroup}</span>
+                    </>
+                  )}
                 </span>
                 <span className="mt-1 line-clamp-1 text-sm font-medium text-foreground group-hover:text-primary">
                   {prevChapter.title}
@@ -203,11 +213,19 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               <Link
                 href={`/series/${series.slug}/${nextChapter.slug}`}
                 prefetch={false}
-                className="group flex flex-col items-end rounded-xl border border-border/90 bg-card p-4 text-right shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
+                className="group flex min-w-0 flex-col items-end rounded-xl border border-border/90 bg-card p-4 text-right shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
               >
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  下一章
-                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
+                  {nextGroup && (
+                    <>
+                      <span className="truncate">{nextGroup}</span>
+                      <span className="shrink-0 text-border">·</span>
+                    </>
+                  )}
+                  <span className="inline-flex shrink-0 items-center gap-1">
+                    下一章
+                    <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                  </span>
                 </span>
                 <span className="mt-1 line-clamp-1 text-sm font-medium text-foreground group-hover:text-primary">
                   {nextChapter.title}
