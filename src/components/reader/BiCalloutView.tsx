@@ -94,9 +94,10 @@ export function BiCalloutView({
 
   return (
     <aside
+      data-block-id={blockId}
       onClick={handleMobileTap}
       className={cn(
-        'group relative my-6 rounded-r-md border-l bg-muted/25 px-4 py-3 text-[15px] leading-[1.85] dark:bg-muted/20',
+        'group relative my-6 scroll-mt-28 rounded-r-md border-l bg-muted/25 px-4 py-3 text-[15px] leading-[1.85] dark:bg-muted/20',
         canToggle && 'cursor-pointer lg:cursor-auto',
         config.borderClass,
       )}

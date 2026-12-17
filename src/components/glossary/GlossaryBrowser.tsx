@@ -1,11 +1,13 @@
 'use client'
 
 import { Search, X } from 'lucide-react'
+import Link from 'next/link'
 import * as React from 'react'
 
 import { EmptyState } from '@/components/cards/EmptyState'
 import { Pagination } from '@/components/ui/pagination'
 import { DOMAIN_LIST, getDomainMeta, isValidDomain } from '@/lib/domains'
+import { getEntryInternalPath } from '@/lib/internalLinks'
 import { cn } from '@/lib/utils'
 import type { LibDomain, LibGlossary } from '@/types/cms'
 
@@ -22,6 +24,65 @@ interface GroupedTerm {
 }
 
 const GLOSSARY_PER_PAGE = 24
+
+interface ResolvedGlossarySource {
+  href: string
+  entryLabel: string
+  headingLabel: string | null
+  searchText: string
+}
+
+function stripHeadingMarkdown(text: string): string {
+  return text
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .trim()
+}
+
+function resolveGlossarySource(
+  item: LibGlossary,
+): ResolvedGlossarySource | null {
+  const { sourceEntry } = item
+  if (!sourceEntry || typeof sourceEntry !== 'object') return null
+  if (sourceEntry._status && sourceEntry._status !== 'published') return null
+
+  const title = sourceEntry.title?.trim()
+  const baseHref = getEntryInternalPath(sourceEntry)
+  if (!title || !baseHref) return null
+
+  const seriesTitle =
+    sourceEntry.entryType === 'tutorial' &&
+    sourceEntry.series &&
+    typeof sourceEntry.series === 'object'
+      ? sourceEntry.series.title?.trim()
+      : null
+
+  const entryLabel = seriesTitle ? `${seriesTitle} · ${title}` : title
+  const rawHeading = item.sourceHeading?.trim()
+  const headingLabel = rawHeading ? stripHeadingMarkdown(rawHeading) : null
+  const anchor = item.sourceAnchor?.trim() || null
+
+  const params = new URLSearchParams()
+  const enTerm = item.enTerm.trim()
+  const zhTerm = item.zhTerm.trim()
+  if (enTerm) params.set('term', enTerm)
+  if (zhTerm.length >= 2 && zhTerm.toLowerCase() !== enTerm.toLowerCase()) {
+    params.set('termZh', zhTerm)
+  }
+
+  const queryString = params.toString()
+  const hash = anchor ? `#${encodeURIComponent(anchor)}` : ''
+  const href = `${baseHref}${queryString ? `?${queryString}` : ''}${hash}`
+
+  return {
+    href,
+    entryLabel,
+    headingLabel,
+    searchText: headingLabel ? `${entryLabel} ${headingLabel}` : entryLabel,
+  }
+}
 
 export function GlossaryBrowser({
   terms,
@@ -67,10 +128,12 @@ export function GlossaryBrowser({
         return false
       }
       if (!lower) return true
+      const source = resolveGlossarySource(item)
       return (
         item.enTerm.toLowerCase().includes(lower) ||
         item.zhTerm.toLowerCase().includes(lower) ||
-        (item.shortDefinition?.toLowerCase().includes(lower) ?? false)
+        (item.shortDefinition?.toLowerCase().includes(lower) ?? false) ||
+        (source?.searchText.toLowerCase().includes(lower) ?? false)
       )
     })
 
@@ -198,11 +261,11 @@ export function GlossaryBrowser({
               return (
                 <div
                   key={group.key}
-                  className="grid grid-cols-1 md:grid-cols-[220px_1fr] md:gap-6"
+                  className="grid grid-cols-1 py-4 md:grid-cols-[220px_1fr] md:gap-6 md:py-0"
                 >
                   {/* Left column: English term shown once per group */}
-                  <div className="flex items-baseline gap-2 pt-4 pb-1 md:py-4">
-                    <span className="font-mono text-[14.5px] font-semibold text-foreground">
+                  <div className="flex flex-wrap items-baseline gap-2 pb-1.5 md:py-4">
+                    <span className="font-mono text-[15px] font-semibold tracking-[-0.01em] text-foreground md:text-[14.5px]">
                       {group.enTerm}
                     </span>
                     {group.entries.length === 1 && group.entries[0].keepOriginal && (
@@ -214,50 +277,83 @@ export function GlossaryBrowser({
 
                   {/* Right columns: one or more discipline senses stacked cleanly */}
                   <div className="divide-y divide-border/45">
-                    {group.entries.map((item) => {
+                    {group.entries.map((item, senseIndex) => {
                       const domain = getDomainMeta(item.domain)
+                      const source = resolveGlossarySource(item)
                       return (
                         <div
                           key={item.id}
-                          className="grid grid-cols-1 gap-1.5 py-3 md:grid-cols-[180px_100px_1fr] md:items-baseline md:gap-6 md:py-4"
+                          className={cn(
+                            'grid grid-cols-1 gap-1.5 md:grid-cols-[180px_100px_1fr] md:items-baseline md:gap-6 md:py-4',
+                            senseIndex > 0 ? 'pt-3' : '',
+                            senseIndex < group.entries.length - 1 ? 'pb-3' : '',
+                          )}
                         >
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-[14px] font-medium text-foreground">
-                              {item.zhTerm}
-                            </span>
-                            {group.entries.length > 1 && item.keepOriginal && (
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                                保留英文
+                          <div className="flex items-baseline justify-between gap-3 md:contents">
+                            <div className="flex flex-wrap items-baseline gap-2">
+                              <span className="text-[14px] font-medium text-foreground">
+                                {item.zhTerm}
                               </span>
-                            )}
+                              {group.entries.length > 1 && item.keepOriginal && (
+                                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                  保留英文
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="shrink-0 text-xs text-muted-foreground/80 md:text-muted-foreground">
+                              {domain.shortLabel}
+                            </div>
                           </div>
 
-                          <div className="text-xs text-muted-foreground">
-                            {domain.shortLabel}
-                          </div>
-
-                          <div className="space-y-1 text-[13.5px] text-muted-foreground">
+                          <div className="space-y-1.5 text-[13.5px] text-muted-foreground">
                             <p className="leading-relaxed">
                               {item.shortDefinition || '—'}
                             </p>
 
+                            {source && (
+                              <p className="text-xs leading-relaxed text-muted-foreground/75">
+                                <span className="text-muted-foreground/65">来源：</span>
+                                <Link
+                                  href={source.href}
+                                  className="underline decoration-border/80 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground/60"
+                                >
+                                  {source.entryLabel}
+                                  {source.headingLabel && (
+                                    <>
+                                      <span className="mx-1 text-muted-foreground/55">
+                                        ›
+                                      </span>
+                                      {source.headingLabel}
+                                    </>
+                                  )}
+                                </Link>
+                              </p>
+                            )}
+
                             {hiddenOtherSenses.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground/80">
-                                <span>另见：</span>
-                                {hiddenOtherSenses.map((other) => {
+                              <p className="text-xs leading-relaxed text-muted-foreground/75">
+                                <span className="text-muted-foreground/65">另见：</span>
+                                {hiddenOtherSenses.map((other, idx) => {
                                   const otherDomain = getDomainMeta(other.domain)
                                   return (
-                                    <button
-                                      key={other.id}
-                                      type="button"
-                                      onClick={() => setSelectedDomain(other.domain)}
-                                      className="underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground/60"
-                                    >
-                                      {otherDomain.shortLabel}「{other.zhTerm}」
-                                    </button>
+                                    <React.Fragment key={other.id}>
+                                      {idx > 0 && (
+                                        <span className="mx-1.5 text-muted-foreground/45">
+                                          ·
+                                        </span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedDomain(other.domain)}
+                                        className="underline decoration-border/80 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground/60"
+                                      >
+                                        {otherDomain.shortLabel}「{other.zhTerm}」
+                                      </button>
+                                    </React.Fragment>
                                   )
                                 })}
-                              </div>
+                              </p>
                             )}
                           </div>
                         </div>

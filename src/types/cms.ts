@@ -183,6 +183,9 @@ export interface LibGlossary {
   zhTerm: string
   keepOriginal?: boolean | null
   shortDefinition?: string | null
+  sourceEntry?: LibEntry | number | string | null
+  sourceHeading?: string | null
+  sourceAnchor?: string | null
   termKey?: string | null
   createdAt: string
   updatedAt: string

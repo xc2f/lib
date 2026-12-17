@@ -108,8 +108,9 @@ export function BiParagraphView({
 
   return (
     <div
+      data-block-id={blockId}
       className={cn(
-        'group relative',
+        'group relative scroll-mt-28',
         mode === 'en' ? 'my-4' : mode === 'zh' ? 'my-6' : 'my-7',
       )}
     >

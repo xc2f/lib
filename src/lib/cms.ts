@@ -363,13 +363,14 @@ export async function getGlossaryTerms(params?: {
 }): Promise<LibGlossary[]> {
   const query: Record<string, string | number | undefined> = {
     limit: params?.limit ?? 500,
+    depth: 2,
     sort: 'enTerm',
   }
   if (params?.domain) {
     query['where[domain][equals]'] = params.domain
   }
 
-  const tags = ['lib-glossary']
+  const tags = ['lib-glossary', 'lib-entries']
   if (params?.domain) tags.push(`lib-domain:${params.domain}`)
 
   const res = await fetchCms<PayloadListResponse<LibGlossary>>(
