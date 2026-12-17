@@ -16,7 +16,9 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
   if (sourceMeta.techVersion) details.push(sourceMeta.techVersion)
   if (sourceMeta.license) details.push(sourceMeta.license)
 
-  if (!sourceMeta.originalTitle && !sourceMeta.sourceUrl && details.length === 0) {
+  const primaryUrl = sourceMeta.canonicalUrl?.trim() || sourceMeta.sourceUrl?.trim() || null
+
+  if (!sourceMeta.originalTitle && !primaryUrl && details.length === 0) {
     return null
   }
 
@@ -30,9 +32,9 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
           <>
             <span className="text-xs text-muted-foreground/80">原文</span>
             <span aria-hidden="true" className="text-border">·</span>
-            {sourceMeta.sourceUrl ? (
+            {primaryUrl ? (
               <a
-                href={sourceMeta.sourceUrl}
+                href={primaryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex min-w-0 items-baseline gap-1 text-[13px] font-medium text-foreground/80 transition-colors hover:text-primary"
@@ -53,9 +55,9 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
             )}
           </>
         ) : (
-          sourceMeta.sourceUrl && (
+          primaryUrl && (
             <a
-              href={sourceMeta.sourceUrl}
+              href={primaryUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group inline-flex items-center gap-1 text-[13px] font-medium text-foreground/80 transition-colors hover:text-primary hover:underline underline-offset-4"

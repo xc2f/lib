@@ -96,6 +96,7 @@ export interface SourceMeta {
   author?: string | null
   publishedDate?: string | null
   sourceUrl?: string | null
+  canonicalUrl?: string | null
   techVersion?: string | null
   license?: string | null
 }

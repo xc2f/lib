@@ -25,12 +25,47 @@ function toKebabSegment(raw: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+const TS_HANDBOOK_V2_FILENAME_ALIASES: Record<string, string> = {
+  basics: 'basic-types',
+  'object-types': 'objects',
+  'creating-types-from-types': 'types-from-types',
+  'keyof-type-operator': 'keyof-types',
+  'typeof-type-operator': 'typeof-types',
+}
+
+function extractGitHubSource(
+  host: string,
+  pathname: string,
+): { owner: string; repo: string; filePath: string } | null {
+  if (host === 'github.com') {
+    const match = pathname.match(/^\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^/]+)\/(.+)$/i)
+    if (!match) return null
+    return {
+      owner: match[1]!.toLowerCase(),
+      repo: match[2]!.toLowerCase(),
+      filePath: normalizePathSegments('/' + match[4]!).replace(/^\/+/, ''),
+    }
+  }
+
+  if (host === 'raw.githubusercontent.com') {
+    const match = pathname.match(/^\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/i)
+    if (!match) return null
+    return {
+      owner: match[1]!.toLowerCase(),
+      repo: match[2]!.toLowerCase(),
+      filePath: normalizePathSegments('/' + match[4]!).replace(/^\/+/, ''),
+    }
+  }
+
+  return null
+}
+
 /**
  * Generates normalized lookup keys for a source URL so equivalent forms
  * (http/https, www/non-www, trailing slash, `.html`/`.md`, GitHub blob/raw)
  * resolve to the same internal entry.
  */
-export function buildSourceLinkKeys(rawUrl: string): string[] {
+export function buildSourceLinkKeys(rawUrl: string, entrySlug?: string | null): string[] {
   const trimmed = rawUrl.trim()
   if (!trimmed || !/^https?:\/\//i.test(trimmed)) return []
 
@@ -48,34 +83,30 @@ export function buildSourceLinkKeys(rawUrl: string): string[] {
   keys.add(`${host}${normPath}`)
 
   // GitHub blob / raw URL normalization -> github:<owner>/<repo>/<path>
-  if (host === 'github.com') {
-    const match = parsed.pathname.match(/^\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^/]+)\/(.+)$/i)
-    if (match) {
-      const owner = match[1]!.toLowerCase()
-      const repo = match[2]!.toLowerCase()
-      const filePath = normalizePathSegments('/' + match[4]!).replace(/^\/+/, '')
-      keys.add(`github:${owner}/${repo}/${filePath}`)
+  const githubSource = extractGitHubSource(host, parsed.pathname)
+  if (githubSource) {
+    const { owner, repo, filePath } = githubSource
+    keys.add(`github:${owner}/${repo}/${filePath}`)
 
-      // TypeScript Handbook repo -> typescriptlang.org/docs/handbook/2/<slug>
-      if (owner === 'microsoft' && repo === 'typescript-website') {
-        const handbookMatch = filePath.match(
-          /^packages\/documentation\/copy\/en\/handbook-v2\/(?:.*\/)?([^/]+)$/,
-        )
-        if (handbookMatch?.[1]) {
-          const slug = toKebabSegment(handbookMatch[1])
-          if (slug) {
-            keys.add(`typescriptlang.org/docs/handbook/2/${slug}`)
+    // TypeScript Handbook repo -> typescriptlang.org/docs/handbook/2/<slug>
+    if (owner === 'microsoft' && repo === 'typescript-website') {
+      const handbookMatch = filePath.match(
+        /^packages\/documentation\/copy\/en\/handbook-v2\/(?:.*\/)?([^/]+)$/,
+      )
+      if (handbookMatch?.[1]) {
+        const fileSlug = toKebabSegment(handbookMatch[1])
+        if (fileSlug) {
+          keys.add(`typescriptlang.org/docs/handbook/2/${fileSlug}`)
+          const aliasSlug = TS_HANDBOOK_V2_FILENAME_ALIASES[fileSlug]
+          if (aliasSlug) {
+            keys.add(`typescriptlang.org/docs/handbook/2/${aliasSlug}`)
           }
         }
+        const normalizedEntrySlug = entrySlug ? toKebabSegment(entrySlug) : ''
+        if (normalizedEntrySlug) {
+          keys.add(`typescriptlang.org/docs/handbook/2/${normalizedEntrySlug}`)
+        }
       }
-    }
-  } else if (host === 'raw.githubusercontent.com') {
-    const match = parsed.pathname.match(/^\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/i)
-    if (match) {
-      const owner = match[1]!.toLowerCase()
-      const repo = match[2]!.toLowerCase()
-      const filePath = normalizePathSegments('/' + match[4]!).replace(/^\/+/, '')
-      keys.add(`github:${owner}/${repo}/${filePath}`)
     }
   }
 
@@ -105,15 +136,18 @@ export function buildSourceLinkMap(
   const map = new Map<string, string>()
 
   for (const entry of entries) {
-    const sourceUrl = entry.sourceMeta?.sourceUrl?.trim()
-    if (!sourceUrl) continue
-
     const internalPath = getEntryInternalPath(entry)
     if (!internalPath) continue
 
-    for (const key of buildSourceLinkKeys(sourceUrl)) {
-      if (!map.has(key)) {
-        map.set(key, internalPath)
+    const urls = [entry.sourceMeta?.canonicalUrl?.trim(), entry.sourceMeta?.sourceUrl?.trim()].filter(
+      (url): url is string => Boolean(url),
+    )
+
+    for (const rawUrl of urls) {
+      for (const key of buildSourceLinkKeys(rawUrl, entry.slug)) {
+        if (!map.has(key)) {
+          map.set(key, internalPath)
+        }
       }
     }
   }
