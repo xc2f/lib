@@ -346,7 +346,7 @@ export function SeriesCollapsedBar({
   }, [open])
 
   return (
-    <div className="mb-3 hidden lg:block">
+    <div className="lib-series-collapsed-bar mb-3 hidden">
       <div
         className="relative inline-block max-w-full"
         onMouseEnter={handleOpen}

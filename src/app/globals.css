@@ -283,3 +283,34 @@ html.dark .shiki-wrapper pre.shiki span {
 .dark .lib-ann-rect--noted {
   border-bottom-color: rgba(168, 162, 158, 0.6);
 }
+
+/* Series chapter sidebar collapsed state (applied before first paint via inline script) */
+@media (min-width: 1024px) {
+  html.series-sidebar-collapsed .lib-series-grid {
+    grid-template-columns: minmax(0, 720px) minmax(200px, 1fr);
+  }
+  html.series-sidebar-collapsed .lib-series-left {
+    display: none;
+  }
+  html.series-sidebar-collapsed .lib-series-collapsed-bar {
+    display: block;
+  }
+  html.series-sidebar-collapsed .lib-series-article {
+    margin-left: 0;
+    margin-right: 0;
+    max-width: none;
+  }
+  html.series-sidebar-collapsed .lib-series-toc {
+    display: block;
+  }
+  html.series-sidebar-collapsed .lib-series-inline-only {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  html.series-sidebar-collapsed .lib-series-grid {
+    grid-template-columns: minmax(0, 760px) minmax(220px, 1fr);
+    gap: 4rem;
+  }
+}

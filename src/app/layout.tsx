@@ -64,6 +64,9 @@ const themeInitScript = `
     } else {
       document.documentElement.classList.remove('dark');
     }
+    if (localStorage.getItem('lib-series-sidebar-collapsed') === '1') {
+      document.documentElement.classList.add('series-sidebar-collapsed');
+    }
   } catch (e) {}
 })();
 `
