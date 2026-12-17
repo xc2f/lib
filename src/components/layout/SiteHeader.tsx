@@ -29,7 +29,53 @@ export function SiteHeader() {
   const [searchMounted, setSearchMounted] = React.useState(false)
   const [searchInitialQuery, setSearchInitialQuery] = React.useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
+  const [mobileHidden, setMobileHidden] = React.useState(false)
   const [shortcutPlatform, setShortcutPlatform] = React.useState<'mac' | 'other' | null>(null)
+
+  React.useEffect(() => {
+    setMobileHidden(false)
+    setMobileMenuOpen(false)
+  }, [pathname])
+
+  React.useEffect(() => {
+    const getClampedScrollY = () => {
+      const maxScrollY = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      )
+      return Math.min(Math.max(window.scrollY, 0), maxScrollY)
+    }
+
+    let lastY = getClampedScrollY()
+    let ticking = false
+
+    const updateVisibility = () => {
+      const currentY = getClampedScrollY()
+      const delta = currentY - lastY
+
+      if (currentY < 64) {
+        setMobileHidden(false)
+        lastY = currentY
+      } else if (delta > 12) {
+        setMobileHidden(true)
+        lastY = currentY
+      } else if (delta < -10) {
+        setMobileHidden(false)
+        lastY = currentY
+      }
+      ticking = false
+    }
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        window.requestAnimationFrame(updateVisibility)
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   React.useEffect(() => {
     const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
@@ -74,9 +120,18 @@ export function SiteHeader() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [searchOpen, openSearch, handleSearchOpenChange])
 
+  const hideOnMobile = mobileHidden && !mobileMenuOpen && !searchOpen
+
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/75">
+      <header
+        className={cn(
+          'sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-md transition-[transform,opacity] duration-200 ease-out will-change-transform motion-reduce:transition-none supports-[backdrop-filter]:bg-background/75',
+          hideOnMobile
+            ? '-translate-y-full pointer-events-none opacity-0 md:pointer-events-auto md:translate-y-0 md:opacity-100'
+            : 'translate-y-0 opacity-100',
+        )}
+      >
         <div className="lib-container flex h-[60px] items-center justify-between gap-4">
           {/* Left: Brand + Primary Navigation */}
           <div className="flex h-full items-center gap-6">

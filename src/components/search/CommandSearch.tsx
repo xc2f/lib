@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import type { SearchResultItem } from '@/app/api/search/route'
+import { startNavigationProgress } from '@/components/layout/NavigationProgress'
 import { OPEN_SEARCH_EVENT, openGlobalSearch } from '@/components/search/events'
 import { getDomainMeta } from '@/lib/domains'
 import { cn } from '@/lib/utils'
@@ -169,6 +170,7 @@ export function CommandSearch({
 
   const navigate = (href: string) => {
     onOpenChange(false)
+    startNavigationProgress()
     router.push(href)
   }
 

@@ -4,6 +4,7 @@ import * as React from 'react'
 
 import { BilingualProvider } from '@/components/bilingual/BilingualProvider'
 import { BackToTop } from '@/components/layout/BackToTop'
+import { NavigationProgress } from '@/components/layout/NavigationProgress'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col">
         <ThemeProvider>
           <BilingualProvider>
+            <NavigationProgress />
             <SiteHeader />
             <main className="flex-1">{children}</main>
             <SiteFooter />
