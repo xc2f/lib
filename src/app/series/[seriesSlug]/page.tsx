@@ -192,11 +192,11 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
 
         {groups.length > 0 ? (
           <div className="space-y-8">
-            {groups.map((group, groupIdx) => (
+            {groups.map((group) => (
               <div key={group.title} className="space-y-2.5">
                 {(groups.length > 1 || group.title !== '全部章节') && (
-                  <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    {String(groupIdx + 1).padStart(2, '0')} · {group.title}
+                  <h3 className="text-xs font-medium text-muted-foreground">
+                    {group.title}
                   </h3>
                 )}
 
