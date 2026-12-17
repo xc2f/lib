@@ -32,12 +32,14 @@ interface ResolvedGlossarySource {
   searchText: string
 }
 
-function stripHeadingMarkdown(text: string): string {
+function stripInlineMarkdown(text: string): string {
   return text
     .replace(/`([^`]+)`/g, '$1')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/__([^_]+)__/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`/g, '')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/__([^_\n]+)__/g, '$1')
+    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '$1')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
@@ -61,12 +63,12 @@ function resolveGlossarySource(
 
   const entryLabel = seriesTitle ? `${seriesTitle} · ${title}` : title
   const rawHeading = item.sourceHeading?.trim()
-  const headingLabel = rawHeading ? stripHeadingMarkdown(rawHeading) : null
+  const headingLabel = rawHeading ? stripInlineMarkdown(rawHeading) : null
   const anchor = item.sourceAnchor?.trim() || null
 
   const params = new URLSearchParams()
-  const enTerm = item.enTerm.trim()
-  const zhTerm = item.zhTerm.trim()
+  const enTerm = stripInlineMarkdown(item.enTerm)
+  const zhTerm = stripInlineMarkdown(item.zhTerm)
   if (enTerm) params.set('term', enTerm)
   if (zhTerm.length >= 2 && zhTerm.toLowerCase() !== enTerm.toLowerCase()) {
     params.set('termZh', zhTerm)
@@ -103,7 +105,7 @@ export function GlossaryBrowser({
   const allByKey = React.useMemo(() => {
     const map = new Map<string, LibGlossary[]>()
     for (const item of terms) {
-      const key = item.enTerm.trim().toLowerCase()
+      const key = stripInlineMarkdown(item.enTerm).toLowerCase()
       const list = map.get(key) ?? []
       list.push(item)
       map.set(key, list)
@@ -130,8 +132,8 @@ export function GlossaryBrowser({
       if (!lower) return true
       const source = resolveGlossarySource(item)
       return (
-        item.enTerm.toLowerCase().includes(lower) ||
-        item.zhTerm.toLowerCase().includes(lower) ||
+        stripInlineMarkdown(item.enTerm).toLowerCase().includes(lower) ||
+        stripInlineMarkdown(item.zhTerm).toLowerCase().includes(lower) ||
         (item.shortDefinition?.toLowerCase().includes(lower) ?? false) ||
         (source?.searchText.toLowerCase().includes(lower) ?? false)
       )
@@ -139,12 +141,13 @@ export function GlossaryBrowser({
 
     const map = new Map<string, GroupedTerm>()
     for (const item of filtered) {
-      const key = item.enTerm.trim().toLowerCase()
+      const displayEnTerm = stripInlineMarkdown(item.enTerm)
+      const key = displayEnTerm.toLowerCase()
       const existing = map.get(key)
       if (existing) {
         existing.entries.push(item)
       } else {
-        map.set(key, { key, enTerm: item.enTerm, entries: [item] })
+        map.set(key, { key, enTerm: displayEnTerm, entries: [item] })
       }
     }
     return Array.from(map.values())
@@ -292,7 +295,7 @@ export function GlossaryBrowser({
                           <div className="flex items-baseline justify-between gap-3 md:contents">
                             <div className="flex flex-wrap items-baseline gap-2">
                               <span className="text-[14px] font-medium text-foreground">
-                                {item.zhTerm}
+                                {stripInlineMarkdown(item.zhTerm)}
                               </span>
                               {group.entries.length > 1 && item.keepOriginal && (
                                 <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">

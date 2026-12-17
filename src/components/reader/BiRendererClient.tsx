@@ -39,6 +39,17 @@ function buildEnglishTermRegex(term: string): RegExp | null {
   return new RegExp(`${prefix}${escaped}${suffix}`, 'i')
 }
 
+function stripInlineMarkdown(value: string): string {
+  return value
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/`/g, '')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/__([^_\n]+)__/g, '$1')
+    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function matchBlockLangs(
   block: ContentBlock,
   enRegex: RegExp | null,
@@ -46,8 +57,13 @@ function matchBlockLangs(
 ): { matched: boolean; zhMatched: boolean; enMatched: boolean } {
   const check = (text?: string | null): boolean => {
     if (!text) return false
-    if (enRegex && enRegex.test(text)) return true
-    if (zhNormalized.length >= 2 && text.toLowerCase().includes(zhNormalized)) {
+    const plainText = stripInlineMarkdown(text)
+    if (enRegex && (enRegex.test(text) || enRegex.test(plainText))) return true
+    if (
+      zhNormalized.length >= 2 &&
+      (text.toLowerCase().includes(zhNormalized) ||
+        plainText.toLowerCase().includes(zhNormalized))
+    ) {
       return true
     }
     return false
