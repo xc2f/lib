@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, Languages, ListTree, StickyNote } from 'lucide-react'
+import { BookOpen, Languages, ListTree, StickyNote, X } from 'lucide-react'
 import * as React from 'react'
 
 import {
@@ -254,46 +254,56 @@ export function MobileReaderDock({
 
       {/* Bottom sheet: View (bilingual mode) */}
       {activeSheet === 'view' && (
-        <div data-annotation-ui="true" className="fixed inset-0 z-50 flex items-end bg-black/30 backdrop-blur-[1px]" onClick={() => setActiveSheet(null)}>
+        <div
+          data-annotation-ui="true"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-[2px] sm:p-5"
+          onClick={() => setActiveSheet(null)}
+        >
           <div
             role="dialog"
             aria-modal="true"
             aria-label="阅读视图设置"
-            className="w-full rounded-t-2xl border-t border-border bg-background px-4 pb-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-xl"
+            className="w-full rounded-t-2xl border-t border-border/80 bg-background px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.65)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div
               onTouchStart={handleSheetTouchStart}
               onTouchEnd={handleSheetTouchEnd}
-              className="mb-3 border-b border-border/60 pb-2.5"
+              className="mb-3.5 border-b border-border/60 pb-2.5"
             >
-              <div aria-hidden="true" className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border" />
-              <div className="text-sm font-medium text-foreground">视图</div>
+              <div aria-hidden="true" className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border/80 sm:hidden" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm font-medium text-foreground">视图</div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSheet(null)}
+                  aria-label="关闭视图设置"
+                  className="-mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              </div>
             </div>
 
-            <div className="pb-2 pt-1">
-              <BilingualModeSwitcher variant="compact" className="w-full sm:block sm:w-full" />
+            <div className="pb-1">
+              <BilingualModeSwitcher variant="compact" className="w-full" />
             </div>
-
-            <button
-              type="button"
-              onClick={() => setActiveSheet(null)}
-              className="-mx-4 mt-2 flex min-h-11 w-[calc(100%+2rem)] items-center justify-center border-t border-border/55 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground active:bg-muted/40"
-            >
-              关闭
-            </button>
           </div>
         </div>
       )}
 
       {/* Bottom sheet: Table of Contents */}
       {activeSheet === 'toc' && hasToc && (
-        <div data-annotation-ui="true" className="fixed inset-0 z-50 flex items-end bg-black/30 backdrop-blur-[1px]" onClick={() => setActiveSheet(null)}>
+        <div
+          data-annotation-ui="true"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-[2px] sm:p-5"
+          onClick={() => setActiveSheet(null)}
+        >
           <div
             role="dialog"
             aria-modal="true"
             aria-label="本页目录"
-            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-xl"
+            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border/80 bg-background px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.65)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div
@@ -301,8 +311,18 @@ export function MobileReaderDock({
               onTouchEnd={handleSheetTouchEnd}
               className="mb-3 shrink-0 border-b border-border/60 pb-2.5"
             >
-              <div aria-hidden="true" className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border" />
-              <div className="text-sm font-medium text-foreground">目录</div>
+              <div aria-hidden="true" className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border/80 sm:hidden" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm font-medium text-foreground">目录</div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSheet(null)}
+                  aria-label="关闭目录"
+                  className="-mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              </div>
             </div>
 
             <ul className="lib-scrollbar min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain border-l border-border/70 text-[13.5px]">
@@ -352,14 +372,6 @@ export function MobileReaderDock({
                 )
               })}
             </ul>
-
-            <button
-              type="button"
-              onClick={() => setActiveSheet(null)}
-              className="-mx-4 mt-2 flex min-h-11 w-[calc(100%+2rem)] shrink-0 items-center justify-center border-t border-border/55 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground active:bg-muted/40"
-            >
-              关闭
-            </button>
           </div>
         </div>
       )}

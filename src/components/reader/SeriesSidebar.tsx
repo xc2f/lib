@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, PanelLeft } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, PanelLeft, X } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 
@@ -242,14 +242,14 @@ export function SeriesMobileNavBar({
       {mobileOpen && (
         <div
           data-annotation-ui="true"
-          className="fixed inset-0 z-50 flex items-end bg-black/30 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-[2px] sm:p-5 lg:hidden"
           onClick={() => setMobileOpen(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label="章节目录"
-            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-xl"
+            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border/80 bg-background px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.65)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div
@@ -259,22 +259,32 @@ export function SeriesMobileNavBar({
             >
               <div
                 aria-hidden="true"
-                className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border"
+                className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border/80 sm:hidden"
               />
               <div className="flex items-center justify-between gap-2">
-                <Link
-                  href={`/series/${series.slug}`}
-                  prefetch={false}
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <Link
+                    href={`/series/${series.slug}`}
+                    prefetch={false}
+                    onClick={() => setMobileOpen(false)}
+                    className="truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
+                  >
+                    {series.title}
+                  </Link>
+                  {totalChapters > 0 && (
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                      {totalChapters} 篇
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
                   onClick={() => setMobileOpen(false)}
-                  className="truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
+                  aria-label="关闭章节目录"
+                  className="-mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
                 >
-                  {series.title}
-                </Link>
-                {totalChapters > 0 && (
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {totalChapters} 篇
-                  </span>
-                )}
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
               </div>
             </div>
             <SidebarContent
@@ -285,13 +295,6 @@ export function SeriesMobileNavBar({
               visible={mobileOpen}
               onNavigate={() => setMobileOpen(false)}
             />
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              className="-mx-4 mt-2 flex min-h-11 w-[calc(100%+2rem)] shrink-0 items-center justify-center border-t border-border/55 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground active:bg-muted/40"
-            >
-              关闭
-            </button>
           </div>
         </div>
       )}

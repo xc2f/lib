@@ -188,13 +188,22 @@ function SelectionToolbar() {
             }
       }
       className={cn(
-        'z-50 animate-in fade-in-0 zoom-in-[0.98] duration-150 rounded-xl border border-border/80 bg-card/95 text-card-foreground shadow-[0_10px_28px_-8px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)]',
-        isMobile && 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md',
+        'z-50 animate-in fade-in-0 zoom-in-[0.98] duration-150 border border-border/80 bg-background/95 text-card-foreground shadow-[0_10px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md dark:bg-card/95 dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.58)]',
+        isMobile
+          ? noteOpen
+            ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md rounded-2xl'
+            : 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit max-w-[calc(100vw-1.5rem)] rounded-full'
+          : 'rounded-xl',
       )}
     >
       {!noteOpen ? (
-        <div className="flex items-center justify-between gap-1 px-2.5 py-1.5">
-          <div className="flex items-center gap-2">
+        <div
+          className={cn(
+            'flex items-center',
+            isMobile ? 'gap-1.5 py-1.5 pl-3 pr-1.5' : 'justify-between gap-1 px-2.5 py-1.5',
+          )}
+        >
+          <div className={cn('flex items-center', isMobile ? 'gap-2.5' : 'gap-2')}>
             {ANNOTATION_COLORS.map((c) => {
               const isSelected = selectedColor === c.id
               return (
@@ -207,7 +216,8 @@ function SelectionToolbar() {
                   aria-label={`使用${c.label}色划线`}
                   aria-pressed={isSelected}
                   className={cn(
-                    'inline-flex h-5 w-5 items-center justify-center rounded-full border border-black/10 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:border-white/15',
+                    'inline-flex items-center justify-center rounded-full border border-black/10 transition-transform hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:border-white/15',
+                    isMobile ? 'h-[22px] w-[22px]' : 'h-5 w-5',
                     c.dotClass,
                   )}
                 >
@@ -222,13 +232,16 @@ function SelectionToolbar() {
             })}
           </div>
 
-          <span className="h-4 w-px bg-border/80" aria-hidden="true" />
+          <span className={cn('h-4 w-px bg-border/80', isMobile && 'mx-0.5')} aria-hidden="true" />
 
           <button
             type="button"
             disabled={saving}
             onClick={() => setNoteOpen(true)}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-foreground/90 transition-colors hover:bg-muted"
+            className={cn(
+              'inline-flex items-center gap-1 text-xs font-medium text-foreground/90 transition-colors hover:bg-muted/80 active:scale-95',
+              isMobile ? 'h-8 rounded-full px-2.5' : 'rounded-md px-2 py-1',
+            )}
           >
             <MessageSquarePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>批注</span>
@@ -239,7 +252,10 @@ function SelectionToolbar() {
             onClick={() => void handleCopy()}
             title={copied ? '已复制' : '复制选中文本'}
             aria-label={copied ? '已复制' : '复制选中文本'}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className={cn(
+              'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95',
+              isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+            )}
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
@@ -247,9 +263,20 @@ function SelectionToolbar() {
               <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
             )}
           </button>
+
+          {isMobile && (
+            <button
+              type="button"
+              onClick={clearPendingSelection}
+              aria-label="关闭划线工具条"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          )}
         </div>
       ) : (
-        <form onSubmit={handleSaveWithNote} className="space-y-2.5 p-3">
+        <form onSubmit={handleSaveWithNote} className={cn('space-y-2.5', isMobile ? 'p-3.5' : 'p-3')}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {ANNOTATION_COLORS.map((c) => {
@@ -305,16 +332,14 @@ function SelectionToolbar() {
                   )}
                 </button>
               )}
-              {!isMobile && (
-                <button
-                  type="button"
-                  onClick={clearPendingSelection}
-                  aria-label="关闭"
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={clearPendingSelection}
+                aria-label="关闭"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
 
@@ -532,10 +557,10 @@ function PopoverAnnotationItem({
             title={confirmDelete ? '再次点击确认删除' : '删除划线'}
             aria-label={confirmDelete ? '确认删除划线' : '删除划线'}
             className={cn(
-              'inline-flex h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-colors',
+              'inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full transition-colors',
               confirmDelete
-                ? 'bg-red-500/12 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
-                : 'w-6 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
+                ? 'bg-red-500/12 px-2.5 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
+                : 'w-7 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
             )}
           >
             {confirmDelete ? (
@@ -544,6 +569,16 @@ function PopoverAnnotationItem({
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
             )}
           </button>
+          {showCloseButton && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="关闭"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          )}
         </div>
       </div>
     )
@@ -835,9 +870,12 @@ function HighlightPopover() {
             }
       }
       className={cn(
-        'lib-scrollbar z-50 max-h-[70vh] overflow-y-auto animate-in fade-in-0 zoom-in-[0.98] duration-150 rounded-xl border border-border/80 bg-card/95 text-card-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.55)]',
-        isCompactPureHighlight ? 'px-3 py-2' : 'px-3.5 py-3',
-        isMobile && 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md',
+        'lib-scrollbar z-50 max-h-[70vh] overflow-y-auto animate-in fade-in-0 zoom-in-[0.98] duration-150 border border-border/80 bg-background/95 text-card-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md dark:bg-card/95 dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.58)]',
+        isMobile
+          ? isCompactPureHighlight
+            ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit max-w-[calc(100vw-1.5rem)] rounded-full py-1.5 pl-3 pr-1.5'
+            : 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md rounded-2xl p-4'
+          : cn('rounded-xl', isCompactPureHighlight ? 'px-3 py-2' : 'px-3.5 py-3'),
       )}
     >
       {isMultiple && (
@@ -845,16 +883,14 @@ function HighlightPopover() {
           <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
             {annotations.length} 条重叠批注
           </span>
-          {!isMobile && (
-            <button
-              type="button"
-              onClick={closePopover}
-              aria-label="关闭批注"
-              className="-mr-1 inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={closePopover}
+            aria-label="关闭批注"
+            className="-mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </button>
         </div>
       )}
 
@@ -864,27 +900,12 @@ function HighlightPopover() {
             key={item.id}
             item={item}
             showExcerpt={isMultiple}
-            showCloseButton={!isMultiple && !isMobile}
+            showCloseButton={!isMultiple}
             onClose={closePopover}
             onEditingChange={handleEditingChange}
           />
         ))}
       </div>
-
-      {isMobile && editingCount === 0 && (
-        <button
-          type="button"
-          onClick={closePopover}
-          className={cn(
-            'mt-2.5 flex min-h-10 items-center justify-center rounded-b-xl border-t border-border/50 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground active:bg-muted/40',
-            isCompactPureHighlight
-              ? '-mx-3 -mb-2 w-[calc(100%+1.5rem)]'
-              : '-mx-3.5 -mb-3 w-[calc(100%+1.75rem)]',
-          )}
-        >
-          关闭
-        </button>
-      )}
     </div>
   )
 
@@ -934,11 +955,11 @@ function MobileAnnotationDrawer() {
   return (
     <div data-annotation-ui="true">
       <div
-        className="fixed inset-0 z-50 flex items-end bg-black/30 backdrop-blur-[1px]"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-[2px] sm:p-5"
         onClick={() => setOpen(false)}
       >
         <div
-          className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-background px-4 pb-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-xl"
+          className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border/80 bg-background px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.65)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
           onClick={(e) => e.stopPropagation()}
         >
           <div
@@ -948,25 +969,28 @@ function MobileAnnotationDrawer() {
           >
             <div
               aria-hidden="true"
-              className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border"
+              className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border/80 sm:hidden"
             />
-            <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <span>笔记</span>
-              {annotations.length > 0 && (
-                <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                  {annotations.length}
-                </span>
-              )}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <span>笔记</span>
+                {annotations.length > 0 && (
+                  <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                    {annotations.length}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="关闭笔记"
+                className="-mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
             </div>
           </div>
           <AnnotationList onNavigate={() => setOpen(false)} className="min-h-0 flex-1" />
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="-mx-4 mt-2 flex min-h-11 w-[calc(100%+2rem)] shrink-0 items-center justify-center border-t border-border/55 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground active:bg-muted/40"
-          >
-            关闭
-          </button>
         </div>
       </div>
     </div>
