@@ -28,7 +28,7 @@ const INLINE_BASE_CLASS =
 
 const BLOCK_BASE_CLASS = cn(
   'bi-prose prose prose-zinc dark:prose-invert max-w-none',
-  'prose-p:leading-[1.65] lg:prose-p:leading-[1.85] prose-p:my-2',
+  'prose-p:leading-[1.85] prose-p:my-2',
   'prose-strong:font-semibold prose-strong:text-foreground',
   'prose-a:font-normal prose-a:text-primary prose-a:underline prose-a:decoration-primary/35 prose-a:underline-offset-4 hover:prose-a:decoration-primary',
   'prose-code:before:content-none prose-code:after:content-none prose-code:rounded-[5px] prose-code:bg-muted/80 prose-code:px-1.5 prose-code:py-[2px] prose-code:font-mono prose-code:text-[0.875em] prose-code:font-normal prose-code:text-foreground/90',

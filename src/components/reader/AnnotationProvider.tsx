@@ -34,6 +34,78 @@ const HIGHLIGHT_NAMES: Record<LibAnnotationColor, string> = {
 const NOTED_HIGHLIGHT_NAME = 'lib-hl-noted'
 const FLASH_HIGHLIGHT_NAME = 'lib-hl-flash'
 
+function shouldUseOverlayHighlights(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
+  const win = window as HighlightApiWindow
+  const cssApi = CSS as unknown as HighlightApiCSS
+  if (typeof win.Highlight !== 'function' || !cssApi.highlights) return true
+
+  const ua = navigator.userAgent
+  const isSafariOrWebKit =
+    (/AppleWebKit/i.test(ua) && !/Chrome|Chromium|Edg|OPR|Android/i.test(ua)) ||
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  return isSafariOrWebKit
+}
+
+interface OverlayRect {
+  top: number
+  left: number
+  width: number
+  height: number
+}
+
+function collectNormalizedRects(range: Range, rootRect: DOMRect): OverlayRect[] {
+  const raw: OverlayRect[] = []
+  const rects = range.getClientRects()
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i]
+    if (r.width < 1 || r.height < 1) continue
+    raw.push({
+      top: r.top - rootRect.top,
+      left: r.left - rootRect.left,
+      width: r.width,
+      height: r.height,
+    })
+  }
+  if (raw.length <= 1) return raw
+
+  const merged: OverlayRect[] = []
+  for (const curr of raw) {
+    const prev = merged[merged.length - 1]
+    if (
+      prev &&
+      Math.abs(prev.top - curr.top) < 3 &&
+      Math.abs(prev.height - curr.height) < 4 &&
+      curr.left <= prev.left + prev.width + 1.5 &&
+      curr.left + curr.width >= prev.left - 1.5
+    ) {
+      const minLeft = Math.min(prev.left, curr.left)
+      const maxRight = Math.max(prev.left + prev.width, curr.left + curr.width)
+      const minTop = Math.min(prev.top, curr.top)
+      const maxBottom = Math.max(prev.top + prev.height, curr.top + curr.height)
+      prev.left = minLeft
+      prev.width = maxRight - minLeft
+      prev.top = minTop
+      prev.height = maxBottom - minTop
+    } else {
+      merged.push({ ...curr })
+    }
+  }
+  return merged
+}
+
+function getOrCreateOverlay(contentRoot: Element): HTMLDivElement {
+  const existing = contentRoot.querySelector<HTMLDivElement>(':scope > [data-ann-overlay="true"]')
+  if (existing) return existing
+  const overlay = document.createElement('div')
+  overlay.setAttribute('data-ann-overlay', 'true')
+  overlay.setAttribute('aria-hidden', 'true')
+  overlay.className = 'lib-ann-overlay'
+  contentRoot.appendChild(overlay)
+  return overlay
+}
+
 export interface ActivePopoverState {
   annotations: LibAnnotation[]
   rect: { top: number; left: number; bottom: number; width: number }
@@ -205,6 +277,36 @@ export function AnnotationProvider({
     rangeMapRef.current = nextRangeMap
     setOrphanedIds(nextOrphans)
 
+    const useOverlay = shouldUseOverlayHighlights()
+    if (useOverlay) {
+      const overlay = getOrCreateOverlay(contentRoot)
+      const rootRect = contentRoot.getBoundingClientRect()
+      const fragment = document.createDocumentFragment()
+
+      for (const item of annotations) {
+        const range = nextRangeMap.get(item.id)
+        if (!range) continue
+        const hasNote = item.note.trim().length > 0
+        const rects = collectNormalizedRects(range, rootRect)
+        for (const r of rects) {
+          const el = document.createElement('div')
+          el.className = `lib-ann-rect lib-ann-rect--${item.color}${hasNote ? ' lib-ann-rect--noted' : ''}`
+          el.style.top = `${r.top}px`
+          el.style.left = `${r.left}px`
+          el.style.width = `${r.width}px`
+          el.style.height = `${r.height}px`
+          fragment.appendChild(el)
+        }
+      }
+
+      // Preserve any active flash rects while replacing base highlight rects
+      const activeFlashes = Array.from(
+        overlay.querySelectorAll<HTMLElement>('[data-ann-flash="true"]'),
+      )
+      overlay.replaceChildren(fragment, ...activeFlashes)
+      return
+    }
+
     const win = window as HighlightApiWindow
     const cssApi = CSS as unknown as HighlightApiCSS
     if (typeof win.Highlight !== 'function' || !cssApi.highlights) return
@@ -226,27 +328,54 @@ export function AnnotationProvider({
     }
   }, [annotations])
 
-  // Re-sync highlights whenever annotations, bilingual mode, or async blocks change
+  // Re-sync highlights whenever annotations, bilingual mode, layout, or async blocks change
   React.useEffect(() => {
-    const raf = window.requestAnimationFrame(syncHighlights)
-    const onReady = () => window.requestAnimationFrame(syncHighlights)
-    const onBlockToggled = () => window.setTimeout(syncHighlights, 230)
+    let rafId: number | null = null
+    const scheduleSync = () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        syncHighlights()
+      })
+    }
 
-    window.addEventListener('lib:content-ready', onReady)
+    scheduleSync()
+    const onBlockToggled = () => {
+      scheduleSync()
+      window.setTimeout(scheduleSync, 230)
+    }
+
+    window.addEventListener('lib:content-ready', scheduleSync)
     window.addEventListener('lib:block-expanded', onBlockToggled)
+
+    let resizeObserver: ResizeObserver | null = null
+    if (shouldUseOverlayHighlights()) {
+      const contentRoot = document.querySelector('.bi-article-content')
+      if (contentRoot && typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(scheduleSync)
+        resizeObserver.observe(contentRoot)
+      }
+      if (document.fonts?.ready) {
+        void document.fonts.ready.then(scheduleSync)
+      }
+    }
+
     return () => {
-      window.cancelAnimationFrame(raf)
-      window.removeEventListener('lib:content-ready', onReady)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      resizeObserver?.disconnect()
+      window.removeEventListener('lib:content-ready', scheduleSync)
       window.removeEventListener('lib:block-expanded', onBlockToggled)
     }
   }, [syncHighlights, mode])
 
-  // Cleanup CSS highlights on unmount
+  // Cleanup CSS highlights & overlay on unmount
   React.useEffect(() => {
     return () => {
       if (flashTimerRef.current !== null) {
         window.clearTimeout(flashTimerRef.current)
       }
+      const overlay = document.querySelector('.bi-article-content > [data-ann-overlay="true"]')
+      overlay?.remove()
       const cssApi = CSS as unknown as HighlightApiCSS
       if (!cssApi.highlights) return
       for (const name of Object.values(HIGHLIGHT_NAMES)) {
@@ -522,6 +651,37 @@ export function AnnotationProvider({
   }, [])
 
   const flashRange = React.useCallback((range: Range) => {
+    if (shouldUseOverlayHighlights()) {
+      const contentRoot = document.querySelector('.bi-article-content')
+      if (!contentRoot) return
+      const overlay = getOrCreateOverlay(contentRoot)
+      for (const old of overlay.querySelectorAll('[data-ann-flash="true"]')) {
+        old.remove()
+      }
+      const rootRect = contentRoot.getBoundingClientRect()
+      const rects = collectNormalizedRects(range, rootRect)
+      for (const r of rects) {
+        const el = document.createElement('div')
+        el.setAttribute('data-ann-flash', 'true')
+        el.className = 'lib-ann-rect lib-ann-rect--flash'
+        el.style.top = `${r.top}px`
+        el.style.left = `${r.left}px`
+        el.style.width = `${r.width}px`
+        el.style.height = `${r.height}px`
+        overlay.appendChild(el)
+      }
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current)
+      }
+      flashTimerRef.current = window.setTimeout(() => {
+        for (const old of overlay.querySelectorAll('[data-ann-flash="true"]')) {
+          old.remove()
+        }
+        flashTimerRef.current = null
+      }, 1400)
+      return
+    }
+
     const win = window as HighlightApiWindow
     const cssApi = CSS as unknown as HighlightApiCSS
     if (typeof win.Highlight !== 'function' || !cssApi.highlights) return

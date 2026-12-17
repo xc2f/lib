@@ -83,8 +83,8 @@ export function BiParagraphView({
       data-ann-lang={blockId ? 'zh' : undefined}
       className={cn(
         englishFirst
-          ? 'text-sm leading-[1.6] text-muted-foreground lg:leading-[1.8] [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:leading-[1.6] lg:[&_.bi-prose_p]:leading-[1.8] [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
-          : 'text-[15.5px] leading-[1.65] tracking-[0.005em] text-foreground/95 sm:text-[16px] lg:leading-[1.9]',
+          ? 'text-sm leading-[1.8] text-muted-foreground [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
+          : 'text-[15.5px] leading-[1.95] tracking-[0.005em] text-foreground/95 sm:text-[16px]',
         EMPHASIS_CLASS,
       )}
     >
@@ -97,8 +97,8 @@ export function BiParagraphView({
       data-ann-lang={blockId ? 'en' : undefined}
       className={cn(
         englishFirst
-          ? 'font-sans text-[15.5px] leading-[1.6] tracking-[-0.012em] text-foreground/95 sm:text-[16px] lg:leading-[1.82] [&_.bi-prose]:text-foreground [&_.bi-prose_p]:leading-[1.6] lg:[&_.bi-prose_p]:leading-[1.82] [&_.bi-prose_p]:text-foreground'
-          : 'font-sans text-sm leading-[1.58] tracking-[-0.01em] text-muted-foreground lg:leading-[1.75] [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:leading-[1.58] lg:[&_.bi-prose_p]:leading-[1.75] [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
+          ? 'font-sans text-[15.5px] leading-[1.82] tracking-[-0.012em] text-foreground/95 sm:text-[16px] [&_.bi-prose]:text-foreground [&_.bi-prose_p]:leading-[1.82] [&_.bi-prose_p]:text-foreground'
+          : 'font-sans text-sm leading-[1.75] tracking-[-0.01em] text-muted-foreground [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:leading-[1.75] [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
         EMPHASIS_CLASS,
       )}
     >

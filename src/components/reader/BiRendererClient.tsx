@@ -135,7 +135,7 @@ export function BiRendererClient({
   const visibleCount = mounted ? blocks.length : Math.min(blocks.length, INITIAL_SSR_BLOCKS)
 
   return (
-    <div className="bi-article-content">
+    <div className="bi-article-content relative">
       {blocks.slice(0, visibleCount).map((block, index) => {
         const key = block.id ?? `${block.blockType}-${index}`
 

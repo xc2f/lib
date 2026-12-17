@@ -96,7 +96,7 @@ export function BiCalloutView({
     <aside
       onClick={handleMobileTap}
       className={cn(
-        'group my-7 rounded-r-md border-y border-r border-border/60 border-l-2 bg-muted/20 px-4 py-3.5 text-[15px] leading-[1.65] lg:leading-[1.85]',
+        'group my-7 rounded-r-md border-y border-r border-border/60 border-l-2 bg-muted/20 px-4 py-3.5 text-[15px] leading-[1.85]',
         canToggle && 'cursor-pointer lg:cursor-auto',
         config.borderClass,
       )}
@@ -130,7 +130,7 @@ export function BiCalloutView({
           data-ann-lang={blockId ? 'en' : undefined}
           className={cn(
             'mb-1',
-            'text-[15px] leading-[1.65] text-foreground/90 lg:leading-[1.85] [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
+            'text-[15px] leading-[1.85] text-foreground/90 [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
           )}
         >
           {enNode}

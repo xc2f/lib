@@ -225,3 +225,61 @@ html.dark .shiki-wrapper pre.shiki span {
 .dark ::highlight(lib-hl-noted) {
   text-decoration-color: rgba(168, 162, 158, 0.55);
 }
+
+/* WebKit / fallback highlight overlay (uniform line height across wrapped lines) */
+.lib-ann-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lib-ann-rect {
+  position: absolute;
+  border-radius: 2.5px;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.lib-ann-rect--amber {
+  background-color: rgba(242, 194, 72, 0.3);
+}
+.lib-ann-rect--sage {
+  background-color: rgba(108, 178, 132, 0.27);
+}
+.lib-ann-rect--sky {
+  background-color: rgba(98, 160, 218, 0.26);
+}
+.lib-ann-rect--rose {
+  background-color: rgba(224, 128, 142, 0.26);
+}
+.lib-ann-rect--flash {
+  background-color: rgba(242, 176, 56, 0.48);
+}
+.lib-ann-rect--noted {
+  border-bottom: 1.5px dotted rgba(120, 113, 108, 0.6);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.dark .lib-ann-rect {
+  mix-blend-mode: normal;
+}
+.dark .lib-ann-rect--amber {
+  background-color: rgba(235, 180, 60, 0.24);
+}
+.dark .lib-ann-rect--sage {
+  background-color: rgba(92, 178, 124, 0.23);
+}
+.dark .lib-ann-rect--sky {
+  background-color: rgba(90, 158, 224, 0.24);
+}
+.dark .lib-ann-rect--rose {
+  background-color: rgba(220, 114, 134, 0.24);
+}
+.dark .lib-ann-rect--flash {
+  background-color: rgba(242, 184, 72, 0.42);
+}
+.dark .lib-ann-rect--noted {
+  border-bottom-color: rgba(168, 162, 158, 0.6);
+}
