@@ -1,6 +1,6 @@
 'use client'
 
-import { Languages, MessageSquareQuote } from 'lucide-react'
+import { Languages } from 'lucide-react'
 import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
@@ -158,19 +158,16 @@ export function BiParagraphView({
       )}
 
       {translatorNoteNode && (
-        <aside className="mt-3 flex gap-2.5 rounded-lg border border-amber-200/70 bg-amber-50/50 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-amber-950/90 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-200/90">
-          <MessageSquareQuote className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div className="min-w-0 flex-1">
-            <span className="mr-1.5 font-semibold text-amber-800 dark:text-amber-300">
-              译者注：
-            </span>
-            <div
-              data-ann-block={blockId}
-              data-ann-lang={blockId ? 'note' : undefined}
-              className="inline [&_.bi-prose]:inline [&_.bi-prose>p]:inline"
-            >
-              {translatorNoteNode}
-            </div>
+        <aside className="mt-2.5 rounded-r-md border-l border-foreground/25 bg-muted/25 px-3.5 py-2 text-[13.5px] leading-[1.75] text-muted-foreground dark:border-foreground/30 dark:bg-muted/20">
+          <span className="mr-1.5 text-xs font-medium text-foreground/80">
+            译者注：
+          </span>
+          <div
+            data-ann-block={blockId}
+            data-ann-lang={blockId ? 'note' : undefined}
+            className="inline [&_.bi-prose]:inline [&_.bi-prose>p]:inline [&_.bi-prose_code]:text-[0.85em]"
+          >
+            {translatorNoteNode}
           </div>
         </aside>
       )}

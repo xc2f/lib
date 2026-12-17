@@ -22,15 +22,15 @@ const VARIANT_CONFIG: Record<
 > = {
   note: {
     label: '提示',
-    borderClass: 'border-l-primary',
+    borderClass: 'border-l-teal-600/50 dark:border-l-teal-400/50',
   },
   warning: {
     label: '注意',
-    borderClass: 'border-l-amber-500',
+    borderClass: 'border-l-amber-500/65',
   },
   translator: {
     label: '译者按',
-    borderClass: 'border-l-foreground/60',
+    borderClass: 'border-l-foreground/30',
   },
 }
 
@@ -96,33 +96,34 @@ export function BiCalloutView({
     <aside
       onClick={handleMobileTap}
       className={cn(
-        'group my-7 rounded-r-md border-y border-r border-border/60 border-l-2 bg-muted/20 px-4 py-3.5 text-[15px] leading-[1.85]',
+        'group relative my-6 rounded-r-md border-l bg-muted/25 px-4 py-3 text-[15px] leading-[1.85] dark:bg-muted/20',
         canToggle && 'cursor-pointer lg:cursor-auto',
         config.borderClass,
       )}
     >
-      <div className="mb-1 flex items-center justify-between gap-2">
+      <div className="mb-1 flex items-center gap-2">
         <span className="text-xs font-semibold text-foreground/80">
           {config.label}
         </span>
-        {canToggle && (
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-            aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
-            title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
-            className={cn(
-              'hidden h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:inline-flex',
-              expanded
-                ? 'text-primary opacity-100'
-                : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
-            )}
-          >
-            <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
-          </button>
-        )}
       </div>
+
+      {canToggle && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+          title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+          className={cn(
+            'absolute right-3 top-2.5 hidden h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:inline-flex',
+            expanded
+              ? 'text-primary opacity-100'
+              : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
+          )}
+        >
+          <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+        </button>
+      )}
 
       {englishFirst && enNode && (
         <div

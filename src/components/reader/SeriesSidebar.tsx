@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, PanelLeft, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, PanelLeft, PanelLeftClose, X } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 
@@ -101,7 +101,7 @@ function SidebarContent({
               title="收起章节目录"
               className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
             >
-              <ChevronsLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
+              <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.7} />
             </button>
           )}
           {onPinDesktop && (
@@ -112,7 +112,7 @@ function SidebarContent({
               title="固定章节目录"
               className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
             >
-              <PanelLeft className="h-3.5 w-3.5" strokeWidth={1.65} />
+              <PanelLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
             </button>
           )}
         </div>
@@ -302,7 +302,7 @@ export function SeriesMobileNavBar({
   )
 }
 
-export function SeriesHoverSidebar({
+export function SeriesCollapsedBar({
   series,
   groups,
   currentChapterSlug,
@@ -329,7 +329,7 @@ export function SeriesHoverSidebar({
     clearCloseTimer()
     closeTimerRef.current = window.setTimeout(() => {
       setOpen(false)
-    }, 160)
+    }, 150)
   }, [clearCloseTimer])
 
   React.useEffect(() => {
@@ -346,45 +346,49 @@ export function SeriesHoverSidebar({
   }, [open])
 
   return (
-    <div
-      className="fixed left-0 top-[100px] z-40 hidden lg:block"
-      onMouseEnter={handleOpen}
-      onMouseLeave={handleScheduleClose}
-    >
-      <button
-        type="button"
-        onClick={onPinDesktop}
-        onFocus={handleOpen}
-        aria-label={`展开「${series.title}」章节目录`}
-        aria-expanded={open}
-        title={`悬停预览或点击固定「${series.title}」章节目录`}
-        className={cn(
-          'flex items-center justify-center rounded-r-lg border border-l-0 border-border/75 bg-background/90 py-2.5 pl-1.5 pr-2 text-muted-foreground shadow-sm backdrop-blur-md transition-[opacity,color,background-color] duration-150 hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-          open && 'pointer-events-none opacity-0',
-        )}
-      >
-        <ChevronsRight className="h-4 w-4" strokeWidth={1.65} />
-      </button>
-
+    <div className="mb-3 hidden lg:block">
       <div
-        className={cn(
-          'absolute left-3 top-0 flex max-h-[calc(100vh-8.5rem)] w-[252px] origin-top-left flex-col rounded-xl border border-border/80 bg-background/95 p-4 shadow-lg backdrop-blur-md transition-[opacity,transform] duration-150 ease-out supports-[backdrop-filter]:bg-background/90',
-          open
-            ? 'pointer-events-auto translate-x-0 opacity-100'
-            : 'pointer-events-none -translate-x-2 opacity-0',
-        )}
+        className="relative inline-block max-w-full"
+        onMouseEnter={handleOpen}
+        onMouseLeave={handleScheduleClose}
       >
-        <SidebarContent
-          series={series}
-          groups={groups}
-          currentChapterSlug={currentChapterSlug}
-          visible={open}
-          onNavigate={() => setOpen(false)}
-          onPinDesktop={() => {
-            setOpen(false)
-            onPinDesktop()
-          }}
-        />
+        <Link
+          href={`/series/${series.slug}`}
+          prefetch={false}
+          onFocus={handleOpen}
+          aria-expanded={open}
+          title={`悬停预览目录，点击返回「${series.title}」`}
+          className="group inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <ChevronLeft
+            className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5"
+            strokeWidth={1.75}
+          />
+          <span className="truncate">{series.title}</span>
+        </Link>
+
+        <div
+          className={cn(
+            'absolute left-0 top-full z-40 pt-2 transition-[opacity,transform] duration-150 ease-out',
+            open
+              ? 'pointer-events-auto translate-y-0 opacity-100'
+              : 'pointer-events-none -translate-y-1 opacity-0',
+          )}
+        >
+          <div className="flex max-h-[min(70vh,540px)] w-[320px] flex-col rounded-xl border border-border/80 bg-background/95 p-4 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_16px_40px_-10px_rgba(0,0,0,0.6)]">
+            <SidebarContent
+              series={series}
+              groups={groups}
+              currentChapterSlug={currentChapterSlug}
+              visible={open}
+              onNavigate={() => setOpen(false)}
+              onPinDesktop={() => {
+                setOpen(false)
+                onPinDesktop()
+              }}
+            />
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -401,7 +405,7 @@ export function SeriesSidebar({
 
   return (
     <aside className="hidden h-full lg:block">
-      <div className="sticky top-[100px] flex max-h-[calc(100vh-7.5rem)] flex-col pr-2">
+      <div className="sticky top-[84px] flex max-h-[calc(100vh-6.5rem)] flex-col pr-2">
         <SidebarContent
           series={series}
           groups={groups}

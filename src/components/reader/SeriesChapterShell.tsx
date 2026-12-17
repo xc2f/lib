@@ -3,7 +3,7 @@
 import * as React from 'react'
 
 import {
-  SeriesHoverSidebar,
+  SeriesCollapsedBar,
   SeriesMobileNavBar,
   SeriesSidebar,
   type SidebarChapterGroup,
@@ -83,15 +83,6 @@ export function SeriesChapterShell({
         currentChapterSlug={currentChapterSlug}
       />
 
-      {collapsed && (
-        <SeriesHoverSidebar
-          series={series}
-          groups={groups}
-          currentChapterSlug={currentChapterSlug}
-          onPinDesktop={() => toggleCollapsed(false)}
-        />
-      )}
-
       <div
         className={cn(
           'grid grid-cols-1 gap-4 lg:gap-10',
@@ -120,11 +111,19 @@ export function SeriesChapterShell({
               : 'max-w-[760px] lg:max-w-[700px]',
           )}
         >
+          {collapsed && (
+            <SeriesCollapsedBar
+              series={series}
+              groups={groups}
+              currentChapterSlug={currentChapterSlug}
+              onPinDesktop={() => toggleCollapsed(false)}
+            />
+          )}
           {children}
         </article>
 
         <div className={cn('hidden h-full', collapsed ? 'lg:block' : 'xl:block')}>
-          <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] pr-2">
+          <div className="sticky top-[84px] max-h-[calc(100vh-6.5rem)] pr-2">
             {toc}
           </div>
         </div>

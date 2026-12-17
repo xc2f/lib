@@ -97,7 +97,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
       entryTitle={entry.title}
       initialAnnotations={initialAnnotations}
     >
-      <div className="lib-container pb-24 pt-6 sm:pt-10 xl:py-10">
+      <div className="lib-container pb-24 pt-6 xl:pb-10">
         <SeriesChapterShell
           series={sidebarSeries}
           groups={sidebarGroups}

@@ -117,6 +117,7 @@ export function BiHeadingView({
         'group scroll-mt-24',
         canToggle && 'cursor-pointer lg:cursor-auto',
         wrapperMarginClass,
+        'first:mt-0 sm:first:mt-0',
       )}
     >
       <Tag className={cn('relative flex items-baseline gap-2 text-foreground', sizeClass)}>

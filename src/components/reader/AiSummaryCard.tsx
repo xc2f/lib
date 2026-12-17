@@ -12,7 +12,7 @@ interface AiSummaryCardProps {
 }
 
 export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
-  const [open, setOpen] = React.useState(true)
+  const [open, setOpen] = React.useState(false)
 
   if (!aiSummary) return null
 
@@ -29,33 +29,29 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
   return (
     <section
       aria-label="AI 核心导读"
-      className="my-6 overflow-hidden rounded-xl border border-border/80 bg-card/90 shadow-[0_1px_2px_rgba(0,0,0,0.025)] dark:bg-card/60"
+      className="mb-7 mt-4 overflow-hidden rounded-r-md border-l border-primary/50 bg-muted/25 dark:bg-muted/20"
     >
       {/* Header */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/35 sm:px-5"
+        className="group flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/40 sm:px-4"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary/80" strokeWidth={1.75} />
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary/75" strokeWidth={1.75} />
           <span className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">
-            导读
+            AI 导读
           </span>
-          <span className="lib-meta-tag">AI Brief</span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors group-hover:text-foreground">
-          <span className="text-[11px]">{open ? '收起' : '展开'}</span>
-          <ChevronDown
-            className={cn(
-              'h-3.5 w-3.5 transition-transform duration-200',
-              open && 'rotate-180',
-            )}
-            strokeWidth={1.75}
-          />
-        </div>
+        <ChevronDown
+          className={cn(
+            'h-3.5 w-3.5 shrink-0 text-muted-foreground/75 transition-transform duration-200 group-hover:text-foreground',
+            open && 'rotate-180',
+          )}
+          strokeWidth={1.75}
+        />
       </button>
 
       {/* Smooth collapsible body */}
@@ -66,7 +62,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
         )}
       >
         <div className="overflow-hidden">
-          <div className="space-y-4 border-t border-border/60 px-4 pb-4 pt-3.5 sm:space-y-5 sm:px-5 sm:pb-5 sm:pt-4">
+          <div className="space-y-4 border-t border-border/50 px-3.5 pb-3.5 pt-3 sm:space-y-4 sm:px-4 sm:pb-4 sm:pt-3.5">
             {hasTldr && (
               <p className="text-[14.5px] leading-[1.82] tracking-[-0.005em] text-foreground/90">
                 {aiSummary.tldr}

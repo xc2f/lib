@@ -64,8 +64,8 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
       entryTitle={entry.title}
       initialAnnotations={initialAnnotations}
     >
-      <div className="lib-container pb-24 pt-6 sm:pt-10 lg:py-10">
-      <div className="mx-auto mb-5 max-w-[760px] sm:mb-8 lg:mx-0 lg:max-w-none">
+      <div className="lib-container pb-24 pt-6 lg:pb-10">
+      <div className="mx-auto mb-4 max-w-[760px] sm:mb-5 lg:mx-0 lg:max-w-none">
         <Link
           href="/articles"
           prefetch={false}
@@ -160,7 +160,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         </article>
 
         <div className="hidden h-full lg:block">
-          <div className="sticky top-[100px] max-h-[calc(100vh-7.5rem)] pr-2">
+          <div className="sticky top-[84px] max-h-[calc(100vh-6.5rem)] pr-2">
             <ReaderSidebarPanel toc={toc} />
           </div>
         </div>
