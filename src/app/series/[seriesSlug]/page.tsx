@@ -74,26 +74,33 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
     0,
   )
   const totalReadingLabel = formatTotalReadingTime(totalReadingMinutes)
-  const hasAside = Boolean(coverUrl || prerequisites.length > 0)
+  const hasMultipleGroups = groups.length > 1
+
+  let runningChapterIndex = 0
+  const indexedGroups = groups.map((group, groupIdx) => ({
+    ...group,
+    anchorId: `section-${groupIdx + 1}`,
+    chapters: group.chapters.map((chapter) => {
+      runningChapterIndex += 1
+      return {
+        chapter,
+        number: runningChapterIndex,
+      }
+    }),
+  }))
 
   return (
     <SeriesProgressProvider seriesSlug={series.slug}>
       <div className="lib-container py-10">
-        <div
+        {/* Header hero */}
+        <header
           className={
-            hasAside
-              ? 'grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-10'
-              : 'max-w-[820px] space-y-10'
+            coverUrl
+              ? 'grid grid-cols-1 gap-6 border-b border-border/80 pb-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center lg:gap-10'
+              : 'border-b border-border/80 pb-8'
           }
         >
-          {/* Header */}
-          <header
-            className={
-              hasAside
-                ? 'min-w-0 space-y-5 border-b border-border/80 pb-8 lg:col-start-1 lg:row-start-1'
-                : 'min-w-0 space-y-5 border-b border-border/80 pb-8'
-            }
-          >
+          <div className={coverUrl ? 'min-w-0 space-y-5' : 'max-w-3xl space-y-5'}>
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
                 <nav aria-label="面包屑" className="inline-flex items-center gap-1.5">
@@ -141,114 +148,152 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
             {ctaChapters.length > 0 && (
               <SeriesReadingCta seriesSlug={series.slug} chapters={ctaChapters} />
             )}
-          </header>
+          </div>
 
-          {/* Right sticky rail (cover & prerequisites only, no redundant summary box) */}
-          {hasAside && (
-            <aside className="h-full lg:col-start-2 lg:row-start-1 lg:row-span-2">
-              <div className="lib-scrollbar space-y-6 lg:sticky lg:top-[100px] lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
-                {coverUrl && (
-                  <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={coverUrl}
-                      alt={series.title}
-                      style={coverPosition ? { objectPosition: coverPosition } : undefined}
-                      className="aspect-[16/10] w-full object-cover"
-                    />
-                  </div>
-                )}
-
-                {prerequisites.length > 0 && (
-                  <div className="space-y-2.5">
-                    <div className="text-xs font-medium text-muted-foreground">前置知识</div>
-                    <div className="flex flex-wrap gap-2">
-                      {prerequisites.map((item, idx) => (
-                        <PrerequisiteChip
-                          key={item.id ?? `${item.text}-${idx}`}
-                          item={item}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </aside>
+          {coverUrl && (
+            <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverUrl}
+                alt={series.title}
+                style={coverPosition ? { objectPosition: coverPosition } : undefined}
+                className="aspect-[16/10] w-full object-cover"
+              />
+            </div>
           )}
+        </header>
 
-          {/* Chapter directory */}
-          <section
-            className={
-              hasAside
-                ? 'min-w-0 space-y-8 lg:col-start-1 lg:row-start-2'
-                : 'min-w-0 space-y-8'
-            }
-          >
-        <div className="space-y-0.5">
-          <div className="lib-eyebrow">CONTENTS</div>
-          <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-            章节目录
-          </h2>
-        </div>
+        {/* Chapter directory with sticky left rail */}
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-12">
+          <aside className="h-full">
+            <div className="lib-scrollbar space-y-6 lg:sticky lg:top-[100px] lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
+              <div className="space-y-0.5">
+                <div className="lib-eyebrow">CONTENTS</div>
+                <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
+                  章节目录
+                </h2>
+              </div>
 
-        {groups.length > 0 ? (
-          <div className="space-y-8">
-            {groups.map((group) => (
-              <div key={group.title} className="space-y-2.5">
-                {(groups.length > 1 || group.title !== '全部章节') && (
-                  <h3 className="text-xs font-medium text-muted-foreground">
-                    {group.title}
-                  </h3>
-                )}
+              {hasMultipleGroups && (
+                <nav aria-label="章节分组导航" className="hidden space-y-1 lg:block">
+                  {indexedGroups.map((group) => (
+                    <a
+                      key={group.anchorId}
+                      href={`#${group.anchorId}`}
+                      className="group flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 -mx-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                    >
+                      <span className="truncate">{group.title}</span>
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground/65 group-hover:text-muted-foreground">
+                        {group.chapters.length}
+                      </span>
+                    </a>
+                  ))}
+                </nav>
+              )}
 
-                <ol className="divide-y divide-border/60 border-t border-border/70">
-                  {group.chapters.map((chapter, idx) => (
-                      <li key={chapter.id}>
-                        <Link
-                          href={`/series/${series.slug}/${chapter.slug}`}
-                          prefetch={false}
-                          className="group -mx-3 flex items-baseline justify-between gap-4 rounded-lg px-3 py-3.5 transition-colors hover:bg-muted/45"
-                        >
-                          <div className="flex min-w-0 flex-1 items-baseline gap-3.5">
-                            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                              {String(idx + 1).padStart(2, '0')}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex min-w-0 items-baseline gap-2">
-                                <span className="min-w-0 shrink truncate text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">
-                                  {chapter.title}
-                                </span>
-                                <ChapterLastReadBadge chapterSlug={chapter.slug} />
-                                {chapter.sourceMeta?.originalTitle && (
-                                  <span className="min-w-0 shrink-[999] truncate text-xs font-normal text-muted-foreground/80">
-                                    {chapter.sourceMeta.originalTitle}
-                                  </span>
+              {prerequisites.length > 0 && (
+                <div
+                  className={
+                    hasMultipleGroups
+                      ? 'space-y-2.5 lg:border-t lg:border-border/60 lg:pt-5'
+                      : 'space-y-2.5'
+                  }
+                >
+                  <div className="text-xs font-medium text-muted-foreground">前置知识</div>
+                  <div className="flex flex-wrap gap-2">
+                    {prerequisites.map((item, idx) => (
+                      <PrerequisiteChip
+                        key={item.id ?? `${item.text}-${idx}`}
+                        item={item}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </aside>
+
+          <section className="min-w-0">
+            {indexedGroups.length > 0 ? (
+              <div className="space-y-10">
+                {indexedGroups.map((group) => {
+                  const showGroupHeader = hasMultipleGroups || group.title !== '全部章节'
+                  return (
+                    <div
+                      key={group.anchorId}
+                      id={group.anchorId}
+                      className="scroll-mt-[100px]"
+                    >
+                      {showGroupHeader && (
+                        <div className="flex items-baseline justify-between gap-4 border-b border-border/80 pb-2.5">
+                          <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                            {group.title}
+                          </h3>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground/75">
+                            {group.chapters.length} 篇
+                          </span>
+                        </div>
+                      )}
+
+                      <ol
+                        className={
+                          showGroupHeader
+                            ? 'divide-y divide-border/55'
+                            : 'divide-y divide-border/55 border-t border-border/70'
+                        }
+                      >
+                        {group.chapters.map(({ chapter, number }) => (
+                          <li key={chapter.id}>
+                            <Link
+                              href={`/series/${series.slug}/${chapter.slug}`}
+                              prefetch={false}
+                              className="group -mx-3 flex items-start gap-4 rounded-lg px-3 py-3.5 transition-colors hover:bg-muted/45"
+                            >
+                              <span className="w-6 shrink-0 pt-[3px] font-mono text-xs tabular-nums text-muted-foreground/70 transition-colors group-hover:text-muted-foreground">
+                                {String(number).padStart(2, '0')}
+                              </span>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-baseline justify-between gap-4">
+                                  <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                                    <span className="min-w-0 shrink truncate text-[15px] font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+                                      {chapter.title}
+                                    </span>
+                                    {chapter.sourceMeta?.originalTitle && (
+                                      <span className="min-w-0 shrink-[999] truncate text-xs font-normal text-muted-foreground/65">
+                                        {chapter.sourceMeta.originalTitle}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="flex shrink-0 items-center gap-2.5">
+                                    <ChapterLastReadBadge chapterSlug={chapter.slug} />
+                                    {chapter.readingTime ? (
+                                      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground/75">
+                                        {chapter.readingTime} min
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </div>
+
+                                {chapter.aiSummary?.tldr?.trim() && (
+                                  <ChapterSummaryPreview text={chapter.aiSummary.tldr.trim()} />
                                 )}
                               </div>
-                              {chapter.aiSummary?.tldr?.trim() && (
-                                <ChapterSummaryPreview text={chapter.aiSummary.tldr.trim()} />
-                              )}
-                            </div>
-                          </div>
-
-                          {group.chapters.some((c) => Boolean(c.readingTime)) && (
-                            <span className="w-14 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground">
-                              {chapter.readingTime ? `${chapter.readingTime} min` : ''}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    ))}
-                </ol>
+                            </Link>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )
+                })}
               </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            title="本系列暂无已发布章节"
-            description="在后台创建类型为「系列章节」并关联到本系列的条目后，将自动出现在目录中。"
-          />
-        )}
+            ) : (
+              <EmptyState
+                title="本系列暂无已发布章节"
+                description="在后台创建类型为「系列章节」并关联到本系列的条目后，将自动出现在目录中。"
+              />
+            )}
           </section>
         </div>
       </div>

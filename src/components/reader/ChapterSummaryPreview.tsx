@@ -53,7 +53,7 @@ export function ChapterSummaryPreview({ text }: ChapterSummaryPreviewProps) {
     >
       <p
         ref={pRef}
-        className="line-clamp-1 text-[13px] leading-relaxed text-muted-foreground"
+        className="line-clamp-1 text-[12.5px] leading-[1.6] text-muted-foreground/80"
       >
         {text}
       </p>
