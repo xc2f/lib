@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { EmptyState } from '@/components/cards/EmptyState'
-import { ChapterSummaryPreview } from '@/components/reader/ChapterSummaryPreview'
 import { PrerequisiteChip } from '@/components/reader/PrerequisiteChip'
 import {
   ChapterLastReadBadge,
@@ -145,6 +144,18 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
               )}
             </div>
 
+            {prerequisites.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">前置知识</span>
+                {prerequisites.map((item, idx) => (
+                  <PrerequisiteChip
+                    key={item.id ?? `${item.text}-${idx}`}
+                    item={item}
+                  />
+                ))}
+              </div>
+            )}
+
             {ctaChapters.length > 0 && (
               <SeriesReadingCta seriesSlug={series.slug} chapters={ctaChapters} />
             )}
@@ -166,8 +177,8 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
         {/* Chapter directory with sticky left rail */}
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-12">
           <aside className="h-full">
-            <div className="lib-scrollbar space-y-6 lg:sticky lg:top-[100px] lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
-              <div className="space-y-0.5">
+            <div className="lib-scrollbar -mx-2 space-y-6 lg:sticky lg:top-[100px] lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto lg:overflow-x-hidden">
+              <div className="space-y-0.5 px-2">
                 <div className="lib-eyebrow">CONTENTS</div>
                 <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
                   章节目录
@@ -180,7 +191,7 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                     <a
                       key={group.anchorId}
                       href={`#${group.anchorId}`}
-                      className="group flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 -mx-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                      className="group flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
                     >
                       <span className="truncate">{group.title}</span>
                       <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground/65 group-hover:text-muted-foreground">
@@ -189,26 +200,6 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                     </a>
                   ))}
                 </nav>
-              )}
-
-              {prerequisites.length > 0 && (
-                <div
-                  className={
-                    hasMultipleGroups
-                      ? 'space-y-2.5 lg:border-t lg:border-border/60 lg:pt-5'
-                      : 'space-y-2.5'
-                  }
-                >
-                  <div className="text-xs font-medium text-muted-foreground">前置知识</div>
-                  <div className="flex flex-wrap gap-2">
-                    {prerequisites.map((item, idx) => (
-                      <PrerequisiteChip
-                        key={item.id ?? `${item.text}-${idx}`}
-                        item={item}
-                      />
-                    ))}
-                  </div>
-                </div>
               )}
             </div>
           </aside>
@@ -277,7 +268,9 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                                 </div>
 
                                 {chapter.aiSummary?.tldr?.trim() && (
-                                  <ChapterSummaryPreview text={chapter.aiSummary.tldr.trim()} />
+                                  <p className="mt-1 text-[12.5px] leading-[1.6] text-muted-foreground/80">
+                                    {chapter.aiSummary.tldr.trim()}
+                                  </p>
                                 )}
                               </div>
                             </Link>
