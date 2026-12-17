@@ -649,11 +649,11 @@ function PopoverAnnotationItem({
       ) : hasNote ? (
         <div className="relative">
           {!showExcerpt && (item.visibility === 'private' || (showCloseButton && onClose)) && (
-            <div className="absolute -right-1 -top-0.5 z-10 flex items-center gap-1 rounded-md bg-card/90 pl-1 backdrop-blur-sm">
+            <div className="absolute -right-1 top-0 z-10 flex items-center gap-1">
               {item.visibility === 'private' && (
                 <span
                   title="仅站长可见"
-                  className="inline-flex items-center rounded bg-muted/80 px-1 py-0.5 text-[10px] text-muted-foreground"
+                  className="inline-flex h-5 items-center rounded-full bg-muted/75 px-1.5 text-[10px] text-muted-foreground"
                 >
                   <EyeOff className="h-2.5 w-2.5" />
                 </span>
@@ -663,7 +663,7 @@ function PopoverAnnotationItem({
                   type="button"
                   onClick={onClose}
                   aria-label="关闭批注"
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
@@ -681,8 +681,8 @@ function PopoverAnnotationItem({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'float-right ml-1.5 h-5',
-                    item.visibility === 'private' && showCloseButton ? 'w-11' : 'w-6',
+                    'float-right ml-1.5 h-6',
+                    item.visibility === 'private' && showCloseButton ? 'w-12' : 'w-6',
                   )}
                 />
               )}
@@ -694,7 +694,7 @@ function PopoverAnnotationItem({
             {hasBottomFade && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-card via-card/75 to-transparent"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-background via-background/75 to-transparent dark:from-card dark:via-card/75"
               />
             )}
           </div>
