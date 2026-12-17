@@ -208,19 +208,26 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                           prefetch={false}
                           className="group -mx-3 flex items-baseline justify-between gap-4 rounded-lg px-3 py-3.5 transition-colors hover:bg-muted/45"
                         >
-                          <div className="flex min-w-0 items-baseline gap-3.5">
-                            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                          <div className="flex min-w-0 flex-1 items-baseline gap-3.5">
+                            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                               {String(idx + 1).padStart(2, '0')}
                             </span>
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">
-                                <span>{chapter.title}</span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex min-w-0 items-baseline gap-2">
+                                <span className="min-w-0 shrink truncate text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">
+                                  {chapter.title}
+                                </span>
                                 <ChapterLastReadBadge chapterSlug={chapter.slug} />
+                                {chapter.sourceMeta?.originalTitle && (
+                                  <span className="min-w-0 shrink-[999] truncate text-xs font-normal text-muted-foreground/80">
+                                    {chapter.sourceMeta.originalTitle}
+                                  </span>
+                                )}
                               </div>
-                              {chapter.sourceMeta?.originalTitle && (
-                                <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                                  {chapter.sourceMeta.originalTitle}
-                                </div>
+                              {chapter.aiSummary?.tldr?.trim() && (
+                                <p className="mt-1 line-clamp-1 text-[13px] leading-relaxed text-muted-foreground">
+                                  {chapter.aiSummary.tldr.trim()}
+                                </p>
                               )}
                             </div>
                           </div>
