@@ -5,8 +5,8 @@ export default function SeriesChapterLoading() {
       aria-label="章节加载中"
       className="lib-container pb-24 pt-6 animate-pulse xl:pb-10"
     >
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,720px)_minmax(180px,1fr)] xl:gap-12">
-        <aside className="hidden lg:block">
+      <div className="lib-series-grid grid grid-cols-1 gap-4 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[210px_minmax(0,1fr)_200px]">
+        <aside className="lib-series-left hidden lg:block">
           <div className="space-y-3 pt-1">
             <div className="h-4 w-32 rounded bg-muted/70" />
             <div className="space-y-2.5 pt-2">
@@ -17,7 +17,10 @@ export default function SeriesChapterLoading() {
           </div>
         </aside>
 
-        <div className="mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">
+        <div className="lib-series-article mx-auto w-full min-w-0 max-w-[760px] lg:max-w-[700px]">
+          <div className="lib-series-collapsed-bar mb-3 hidden">
+            <div className="h-4 w-32 rounded bg-muted/60" />
+          </div>
           <div className="space-y-3.5 border-b border-border/70 pb-6">
             <div className="flex items-center gap-2">
               <div className="h-3.5 w-24 rounded bg-muted/65" />
@@ -42,7 +45,7 @@ export default function SeriesChapterLoading() {
           </div>
         </div>
 
-        <aside className="hidden xl:block">
+        <aside className="lib-series-toc hidden xl:block">
           <div className="space-y-3 pt-1">
             <div className="h-3.5 w-16 rounded bg-muted/65" />
             <div className="space-y-2.5 pt-1">

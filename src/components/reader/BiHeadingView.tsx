@@ -17,6 +17,7 @@ interface BiHeadingViewProps {
   zhNode?: React.ReactNode
   enNode?: React.ReactNode
   anchor: string
+  followsHeading?: boolean
 }
 
 export function BiHeadingView({
@@ -27,6 +28,7 @@ export function BiHeadingView({
   zhNode,
   enNode,
   anchor,
+  followsHeading = false,
 }: BiHeadingViewProps) {
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
@@ -66,8 +68,13 @@ export function BiHeadingView({
 
   const Tag = level === 'h4' ? 'h4' : level === 'h3' ? 'h3' : 'h2'
 
-  const wrapperMarginClass =
-    level === 'h2'
+  const wrapperMarginClass = followsHeading
+    ? level === 'h2'
+      ? 'mt-5 mb-4 sm:mt-6 sm:mb-5'
+      : level === 'h3'
+        ? 'mt-4 mb-2.5 sm:mt-5 sm:mb-3'
+        : 'mt-3 mb-2 sm:mt-4'
+    : level === 'h2'
       ? 'mt-11 mb-4 sm:mt-14 sm:mb-5'
       : level === 'h3'
         ? 'mt-8 mb-2.5 sm:mt-10 sm:mb-3'

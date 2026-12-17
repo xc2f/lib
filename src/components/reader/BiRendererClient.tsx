@@ -226,6 +226,7 @@ export function BiRendererClient({
 
           case 'biHeading': {
             const anchor = anchors[index] ?? `section-${index + 1}`
+            const followsHeading = index > 0 && blocks[index - 1]?.blockType === 'biHeading'
             return (
               <BiHeadingView
                 key={key}
@@ -236,6 +237,7 @@ export function BiRendererClient({
                 zhNode={<InlineMarkdown content={block.zh} inline />}
                 enNode={block.en ? <InlineMarkdown content={block.en} inline /> : undefined}
                 anchor={anchor}
+                followsHeading={followsHeading}
               />
             )
           }

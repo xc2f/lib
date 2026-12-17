@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { EmptyState } from '@/components/cards/EmptyState'
+import { ChapterSummaryPreview } from '@/components/reader/ChapterSummaryPreview'
 import { PrerequisiteChip } from '@/components/reader/PrerequisiteChip'
 import {
   ChapterLastReadBadge,
@@ -225,9 +226,7 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
                                 )}
                               </div>
                               {chapter.aiSummary?.tldr?.trim() && (
-                                <p className="mt-1 line-clamp-1 text-[13px] leading-relaxed text-muted-foreground">
-                                  {chapter.aiSummary.tldr.trim()}
-                                </p>
+                                <ChapterSummaryPreview text={chapter.aiSummary.tldr.trim()} />
                               )}
                             </div>
                           </div>
