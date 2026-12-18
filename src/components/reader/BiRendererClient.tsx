@@ -12,6 +12,10 @@ import { FootnoteBackLink } from '@/components/reader/FootnoteAnchor'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
 import { parseFootnoteDefinition } from '@/lib/footnotes'
+import {
+  parseStandaloneFigureMarkdown,
+  stripDuplicateImagesFromMarkdown,
+} from '@/lib/markdown'
 import type { ContentBlock } from '@/types/cms'
 
 /**
@@ -20,9 +24,6 @@ import type { ContentBlock } from '@/types/cms'
  * Remaining blocks mount immediately on client hydration.
  */
 const INITIAL_SSR_BLOCKS = 12
-
-const STANDALONE_FIGURE_RE =
-  /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)(?:\s*\n+\s*(?:\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\n]+)_))?$/
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -164,24 +165,6 @@ function findTermTarget(
   }
 
   return null
-}
-
-interface ParsedStandaloneFigure {
-  alt: string
-  src: string
-  caption?: string
-}
-
-function parseStandaloneFigureMarkdown(raw?: string | null): ParsedStandaloneFigure | null {
-  if (!raw) return null
-  const trimmed = raw.trim()
-  if (!trimmed.startsWith('![')) return null
-  const match = trimmed.match(STANDALONE_FIGURE_RE)
-  if (!match) return null
-  const [, alt = '', src = '', boldStar, boldUnder, emStar, emUnder] = match
-  if (!src) return null
-  const caption = (boldStar ?? boldUnder ?? emStar ?? emUnder)?.trim()
-  return { alt: alt.trim(), src: src.trim(), caption: caption || undefined }
 }
 
 export interface PreparedFigureMeta {
@@ -455,16 +438,49 @@ export function BiRendererClient({
               }
             }
 
+            const englishFirst = mode === 'en' || mode === 'en-zh'
+            const effectiveZh =
+              hasEn && englishFirst
+                ? stripDuplicateImagesFromMarkdown(block.zh, block.en!)
+                : block.zh
+            const effectiveEn =
+              hasEn && !englishFirst
+                ? stripDuplicateImagesFromMarkdown(block.en!, block.zh)
+                : (block.en ?? '')
+
+            const zhHasContent = Boolean(effectiveZh.trim())
+            const enHasContent = Boolean(effectiveEn.trim())
+
+            if (englishFirst && !zhHasContent && enHasContent) {
+              return (
+                <BiParagraphView
+                  key={key}
+                  blockId={key}
+                  hasEn={false}
+                  zhNode={<InlineMarkdown content={effectiveEn} footnoteNumbers={footnoteNumbers} />}
+                  translatorNoteNode={
+                    hasNote ? (
+                      <InlineMarkdown
+                        content={block.translatorNote!}
+                        className="prose-p:my-0 text-[13.5px] leading-relaxed"
+                        footnoteNumbers={footnoteNumbers}
+                      />
+                    ) : undefined
+                  }
+                />
+              )
+            }
+
             return (
               <BiParagraphView
                 key={key}
                 blockId={key}
-                hasEn={hasEn}
-                zhNode={<InlineMarkdown content={block.zh} footnoteNumbers={footnoteNumbers} />}
+                hasEn={enHasContent}
+                zhNode={<InlineMarkdown content={effectiveZh} footnoteNumbers={footnoteNumbers} />}
                 enNode={
-                  hasEn ? (
+                  enHasContent ? (
                     <InlineMarkdown
-                      content={block.en!}
+                      content={effectiveEn}
                       className="prose-p:my-1"
                       footnoteNumbers={footnoteNumbers}
                     />
@@ -525,17 +541,27 @@ export function BiRendererClient({
 
           case 'callout': {
             const hasEn = Boolean(block.en && block.en.trim())
+            const englishFirst = mode === 'en' || mode === 'en-zh'
+            const effectiveZh =
+              hasEn && englishFirst
+                ? stripDuplicateImagesFromMarkdown(block.zh, block.en!)
+                : block.zh
+            const effectiveEn =
+              hasEn && !englishFirst
+                ? stripDuplicateImagesFromMarkdown(block.en!, block.zh)
+                : (block.en ?? '')
+            const enHasContent = Boolean(effectiveEn.trim())
             return (
               <BiCalloutView
                 key={key}
                 blockId={key}
                 variant={block.variant || 'note'}
-                hasEn={hasEn}
-                zhNode={<InlineMarkdown content={block.zh} footnoteNumbers={footnoteNumbers} />}
+                hasEn={enHasContent}
+                zhNode={<InlineMarkdown content={effectiveZh} footnoteNumbers={footnoteNumbers} />}
                 enNode={
-                  hasEn ? (
+                  enHasContent ? (
                     <InlineMarkdown
-                      content={block.en!}
+                      content={effectiveEn}
                       className="prose-p:my-1"
                       footnoteNumbers={footnoteNumbers}
                     />

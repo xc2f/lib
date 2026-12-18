@@ -86,3 +86,100 @@ export function stripInlineMarkdown(input: string): string {
     .replace(/(\*{1,3}|~~)(.+?)\1/g, '$2')
     .trim()
 }
+
+export interface ParsedStandaloneFigure {
+  alt: string
+  src: string
+  caption?: string
+}
+
+const IMAGE_DEST_PATTERN = `(?:<([^>\\n]+)>|([^)\\s]+))(?:\\s+(?:"[^"]*"|'[^']*'))?`
+
+const STANDALONE_FIGURE_RE = new RegExp(
+  `^(?:\\[\\s*)?!\\[([^\\]]*)\\]\\(${IMAGE_DEST_PATTERN}\\)(?:\\s*\\]\\([^)\\n]+\\))?(?:\\s*\\n+\\s*(?:\\*\\*([^*\\n]+)\\*\\*|__([^_\\n]+)__|\\*([^*\\n]+)\\*|_([^_\\n]+)_))?$`,
+)
+
+const LINKED_OR_PLAIN_IMAGE_RE = new RegExp(
+  `\\[\\s*!\\[[^\\]]*\\]\\(${IMAGE_DEST_PATTERN}\\)\\s*\\]\\([^)\\n]+\\)|!\\[[^\\]]*\\]\\(${IMAGE_DEST_PATTERN}\\)`,
+  'g',
+)
+
+export function normalizeMarkdownImageSrc(rawSrc: string): string {
+  const trimmed = rawSrc.trim()
+  if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
+    return trimmed.slice(1, -1).trim()
+  }
+  return trimmed
+}
+
+/**
+ * Parses a standalone Markdown figure block — supporting both plain `![alt](src)`
+ * and link-wrapped `[![alt](src)](href)` images, with an optional italic/bold caption.
+ */
+export function parseStandaloneFigureMarkdown(
+  raw?: string | null,
+): ParsedStandaloneFigure | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('![') && !trimmed.startsWith('[![')) return null
+  const match = trimmed.match(STANDALONE_FIGURE_RE)
+  if (!match) return null
+  const [, alt = '', angleSrc, plainSrc, boldStar, boldUnder, emStar, emUnder] = match
+  const src = normalizeMarkdownImageSrc(angleSrc ?? plainSrc ?? '')
+  if (!src) return null
+  const caption = (boldStar ?? boldUnder ?? emStar ?? emUnder)?.trim()
+  return { alt: alt.trim(), src, caption: caption || undefined }
+}
+
+/**
+ * Extracts all normalized image URLs referenced in a Markdown snippet.
+ */
+export function extractMarkdownImageSrcs(markdown?: string | null): Set<string> {
+  const srcs = new Set<string>()
+  if (!markdown || !markdown.includes('![')) return srcs
+
+  for (const match of markdown.matchAll(LINKED_OR_PLAIN_IMAGE_RE)) {
+    const rawSrc = match[1] ?? match[2] ?? match[3] ?? match[4] ?? ''
+    const normalized = normalizeMarkdownImageSrc(rawSrc)
+    if (normalized) srcs.add(normalized)
+  }
+
+  return srcs
+}
+
+/**
+ * Removes images from `secondary` Markdown when the exact same image URL already
+ * appears in `primary` Markdown, preventing duplicate image rendering in bilingual
+ * views while preserving all surrounding text.
+ */
+export function stripDuplicateImagesFromMarkdown(
+  secondary: string,
+  primary: string,
+): string {
+  if (!secondary || !secondary.includes('![') || !primary || !primary.includes('![')) {
+    return secondary
+  }
+
+  const primarySrcs = extractMarkdownImageSrcs(primary)
+  if (primarySrcs.size === 0) return secondary
+
+  let removedAny = false
+  const stripped = secondary.replace(
+    LINKED_OR_PLAIN_IMAGE_RE,
+    (full, a1?: string, a2?: string, p1?: string, p2?: string) => {
+      const normalized = normalizeMarkdownImageSrc(a1 ?? a2 ?? p1 ?? p2 ?? '')
+      if (normalized && primarySrcs.has(normalized)) {
+        removedAny = true
+        return ''
+      }
+      return full
+    },
+  )
+
+  if (!removedAny) return secondary
+
+  return stripped
+    .replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]*$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
