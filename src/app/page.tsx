@@ -11,7 +11,8 @@ import {
   getGlossaryTerms,
   getSeriesChapterCounts,
 } from '@/lib/cms'
-import { DOMAIN_LIST } from '@/lib/domains'
+import { DOMAIN_LIST, getDomainMeta } from '@/lib/domains'
+import { stripInlineMarkdown } from '@/lib/markdown'
 
 export const revalidate = 300
 
@@ -127,13 +128,13 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* Glossary quick strip */}
+      {/* Glossary quick index */}
       {glossaryTerms.length > 0 && (
-        <section className="space-y-4 border-t border-border/80 pt-8">
-          <div className="flex items-end justify-between">
+        <section className="space-y-4">
+          <div className="flex items-end justify-between border-b border-border/80 pb-3.5">
             <div className="space-y-0.5">
               <div className="lib-eyebrow">GLOSSARY</div>
-              <h2 className="text-base font-semibold leading-tight tracking-[-0.015em] text-foreground">
+              <h2 className="text-lg font-semibold leading-tight tracking-[-0.015em] text-foreground">
                 常用术语
               </h2>
             </div>
@@ -146,21 +147,50 @@ export default async function HomePage() {
               <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
             </Link>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2.5 text-[13px]">
-            {glossaryTerms.map((term) => (
-              <Link
-                key={term.id}
-                href={`/glossary?domain=${term.domain}&q=${encodeURIComponent(term.enTerm)}`}
-                prefetch={false}
-                className="group inline-flex items-baseline gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <span className="font-mono font-medium text-foreground group-hover:text-primary">
-                  {term.enTerm}
-                </span>
-                <span className="text-border">/</span>
-                <span>{term.zhTerm}</span>
-              </Link>
-            ))}
+
+          <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+            {glossaryTerms.map((term) => {
+              const enTerm = stripInlineMarkdown(term.enTerm)
+              const zhTerm = stripInlineMarkdown(term.zhTerm)
+              const domain = getDomainMeta(term.domain)
+              const definition = term.shortDefinition?.trim()
+
+              return (
+                <div key={term.id} className="border-b border-border/55 py-1">
+                  <Link
+                    href={`/glossary?domain=${term.domain}&q=${encodeURIComponent(enTerm)}`}
+                    prefetch={false}
+                    className="group -mx-2.5 block rounded-lg px-2.5 py-2.5 transition-colors hover:bg-muted/45"
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-mono text-[14px] font-medium tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">
+                        {enTerm}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-muted-foreground/70">
+                        {domain.shortLabel}
+                      </span>
+                    </div>
+
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                      <span className="text-[13px] font-medium text-foreground/85">
+                        {zhTerm}
+                      </span>
+                      {term.keepOriginal && (
+                        <span className="rounded bg-muted/80 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
+                          保留英文
+                        </span>
+                      )}
+                    </div>
+
+                    {definition && (
+                      <p className="mt-1 line-clamp-1 text-xs leading-relaxed text-muted-foreground/85">
+                        {definition}
+                      </p>
+                    )}
+                  </Link>
+                </div>
+              )
+            })}
           </div>
         </section>
       )}

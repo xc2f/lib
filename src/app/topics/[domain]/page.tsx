@@ -13,6 +13,7 @@ import {
   getSeriesChapterCounts,
 } from '@/lib/cms'
 import { DOMAIN_LIST, getDomainMeta, isValidDomain } from '@/lib/domains'
+import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
 export const revalidate = 300
@@ -145,13 +146,14 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
 
       {/* Domain glossary preview */}
       {glossary.length > 0 && (
-        <section className="space-y-4 border-t border-border/80 pt-10">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-base font-semibold tracking-[-0.015em] text-foreground">
-              {domain.label}术语表
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between border-b border-border/80 pb-3">
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
+              术语
             </h2>
             <Link
               href={`/glossary?domain=${rawDomain}`}
+              prefetch={false}
               className="group inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               <span>全部术语</span>
@@ -159,25 +161,66 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
             </Link>
           </div>
 
-          <div className="divide-y divide-border/55">
-            {glossary.map((term) => (
-              <div
-                key={term.id}
-                className="flex flex-col justify-between gap-1 py-3 text-sm sm:flex-row sm:items-baseline"
-              >
-                <div className="flex items-baseline gap-3">
-                  <span className="font-mono font-medium text-foreground">
-                    {term.enTerm}
-                  </span>
-                  <span className="text-foreground/85">{term.zhTerm}</span>
-                </div>
-                {term.shortDefinition && (
-                  <p className="line-clamp-1 text-xs text-muted-foreground sm:max-w-md sm:text-right">
-                    {term.shortDefinition}
-                  </p>
-                )}
+          <div>
+            <div className="hidden grid-cols-[minmax(180px,230px)_minmax(140px,190px)_minmax(0,1fr)] gap-6 border-b border-border/60 py-2 text-xs font-medium text-muted-foreground/75 md:grid">
+              <span>英文术语</span>
+              <span>中文译名</span>
+              <span>释义</span>
+            </div>
+
+            <div className="divide-y divide-border/55">
+              {glossary.map((term) => {
+                const enTerm = stripInlineMarkdown(term.enTerm)
+                const zhTerm = stripInlineMarkdown(term.zhTerm)
+                const definition = term.shortDefinition?.trim()
+
+                return (
+                  <Link
+                    key={term.id}
+                    href={`/glossary?domain=${rawDomain}&q=${encodeURIComponent(enTerm)}`}
+                    prefetch={false}
+                    className="group -mx-3 grid grid-cols-1 gap-1.5 rounded-lg px-3 py-3.5 transition-colors hover:bg-muted/45 md:grid-cols-[minmax(180px,230px)_minmax(140px,190px)_minmax(0,1fr)] md:items-baseline md:gap-6"
+                  >
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 md:block">
+                      <div className="inline-flex flex-wrap items-baseline gap-1.5">
+                        <span className="font-mono text-[14px] font-medium tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">
+                          {enTerm}
+                        </span>
+                        {term.keepOriginal && (
+                          <span className="rounded bg-muted/80 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
+                            保留英文
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[13.5px] font-medium text-foreground/85 md:hidden">
+                        {zhTerm}
+                      </span>
+                    </div>
+
+                    <div className="hidden text-[14px] font-medium text-foreground/90 md:block">
+                      {zhTerm}
+                    </div>
+
+                    <p className="line-clamp-2 text-[13px] leading-[1.65] text-muted-foreground">
+                      {definition || '—'}
+                    </p>
+                  </Link>
+                )
+              })}
+            </div>
+
+            {glossary.length >= 16 && (
+              <div className="mt-2 border-t border-border/55 pt-4 text-center">
+                <Link
+                  href={`/glossary?domain=${rawDomain}`}
+                  prefetch={false}
+                  className="group inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <span>查看全部{domain.label}术语</span>
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                </Link>
               </div>
-            ))}
+            )}
           </div>
         </section>
       )}
