@@ -1,0 +1,45 @@
+Lib 文库 API Reference
+=====================
+
+Public read APIs are available without authentication.
+The RFC 9727 API catalog is published at /.well-known/api-catalog and the
+OpenAPI 3.1 specification is available at /api-openapi.json.
+
+Search API
+----------
+
+GET /api/search?q=<query>
+
+Searches published articles, series, chapters, and glossary terms.
+Optional query parameters:
+- domain: cs | ai | graphics | math | physics
+- entryType: article | tutorial
+- type: entries | series | glossary
+- series: series slug
+- limit: 1..50 (default 18)
+- page: >= 1 (default 1)
+
+Calling GET /api/search without q returns curated suggestions.
+
+Public Annotations API
+----------------------
+
+GET /api/annotations?entrySlug=<slug>
+
+Returns public highlights and notes associated with a published article or
+chapter slug.
+
+Markdown Content Negotiation
+----------------------------
+
+Send Accept: text/markdown to any public page URL (for example /, /series,
+/articles/<slug>, /series/<seriesSlug>/<chapterSlug>, /topics/<domain>, or
+/glossary) to receive a clean text/markdown representation with YAML
+frontmatter and an X-Markdown-Tokens header.
+
+You can also query GET /api/markdown?page=<path> with Accept: text/markdown.
+
+Availability
+------------
+
+GET /api/health returns HTTP 200 with {"status":"ok","service":"lib"}.
