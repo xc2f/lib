@@ -21,6 +21,11 @@ export function getCmsBaseUrl(): string {
   return (process.env.CMS_API_URL || 'http://localhost:3000').replace(/\/+$/, '')
 }
 
+export function getCmsApiSecret(): string | null {
+  const secret = process.env.CMS_API_SECRET?.trim()
+  return secret && secret.length > 0 ? secret : null
+}
+
 export function resolveMediaUrl(
   media: MediaDoc | number | string | null | undefined,
   preferredSize?: 'thumbnail' | 'medium' | 'large' | 'og',
@@ -76,12 +81,18 @@ async function fetchCms<T>(
   }
 
   try {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    }
+    const apiSecret = getCmsApiSecret()
+    if (apiSecret) {
+      headers['X-Lib-Api-Secret'] = apiSecret
+    }
+
     const fetchInit: RequestInit & {
       next?: { revalidate?: number | false; tags?: string[] }
     } = {
-      headers: {
-        Accept: 'application/json',
-      },
+      headers,
     }
 
     if (options.noStore) {

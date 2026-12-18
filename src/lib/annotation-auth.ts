@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 
+import { getCmsApiSecret } from '@/lib/cms'
 import type { AnnotationActorRole } from '@/types/cms'
 
 export const ANNOTATION_SESSION_COOKIE = 'lib_annotation_session'
@@ -110,6 +111,10 @@ export function buildUpstreamHeaders(actor: AnnotationActor): Record<string, str
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'Content-Type': 'application/json',
+  }
+  const apiSecret = getCmsApiSecret()
+  if (apiSecret) {
+    headers['X-Lib-Api-Secret'] = apiSecret
   }
   const token = getAnnotationToken()
   if (actor.canEdit && token) {
