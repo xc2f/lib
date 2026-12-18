@@ -200,7 +200,8 @@ html.dark .shiki-wrapper pre.shiki span {
 ::highlight(lib-hl-flash) {
   background-color: rgba(242, 176, 56, 0.48);
 }
-::highlight(lib-hl-noted) {
+::highlight(lib-hl-noted),
+::highlight(lib-glossary-term) {
   text-decoration-line: underline;
   text-decoration-style: dotted;
   text-decoration-color: rgba(120, 113, 108, 0.55);
@@ -222,7 +223,8 @@ html.dark .shiki-wrapper pre.shiki span {
 .dark ::highlight(lib-hl-flash) {
   background-color: rgba(242, 184, 72, 0.42);
 }
-.dark ::highlight(lib-hl-noted) {
+.dark ::highlight(lib-hl-noted),
+.dark ::highlight(lib-glossary-term) {
   text-decoration-color: rgba(168, 162, 158, 0.55);
 }
 
@@ -281,6 +283,24 @@ html.dark .shiki-wrapper pre.shiki span {
   background-color: rgba(242, 184, 72, 0.42);
 }
 .dark .lib-ann-rect--noted {
+  border-bottom-color: rgba(168, 162, 158, 0.6);
+}
+
+/* WebKit / fallback glossary term dotted underline overlay */
+.lib-glossary-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lib-glossary-rect {
+  position: absolute;
+  pointer-events: none;
+  border-bottom: 1.5px dotted rgba(120, 113, 108, 0.6);
+}
+
+.dark .lib-glossary-rect {
   border-bottom-color: rgba(168, 162, 158, 0.6);
 }
 

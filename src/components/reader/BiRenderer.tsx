@@ -2,20 +2,26 @@ import {
   BiRendererClient,
   type PreparedFigureMeta,
 } from '@/components/reader/BiRendererClient'
-import { getPublishedSourceLinkMap, resolveMediaUrl } from '@/lib/cms'
+import {
+  getGlossaryTerms,
+  getPublishedSourceLinkMap,
+  resolveMediaUrl,
+} from '@/lib/cms'
 import { resolveFootnoteNumbers } from '@/lib/footnotes'
+import { filterEntryGlossaryTerms } from '@/lib/glossaryHighlight'
 import {
   blocksHaveExternalMarkdownLinks,
   rewriteBlocksInternalLinks,
 } from '@/lib/internalLinks'
 import { resolveHeadingAnchors } from '@/lib/utils'
-import type { ContentBlock, MediaDoc } from '@/types/cms'
+import type { ContentBlock, LibDomain, MediaDoc } from '@/types/cms'
 
 interface BiRendererProps {
   blocks?: ContentBlock[] | null
+  domain?: LibDomain
 }
 
-export async function BiRenderer({ blocks }: BiRendererProps) {
+export async function BiRenderer({ blocks, domain }: BiRendererProps) {
   if (!blocks || blocks.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
@@ -24,11 +30,15 @@ export async function BiRenderer({ blocks }: BiRendererProps) {
     )
   }
 
-  const linkMap = blocksHaveExternalMarkdownLinks(blocks)
-    ? await getPublishedSourceLinkMap()
-    : null
+  const [linkMap, domainGlossary] = await Promise.all([
+    blocksHaveExternalMarkdownLinks(blocks)
+      ? getPublishedSourceLinkMap()
+      : Promise.resolve(null),
+    domain ? getGlossaryTerms({ domain }) : Promise.resolve([]),
+  ])
   const resolvedBlocks =
     linkMap && linkMap.size > 0 ? rewriteBlocksInternalLinks(blocks, linkMap) : blocks
+  const glossaryTerms = filterEntryGlossaryTerms(domainGlossary, resolvedBlocks)
 
   const anchorMap = resolveHeadingAnchors(resolvedBlocks)
   const anchors: Record<number, string> = {}
@@ -68,6 +78,7 @@ export async function BiRenderer({ blocks }: BiRendererProps) {
       anchors={anchors}
       figures={figures}
       footnoteNumbers={footnoteNumbers}
+      glossaryTerms={glossaryTerms}
     />
   )
 }

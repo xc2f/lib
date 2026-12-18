@@ -117,7 +117,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           <AiSummaryCard aiSummary={entry.aiSummary} />
 
           <div className="mt-8">
-            <BiRenderer blocks={entry.contentBlocks} />
+            <BiRenderer blocks={entry.contentBlocks} domain={entry.domain} />
           </div>
 
           {entry.tags && entry.tags.length > 0 && (

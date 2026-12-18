@@ -9,9 +9,11 @@ import { BiParagraphView } from '@/components/reader/BiParagraphView'
 import { CodeBlockView } from '@/components/reader/CodeBlockView'
 import { BilingualFigureView, FigureBlockView } from '@/components/reader/FigureBlockView'
 import { FootnoteBackLink } from '@/components/reader/FootnoteAnchor'
+import { GlossaryHighlightProvider } from '@/components/reader/GlossaryHighlightLayer'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
 import { parseFootnoteDefinition } from '@/lib/footnotes'
+import type { ReaderGlossaryTerm } from '@/lib/glossaryHighlight'
 import {
   parseStandaloneFigureMarkdown,
   stripDuplicateImagesFromMarkdown,
@@ -179,6 +181,7 @@ interface BiRendererClientProps {
   anchors: Record<number, string>
   figures: Record<number, PreparedFigureMeta>
   footnoteNumbers?: Record<string, number>
+  glossaryTerms?: ReaderGlossaryTerm[]
 }
 
 interface FootnoteBlockViewProps {
@@ -237,6 +240,7 @@ export function BiRendererClient({
   anchors,
   figures,
   footnoteNumbers,
+  glossaryTerms,
 }: BiRendererClientProps) {
   const { mode } = useBilingualMode()
   const modeRef = React.useRef(mode)
@@ -378,6 +382,11 @@ export function BiRendererClient({
 
   return (
     <div ref={containerRef} className="bi-article-content relative">
+      <GlossaryHighlightProvider
+        terms={glossaryTerms}
+        containerRef={containerRef}
+        mounted={mounted}
+      >
       {blocks.slice(0, visibleCount).map((block, index) => {
         const key = block.id ?? `${block.blockType}-${index}`
 
@@ -590,6 +599,7 @@ export function BiRendererClient({
             return null
         }
       })}
+      </GlossaryHighlightProvider>
     </div>
   )
 }

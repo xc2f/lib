@@ -5,6 +5,7 @@ import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
 import { cn } from '@/lib/utils'
 
 const EMPHASIS_CLASS =
@@ -27,6 +28,7 @@ export function BiParagraphView({
 }: BiParagraphViewProps) {
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
+  const glossaryCtx = useOptionalGlossary()
   const [expanded, setExpanded] = React.useState(false)
 
   React.useEffect(() => {
@@ -74,6 +76,9 @@ export function BiParagraphView({
     if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
       return
     }
+    if (glossaryCtx?.hasGlossaryTermAtPoint(event.clientX, event.clientY)) {
+      return
+    }
     setExpanded((prev) => !prev)
   }
 
@@ -116,7 +121,7 @@ export function BiParagraphView({
     >
       <div
         onClick={handleMobileTap}
-        className={cn('relative pr-0 lg:pr-10', canToggle && 'cursor-pointer lg:cursor-auto')}
+        className={cn('relative pr-0 lg:pr-10', canToggle && 'max-lg:cursor-pointer')}
       >
         {englishFirst && showEn && enNode ? <div className="mb-1">{englishBlock}</div> : null}
         {!englishFirst && showZh ? chineseBlock : null}
@@ -146,7 +151,7 @@ export function BiParagraphView({
           data-ann-collapsed={showSecondary ? undefined : 'true'}
           className={cn(
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-            canToggle && showSecondary && 'cursor-pointer lg:cursor-auto',
+            canToggle && showSecondary && 'max-lg:cursor-pointer',
             showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
           )}
         >

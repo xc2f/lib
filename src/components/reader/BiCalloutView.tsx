@@ -5,6 +5,7 @@ import { Languages } from 'lucide-react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
 import { cn } from '@/lib/utils'
 import type { CalloutVariant } from '@/types/cms'
 
@@ -43,6 +44,7 @@ export function BiCalloutView({
 }: BiCalloutViewProps) {
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
+  const glossaryCtx = useOptionalGlossary()
   const [expanded, setExpanded] = React.useState(false)
 
   React.useEffect(() => {
@@ -89,6 +91,9 @@ export function BiCalloutView({
     if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
       return
     }
+    if (glossaryCtx?.hasGlossaryTermAtPoint(event.clientX, event.clientY)) {
+      return
+    }
     setExpanded((v) => !v)
   }
 
@@ -98,7 +103,7 @@ export function BiCalloutView({
       onClick={handleMobileTap}
       className={cn(
         'group relative my-6 scroll-mt-28 rounded-r-md border-l bg-muted/25 px-4 py-3 text-[15px] leading-[1.85] dark:bg-muted/20',
-        canToggle && 'cursor-pointer lg:cursor-auto',
+        canToggle && 'max-lg:cursor-pointer',
         config.borderClass,
       )}
     >
