@@ -18,6 +18,7 @@ function resolveInternalHref(anchor: HTMLAnchorElement): string | null {
     return null
   }
   if (anchor.hasAttribute('download')) return null
+  if (anchor.hasAttribute('data-no-nav-progress')) return null
 
   const rawHref = anchor.getAttribute('href')
   if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) {
@@ -41,6 +42,37 @@ function resolveInternalHref(anchor: HTMLAnchorElement): string | null {
   return target
 }
 
+function resolveSamePageHash(anchor: HTMLAnchorElement): string | null {
+  if (anchor.target && anchor.target !== '_self') return null
+  if (anchor.hasAttribute('download')) return null
+  if (anchor.hasAttribute('data-no-nav-progress')) return null
+
+  const rawHref = anchor.getAttribute('href')
+  if (!rawHref) return null
+
+  if (rawHref.startsWith('#')) {
+    return rawHref
+  }
+
+  let url: URL
+  try {
+    url = new URL(anchor.href, window.location.origin)
+  } catch {
+    return null
+  }
+
+  if (
+    url.origin === window.location.origin &&
+    url.pathname === window.location.pathname &&
+    url.search === window.location.search &&
+    url.hash
+  ) {
+    return url.hash
+  }
+
+  return null
+}
+
 function NavigationProgressInner() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -50,6 +82,7 @@ function NavigationProgressInner() {
   const [progress, setProgress] = React.useState(0)
 
   const activeRef = React.useRef(false)
+  const committedRouteRef = React.useRef('')
   const trickleTimerRef = React.useRef<number | null>(null)
   const hideTimerRef = React.useRef<number | null>(null)
   const safetyTimerRef = React.useRef<number | null>(null)
@@ -104,6 +137,7 @@ function NavigationProgressInner() {
   // Complete bar whenever route commits
   const routeKey = `${pathname}?${searchParams.toString()}`
   React.useEffect(() => {
+    committedRouteRef.current = `${window.location.pathname}${window.location.search}`
     finish()
   }, [routeKey, finish])
 
@@ -194,19 +228,84 @@ function NavigationProgressInner() {
 
     const onManualStart = () => start()
 
+    // Intercept same-page `#hash` anchor clicks so the URL hash updates via
+    // Next.js's patched `history.replaceState` (preserving `__NA` and
+    // `__PRIVATE_NEXTJS_INTERNALS_TREE`). Native `<a href="#...">` clicks push
+    // a history entry with `state === null`, which Next.js App Router ignores
+    // on subsequent `popstate` (browser Back) events.
+    const onHashClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return
+      }
+      const target = event.target as HTMLElement | null
+      const anchor = target?.closest('a[href]') as HTMLAnchorElement | null
+      if (!anchor) return
+
+      const hash = resolveSamePageHash(anchor)
+      if (!hash) return
+
+      const rawId = hash.slice(1)
+      if (!rawId) return
+
+      let decodedId = rawId
+      try {
+        decodedId = decodeURIComponent(rawId)
+      } catch {
+        // Keep rawId if percent-encoding is malformed
+      }
+
+      const targetEl =
+        document.getElementById(decodedId) ?? document.getElementById(rawId)
+      if (!targetEl) return
+
+      event.preventDefault()
+      targetEl.scrollIntoView({ block: 'start' })
+      try {
+        window.history.replaceState(null, '', `#${rawId}`)
+      } catch {
+        // Ignore history errors
+      }
+    }
+
+    // Safety net: if a `popstate` lands on a history entry without Next.js
+    // router state (e.g. manually edited hash or pre-existing null-state entry)
+    // and the pathname/query changed, force Next.js to sync to the new URL.
+    const onPopState = (event: PopStateEvent) => {
+      if (event.state) return
+
+      const nextRoute = `${window.location.pathname}${window.location.search}`
+      if (!committedRouteRef.current || nextRoute === committedRouteRef.current) {
+        return
+      }
+
+      start()
+      router.replace(`${nextRoute}${window.location.hash}`)
+    }
+
     document.addEventListener('click', onClick, true)
+    document.addEventListener('click', onHashClick)
     document.addEventListener('touchstart', onTouchStart, { passive: true })
     document.addEventListener('mouseover', onMouseOver, { passive: true })
     document.addEventListener('mouseout', onMouseOut, { passive: true })
+    window.addEventListener('popstate', onPopState)
     window.addEventListener(NAVIGATION_START_EVENT, onManualStart)
 
     return () => {
       clearTimers()
       if (hoverTimer !== null) window.clearTimeout(hoverTimer)
       document.removeEventListener('click', onClick, true)
+      document.removeEventListener('click', onHashClick)
       document.removeEventListener('touchstart', onTouchStart)
       document.removeEventListener('mouseover', onMouseOver)
       document.removeEventListener('mouseout', onMouseOut)
+      window.removeEventListener('popstate', onPopState)
       window.removeEventListener(NAVIGATION_START_EVENT, onManualStart)
     }
   }, [router, start, clearTimers])

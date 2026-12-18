@@ -170,7 +170,16 @@ export function CommandSearch({
 
   const navigate = (href: string) => {
     onOpenChange(false)
-    startNavigationProgress()
+    try {
+      const url = new URL(href, window.location.origin)
+      const target = `${url.pathname}${url.search}`
+      const current = `${window.location.pathname}${window.location.search}`
+      if (target !== current) {
+        startNavigationProgress()
+      }
+    } catch {
+      startNavigationProgress()
+    }
     router.push(href)
   }
 

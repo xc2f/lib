@@ -132,6 +132,7 @@ export function PrerequisiteChip({ item, className }: PrerequisiteChipProps) {
   return (
     <Link
       href={glossaryHref}
+      data-no-nav-progress=""
       title={`搜索「${label}」相关内容或查看术语`}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
