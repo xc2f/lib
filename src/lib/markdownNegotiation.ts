@@ -6,6 +6,7 @@ export const HOMEPAGE_LINK_HEADER = [
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
   '</api-openapi.json>; rel="service-desc"; type="application/json"',
   '</api-reference.txt>; rel="service-doc"; type="text/plain"',
+  '</llms.txt>; rel="describedby"; type="text/plain"',
   '</sitemap.xml>; rel="describedby"; type="application/xml"',
 ].join(', ')
 
