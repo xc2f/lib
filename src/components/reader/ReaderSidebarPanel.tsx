@@ -9,6 +9,8 @@ import {
 } from '@/components/bilingual/BilingualProvider'
 import { AnnotationList } from '@/components/reader/AnnotationList'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { PinnedReferenceList } from '@/components/reader/PinnedReferenceList'
 import { TableOfContents } from '@/components/reader/TableOfContents'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
@@ -147,14 +149,25 @@ interface ReaderSidebarPanelProps {
 
 export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) {
   const annotationCtx = useOptionalAnnotations()
+  const pinnedCtx = useOptionalPinnedBlocks()
   const hasToc = toc.length > 0
-  const [activeTab, setActiveTab] = React.useState<'toc' | 'notes'>(
-    hasToc ? 'toc' : 'notes',
+  const [activeTab, setActiveTab] = React.useState<'toc' | 'notes' | 'pins'>(
+    hasToc ? 'toc' : annotationCtx ? 'notes' : 'pins',
   )
 
   const noteCount = annotationCtx?.annotations.length ?? 0
+  const pinCount = pinnedCtx?.items.length ?? 0
 
-  if (!annotationCtx) {
+  React.useEffect(() => {
+    if (!pinnedCtx) return
+    const onPinnedAdded = () => {
+      setActiveTab('pins')
+    }
+    window.addEventListener('lib:pinned-added', onPinnedAdded)
+    return () => window.removeEventListener('lib:pinned-added', onPinnedAdded)
+  }, [pinnedCtx])
+
+  if (!annotationCtx && !pinnedCtx) {
     return <TableOfContents items={toc} variant="sidebar" className={className} />
   }
 
@@ -168,7 +181,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
         <div
           role="tablist"
           aria-label="侧栏视图切换"
-          className="mb-3 flex shrink-0 items-center gap-4 border-b border-border/60 text-xs"
+          className="mb-3 flex shrink-0 items-center border-b border-border/60 text-xs"
         >
           {hasToc && (
             <button
@@ -177,7 +190,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
               aria-selected={activeTab === 'toc'}
               onClick={() => setActiveTab('toc')}
               className={cn(
-                '-mb-px inline-flex items-center border-b-[1.5px] pb-2 font-medium transition-colors',
+                '-mb-px inline-flex flex-1 items-center justify-center border-b-[1.5px] py-2 font-medium transition-colors',
                 activeTab === 'toc'
                   ? 'border-foreground text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -187,31 +200,57 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
             </button>
           )}
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'notes'}
-            onClick={() => setActiveTab('notes')}
-            className={cn(
-              '-mb-px inline-flex items-center gap-1 border-b-[1.5px] pb-2 font-medium transition-colors',
-              activeTab === 'notes'
-                ? 'border-foreground text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            <span>笔记</span>
-            {noteCount > 0 && (
-              <span className="tabular-nums text-[11px] font-normal text-muted-foreground/75">
-                {noteCount}
-              </span>
-            )}
-          </button>
+          {annotationCtx && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'notes'}
+              onClick={() => setActiveTab('notes')}
+              className={cn(
+                '-mb-px inline-flex flex-1 items-center justify-center gap-1 border-b-[1.5px] py-2 font-medium transition-colors',
+                activeTab === 'notes'
+                  ? 'border-foreground text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <span>笔记</span>
+              {noteCount > 0 && (
+                <span className="tabular-nums text-[11px] font-normal text-muted-foreground/75">
+                  {noteCount}
+                </span>
+              )}
+            </button>
+          )}
+
+          {pinnedCtx && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'pins'}
+              onClick={() => setActiveTab('pins')}
+              className={cn(
+                '-mb-px inline-flex flex-1 items-center justify-center gap-1 border-b-[1.5px] py-2 font-medium transition-colors',
+                activeTab === 'pins'
+                  ? 'border-foreground text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <span>钉住</span>
+              {pinCount > 0 && (
+                <span className="tabular-nums text-[11px] font-normal text-primary">
+                  {pinCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
 
         {activeTab === 'toc' && hasToc ? (
           <div className="lib-scrollbar min-h-0 flex-1 overflow-y-auto pr-1">
             <TableOfContents items={toc} variant="sidebar" bare />
           </div>
+        ) : activeTab === 'pins' && pinnedCtx ? (
+          <PinnedReferenceList variant="sidebar" className="min-h-0 flex-1" />
         ) : (
           <AnnotationList className="min-h-0 flex-1" />
         )}

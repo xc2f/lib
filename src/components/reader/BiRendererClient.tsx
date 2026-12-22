@@ -12,6 +12,10 @@ import { FootnoteBackLink } from '@/components/reader/FootnoteAnchor'
 import { GlossaryHighlightProvider } from '@/components/reader/GlossaryHighlightLayer'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
+import {
+  type PinnedBlockItem,
+  useOptionalPinnedBlocks,
+} from '@/components/reader/PinnedBlocksProvider'
 import { parseFootnoteDefinition } from '@/lib/footnotes'
 import type { ReaderGlossaryTerm } from '@/lib/glossaryHighlight'
 import {
@@ -243,6 +247,7 @@ export function BiRendererClient({
   glossaryTerms,
 }: BiRendererClientProps) {
   const { mode } = useBilingualMode()
+  const pinnedCtx = useOptionalPinnedBlocks()
   const modeRef = React.useRef(mode)
   modeRef.current = mode
 
@@ -252,6 +257,142 @@ export function BiRendererClient({
   React.useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Register structured block metadata so marquee box-selection can package any combination of blocks
+  React.useEffect(() => {
+    if (!pinnedCtx) return
+    const catalog = new Map<string, PinnedBlockItem>()
+    const calloutLabels: Record<string, string> = {
+      note: '提示',
+      warning: '注意',
+      translator: '译者按',
+    }
+
+    blocks.forEach((block, index) => {
+      const key = block.id ?? `${block.blockType}-${index}`
+      switch (block.blockType) {
+        case 'biParagraph': {
+          const hasEn = Boolean(block.en && block.en.trim())
+          const hasNote = Boolean(block.translatorNote && block.translatorNote.trim())
+          const zhFnDef = parseFootnoteDefinition(block.zh)
+          const enFnDef = hasEn ? parseFootnoteDefinition(block.en) : null
+          if ((zhFnDef || enFnDef) && !hasNote) return
+
+          if (!hasNote) {
+            const zhFig = parseStandaloneFigureMarkdown(block.zh)
+            const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
+            if (zhFig && (!hasEn || (enFig && enFig.src === zhFig.src))) {
+              catalog.set(key, {
+                blockId: key,
+                kind: 'figure',
+                label: '插图',
+                payload: {
+                  kind: 'figure',
+                  src: zhFig.src,
+                  alt: zhFig.alt,
+                  captionText: zhFig.caption ? stripInlineMarkdown(zhFig.caption) : null,
+                  secondaryCaptionText: enFig?.caption
+                    ? stripInlineMarkdown(enFig.caption)
+                    : null,
+                },
+              })
+              return
+            }
+          }
+
+          catalog.set(key, {
+            blockId: key,
+            kind: 'paragraph',
+            label: '段落',
+            payload: {
+              kind: 'paragraph',
+              zh: block.zh,
+              en: hasEn ? block.en : null,
+              translatorNote: hasNote ? block.translatorNote : null,
+            },
+          })
+          break
+        }
+        case 'biHeading': {
+          catalog.set(key, {
+            blockId: key,
+            kind: 'heading',
+            label: '小节',
+            payload: {
+              kind: 'heading',
+              level: block.level || 'h2',
+              zh: block.zh,
+              en: block.en,
+            },
+          })
+          break
+        }
+        case 'codeBlock': {
+          catalog.set(key, {
+            blockId: key,
+            kind: 'code',
+            label: '代码',
+            payload: {
+              kind: 'code',
+              rawCode: block.code,
+              language: block.language,
+              filename: block.filename,
+              caption: block.caption,
+            },
+          })
+          break
+        }
+        case 'mathBlock': {
+          catalog.set(key, {
+            blockId: key,
+            kind: 'math',
+            label: '公式',
+            payload: {
+              kind: 'math',
+              latex: block.latex,
+              caption: block.caption,
+            },
+          })
+          break
+        }
+        case 'callout': {
+          const variant = block.variant || 'note'
+          catalog.set(key, {
+            blockId: key,
+            kind: 'callout',
+            label: calloutLabels[variant] ?? '提示',
+            payload: {
+              kind: 'callout',
+              variant,
+              zh: block.zh,
+              en: block.en,
+            },
+          })
+          break
+        }
+        case 'figureBlock': {
+          const fig = figures[index]
+          if (!fig) return
+          catalog.set(key, {
+            blockId: key,
+            kind: 'figure',
+            label: '插图',
+            payload: {
+              kind: 'figure',
+              src: fig.src,
+              alt: fig.alt,
+              captionText: block.caption,
+            },
+          })
+          break
+        }
+        default:
+          break
+      }
+    })
+
+    pinnedCtx.registerBlockCatalog(catalog)
+  }, [pinnedCtx, blocks, figures])
 
   // Notify TableOfContents and handle direct hash / glossary term navigation once all blocks mount
   React.useEffect(() => {
@@ -433,9 +574,12 @@ export function BiRendererClient({
                 return (
                   <BilingualFigureView
                     key={key}
+                    blockId={key}
                     src={zhFig.src}
                     alt={zhFig.alt}
                     enAlt={enFig?.alt}
+                    zhCaptionText={zhFig.caption ? stripInlineMarkdown(zhFig.caption) : null}
+                    enCaptionText={enFig?.caption ? stripInlineMarkdown(enFig.caption) : null}
                     zhCaptionNode={
                       zhFig.caption ? <InlineMarkdown content={zhFig.caption} inline /> : undefined
                     }
@@ -466,6 +610,10 @@ export function BiRendererClient({
                   key={key}
                   blockId={key}
                   hasEn={false}
+                  pinContent={{
+                    zh: effectiveEn,
+                    translatorNote: hasNote ? block.translatorNote : null,
+                  }}
                   zhNode={<InlineMarkdown content={effectiveEn} footnoteNumbers={footnoteNumbers} />}
                   translatorNoteNode={
                     hasNote ? (
@@ -485,6 +633,11 @@ export function BiRendererClient({
                 key={key}
                 blockId={key}
                 hasEn={enHasContent}
+                pinContent={{
+                  zh: effectiveZh,
+                  en: enHasContent ? effectiveEn : null,
+                  translatorNote: hasNote ? block.translatorNote : null,
+                }}
                 zhNode={<InlineMarkdown content={effectiveZh} footnoteNumbers={footnoteNumbers} />}
                 enNode={
                   enHasContent ? (
@@ -530,6 +683,7 @@ export function BiRendererClient({
             return (
               <CodeBlockView
                 key={key}
+                blockId={key}
                 rawCode={block.code}
                 language={block.language}
                 filename={block.filename}
@@ -542,6 +696,7 @@ export function BiRendererClient({
             return (
               <MathBlockView
                 key={key}
+                blockId={key}
                 latex={block.latex}
                 caption={block.caption}
               />
@@ -566,6 +721,10 @@ export function BiRendererClient({
                 blockId={key}
                 variant={block.variant || 'note'}
                 hasEn={enHasContent}
+                pinContent={{
+                  zh: effectiveZh,
+                  en: enHasContent ? effectiveEn : null,
+                }}
                 zhNode={<InlineMarkdown content={effectiveZh} footnoteNumbers={footnoteNumbers} />}
                 enNode={
                   enHasContent ? (
@@ -586,9 +745,11 @@ export function BiRendererClient({
             return (
               <FigureBlockView
                 key={key}
+                blockId={key}
                 src={fig.src}
                 alt={fig.alt}
                 caption={block.caption}
+                captionText={block.caption}
                 width={fig.width}
                 height={fig.height}
               />

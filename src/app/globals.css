@@ -354,10 +354,18 @@ html.dark .shiki-wrapper pre.shiki span {
   animation-name: lib-term-locate-flash-dark;
 }
 
+/* Marquee block-selection hover/hit highlight */
+[data-marquee-hit='true'] {
+  border-radius: 8px;
+  outline: 1.5px solid hsl(var(--primary) / 0.55);
+  outline-offset: 4px;
+  background-color: hsl(var(--primary) / 0.045);
+}
+
 /* Series chapter sidebar collapsed state (applied before first paint via inline script) */
 @media (min-width: 1024px) {
   html.series-sidebar-collapsed .lib-series-grid {
-    grid-template-columns: minmax(0, 720px) minmax(200px, 1fr);
+    grid-template-columns: minmax(0, 1fr) 332px;
   }
   html.series-sidebar-collapsed .lib-series-left {
     display: none;
@@ -380,7 +388,7 @@ html.dark .shiki-wrapper pre.shiki span {
 
 @media (min-width: 1280px) {
   html.series-sidebar-collapsed .lib-series-grid {
-    grid-template-columns: minmax(0, 760px) minmax(220px, 1fr);
-    gap: 4rem;
+    grid-template-columns: minmax(0, 760px) 332px;
+    gap: 2.75rem;
   }
 }

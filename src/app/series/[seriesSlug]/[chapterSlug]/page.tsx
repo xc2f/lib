@@ -8,6 +8,8 @@ import { AnnotationLayer } from '@/components/reader/AnnotationLayer'
 import { AnnotationProvider } from '@/components/reader/AnnotationProvider'
 import { BiRenderer } from '@/components/reader/BiRenderer'
 import { MobileReaderDock } from '@/components/reader/MobileReaderDock'
+import { PinnedBlocksProvider } from '@/components/reader/PinnedBlocksProvider'
+import { PinnedReferenceOverlays } from '@/components/reader/PinnedReferenceOverlays'
 import { ReaderSidebarPanel } from '@/components/reader/ReaderSidebarPanel'
 import {
   SeriesChapterShell,
@@ -102,6 +104,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
       blockOrder={blockOrder}
       initialAnnotations={initialAnnotations}
     >
+      <PinnedBlocksProvider entrySlug={entry.slug} toc={toc}>
       <div className="lib-container pb-24 pt-6 xl:pb-10">
         <SeriesChapterShell
           series={sidebarSeries}
@@ -253,7 +256,9 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
           </SeriesInlineOnly>
         </SeriesChapterShell>
       </div>
+      <PinnedReferenceOverlays sidebarBreakpoint="xl" />
       <AnnotationLayer />
+      </PinnedBlocksProvider>
     </AnnotationProvider>
   )
 }

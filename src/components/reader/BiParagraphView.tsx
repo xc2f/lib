@@ -1,11 +1,12 @@
 'use client'
 
-import { Languages } from 'lucide-react'
+import { Languages, Pin } from 'lucide-react'
 import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import { cn } from '@/lib/utils'
 
 const EMPHASIS_CLASS =
@@ -17,6 +18,11 @@ interface BiParagraphViewProps {
   enNode?: React.ReactNode
   translatorNoteNode?: React.ReactNode
   hasEn: boolean
+  pinContent?: {
+    zh: string
+    en?: string | null
+    translatorNote?: string | null
+  }
 }
 
 export function BiParagraphView({
@@ -25,11 +31,15 @@ export function BiParagraphView({
   enNode,
   translatorNoteNode,
   hasEn,
+  pinContent,
 }: BiParagraphViewProps) {
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
   const glossaryCtx = useOptionalGlossary()
+  const pinnedCtx = useOptionalPinnedBlocks()
   const [expanded, setExpanded] = React.useState(false)
+  const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
+  const canPin = Boolean(blockId && pinnedCtx && pinContent)
 
   React.useEffect(() => {
     setExpanded(false)
@@ -121,27 +131,61 @@ export function BiParagraphView({
     >
       <div
         onClick={handleMobileTap}
-        className={cn('relative pr-0 lg:pr-10', canToggle && 'max-lg:cursor-pointer')}
+        className={cn('relative', canToggle && 'max-lg:cursor-pointer')}
       >
         {englishFirst && showEn && enNode ? <div className="mb-1">{englishBlock}</div> : null}
         {!englishFirst && showZh ? chineseBlock : null}
 
-        {canToggle && (
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            aria-expanded={expanded}
-            aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
-            title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
-            className={cn(
-              'hidden lg:inline-flex absolute right-0 top-1 h-7 w-7 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-              expanded
-                ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
-                : 'border-border/60 bg-background/70 text-muted-foreground/75 opacity-0 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
+        {(canToggle || canPin) && (
+          <div className="absolute right-full top-0.5 hidden flex-col gap-0.5 pr-2 lg:inline-flex">
+            {canToggle && (
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                aria-expanded={expanded}
+                aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+                title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+                className={cn(
+                  'inline-flex h-[22px] w-[22px] items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                  expanded
+                    ? 'bg-primary/[0.09] text-primary opacity-100'
+                    : 'text-muted-foreground/65 opacity-0 hover:bg-muted/70 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100',
+                )}
+              >
+                <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+              </button>
             )}
-          >
-            <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
-          </button>
+
+            {canPin && blockId && pinnedCtx && pinContent && (
+              <button
+                type="button"
+                onClick={() =>
+                  pinnedCtx.togglePin({
+                    blockId,
+                    kind: 'paragraph',
+                    label: '段落',
+                    payload: {
+                      kind: 'paragraph',
+                      zh: pinContent.zh,
+                      en: pinContent.en,
+                      translatorNote: pinContent.translatorNote,
+                    },
+                  })
+                }
+                aria-pressed={pinned}
+                aria-label={pinned ? '取消钉住段落' : '钉住段落以便对照'}
+                title={pinned ? '取消钉住' : '钉住对照'}
+                className={cn(
+                  'inline-flex h-[22px] w-[22px] items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                  pinned
+                    ? 'bg-primary/[0.09] text-primary opacity-100'
+                    : 'text-muted-foreground/65 opacity-0 hover:bg-muted/70 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
+                )}
+              >
+                <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+              </button>
+            )}
+          </div>
         )}
       </div>
 

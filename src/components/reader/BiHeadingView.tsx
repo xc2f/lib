@@ -119,6 +119,7 @@ export function BiHeadingView({
   return (
     <div
       id={anchor}
+      data-block-id={blockId}
       onClick={handleMobileTap}
       className={cn(
         'group scroll-mt-24',

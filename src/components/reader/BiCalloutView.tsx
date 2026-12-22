@@ -1,11 +1,12 @@
 'use client'
 
 import * as React from 'react'
-import { Languages } from 'lucide-react'
+import { Languages, Pin } from 'lucide-react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import { cn } from '@/lib/utils'
 import type { CalloutVariant } from '@/types/cms'
 
@@ -15,6 +16,10 @@ interface BiCalloutViewProps {
   zhNode: React.ReactNode
   enNode?: React.ReactNode
   hasEn: boolean
+  pinContent?: {
+    zh: string
+    en?: string | null
+  }
 }
 
 const VARIANT_CONFIG: Record<
@@ -41,11 +46,14 @@ export function BiCalloutView({
   zhNode,
   enNode,
   hasEn,
+  pinContent,
 }: BiCalloutViewProps) {
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
   const glossaryCtx = useOptionalGlossary()
+  const pinnedCtx = useOptionalPinnedBlocks()
   const [expanded, setExpanded] = React.useState(false)
+  const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
 
   React.useEffect(() => {
     setExpanded(false)
@@ -107,28 +115,92 @@ export function BiCalloutView({
         config.borderClass,
       )}
     >
-      <div className="mb-1 flex items-center gap-2">
+      <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-foreground/80">
           {config.label}
         </span>
+
+        {blockId && pinnedCtx && pinContent && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation()
+              pinnedCtx.togglePin({
+                blockId,
+                kind: 'callout',
+                label: config.label,
+                payload: {
+                  kind: 'callout',
+                  variant,
+                  zh: pinContent.zh,
+                  en: pinContent.en,
+                },
+              })
+            }}
+            aria-pressed={pinned}
+            aria-label={pinned ? '取消钉住提示框' : '钉住提示框以便对照'}
+            title={pinned ? '取消钉住' : '钉住对照'}
+            className={cn(
+              'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:hidden',
+              pinned
+                ? 'bg-primary/[0.08] text-primary'
+                : 'text-muted-foreground/75 hover:text-primary',
+            )}
+          >
+            <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+          </button>
+        )}
       </div>
 
-      {canToggle && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
-          title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
-          className={cn(
-            'absolute right-3 top-2.5 hidden h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:inline-flex',
-            expanded
-              ? 'text-primary opacity-100'
-              : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
+      {(canToggle || (blockId && pinnedCtx && pinContent)) && (
+        <div className="absolute right-3 top-2.5 hidden items-center gap-1 lg:inline-flex">
+          {blockId && pinnedCtx && pinContent && (
+            <button
+              type="button"
+              onClick={() =>
+                pinnedCtx.togglePin({
+                  blockId,
+                  kind: 'callout',
+                  label: config.label,
+                  payload: {
+                    kind: 'callout',
+                    variant,
+                    zh: pinContent.zh,
+                    en: pinContent.en,
+                  },
+                })
+              }
+              aria-pressed={pinned}
+              aria-label={pinned ? '取消钉住提示框' : '钉住提示框以便对照'}
+              title={pinned ? '取消钉住' : '钉住对照'}
+              className={cn(
+                'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                pinned
+                  ? 'bg-primary/[0.08] text-primary opacity-100'
+                  : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
+              )}
+            >
+              <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </button>
           )}
-        >
-          <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
-        </button>
+          {canToggle && (
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+              title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+              className={cn(
+                'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                expanded
+                  ? 'text-primary opacity-100'
+                  : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
+              )}
+            >
+              <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </button>
+          )}
+        </div>
       )}
 
       {englishFirst && enNode && (

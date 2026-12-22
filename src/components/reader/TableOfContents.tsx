@@ -7,6 +7,7 @@ import {
   BilingualModeSwitcher,
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { TocItem } from '@/types/cms'
@@ -77,6 +78,7 @@ export function TableOfContents({
   className,
 }: TableOfContentsProps) {
   const { mode } = useBilingualMode()
+  const pinnedCtx = useOptionalPinnedBlocks()
   const showOriginal = mode === 'en' || mode === 'en-zh'
   const showBilingual = mode === 'en-zh' || mode === 'zh-en'
   const [activeId, setActiveId] = React.useState<string>(items[0]?.id ?? '')
@@ -166,7 +168,10 @@ export function TableOfContents({
               <li key={item.id}>
                 <a
                   href={`#${item.id}`}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={() => {
+                    pinnedCtx?.recordJumpOrigin()
+                    setMobileOpen(false)
+                  }}
                   className={cn(
                     'block border-l-2 border-transparent py-1.5 text-muted-foreground transition-colors hover:text-foreground',
                     item.level === 'h2' && 'pl-3',
@@ -209,7 +214,10 @@ export function TableOfContents({
                 linkRefs.current[item.id] = el
               }}
               href={`#${item.id}`}
-              onClick={() => setActiveId(item.id)}
+              onClick={() => {
+                pinnedCtx?.recordJumpOrigin()
+                setActiveId(item.id)
+              }}
               className={cn(
                 '-ml-px block border-l-2 py-1 transition-colors',
                 item.level === 'h2' && 'pl-3',

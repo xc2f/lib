@@ -1,0 +1,1303 @@
+'use client'
+
+import {
+  GripVertical,
+  Minimize2,
+  Pin,
+  SquareDashedMousePointer,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react'
+import * as React from 'react'
+import { createPortal } from 'react-dom'
+
+import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { PinnedReferenceList } from '@/components/reader/PinnedReferenceList'
+import { cn } from '@/lib/utils'
+
+interface SelectionDraft {
+  text: string
+  locateBlockId: string | null
+  rect: {
+    top: number
+    bottom: number
+    left: number
+    width: number
+    viewportTop: number
+  }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max)
+}
+
+function isInsideAnnotationUi(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false
+  return Boolean(target.closest('[data-annotation-ui="true"]'))
+}
+
+function getElementFromNode(node: Node | null): Element | null {
+  if (!node) return null
+  return node.nodeType === Node.ELEMENT_NODE
+    ? (node as Element)
+    : node.parentElement
+}
+
+function useArticleCenterX(enabled: boolean): number | null {
+  const [centerX, setCenterX] = React.useState<number | null>(null)
+
+  React.useEffect(() => {
+    if (!enabled || typeof document === 'undefined') {
+      setCenterX(null)
+      return
+    }
+
+    const measure = () => {
+      const el =
+        document.querySelector<HTMLElement>('.bi-article-content') ??
+        document.querySelector<HTMLElement>('article')
+      if (!el) {
+        setCenterX(null)
+        return
+      }
+      const rect = el.getBoundingClientRect()
+      if (rect.width <= 0) {
+        setCenterX(null)
+        return
+      }
+      setCenterX(Math.round(rect.left + rect.width / 2))
+    }
+
+    measure()
+
+    const target =
+      document.querySelector<HTMLElement>('.bi-article-content') ??
+      document.querySelector<HTMLElement>('article')
+    const resizeObserver =
+      target && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(measure)
+        : null
+    if (target) resizeObserver?.observe(target)
+
+    window.addEventListener('resize', measure, { passive: true })
+    return () => {
+      resizeObserver?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [enabled])
+
+  return centerX
+}
+
+function SelectionPinPopover() {
+  const pinnedCtx = useOptionalPinnedBlocks()
+  const jumpBackCenterX = useArticleCenterX(Boolean(pinnedCtx?.jumpBackTarget))
+  const [confirmMobileClear, setConfirmMobileClear] = React.useState(false)
+  const mobileConfirmTimerRef = React.useRef<number | null>(null)
+
+  React.useEffect(() => {
+    return () => {
+      if (mobileConfirmTimerRef.current !== null) {
+        window.clearTimeout(mobileConfirmTimerRef.current)
+      }
+    }
+  }, [])
+
+  React.useEffect(() => {
+    if ((pinnedCtx?.items.length ?? 0) === 0) {
+      setConfirmMobileClear(false)
+    }
+  }, [pinnedCtx?.items.length])
+  const annotationCtx = useOptionalAnnotations()
+  const [draft, setDraft] = React.useState<SelectionDraft | null>(null)
+  const pendingSelectionRef = React.useRef(Boolean(annotationCtx?.pendingSelection))
+  pendingSelectionRef.current = Boolean(annotationCtx?.pendingSelection)
+
+  // Yield immediately whenever the full annotation selection toolbar or marquee mode is active
+  React.useEffect(() => {
+    if (annotationCtx?.pendingSelection || pinnedCtx?.marqueeActive) {
+      setDraft(null)
+    }
+  }, [annotationCtx?.pendingSelection, pinnedCtx?.marqueeActive])
+
+  React.useEffect(() => {
+    if (!pinnedCtx || pinnedCtx.marqueeActive) return
+    let timer: number | null = null
+
+    const handleSelectionEnd = (event: MouseEvent | TouchEvent) => {
+      if (isInsideAnnotationUi(event.target)) return
+      if (timer !== null) window.clearTimeout(timer)
+
+      // Run slightly after AnnotationProvider (10ms) so unlocked single-block selections use the full toolbar
+      timer = window.setTimeout(() => {
+        if (pendingSelectionRef.current) {
+          setDraft(null)
+          return
+        }
+
+        const sel = window.getSelection()
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+          setDraft(null)
+          return
+        }
+
+        const text = sel.toString().trim()
+        if (text.length < 2) {
+          setDraft(null)
+          return
+        }
+
+        const range = sel.getRangeAt(0)
+        const startEl = getElementFromNode(range.startContainer)
+        const endEl = getElementFromNode(range.endContainer)
+        if (!startEl || !endEl) {
+          setDraft(null)
+          return
+        }
+
+        const startRoot = startEl.closest('.bi-article-content')
+        const endRoot = endEl.closest('.bi-article-content')
+        if (!startRoot || startRoot !== endRoot) {
+          setDraft(null)
+          return
+        }
+
+        if (
+          startEl.closest('input, textarea, select, [contenteditable="true"]') ||
+          endEl.closest('input, textarea, select, [contenteditable="true"]')
+        ) {
+          setDraft(null)
+          return
+        }
+
+        const rawRect = range.getBoundingClientRect()
+        if (rawRect.width < 2 && rawRect.height < 2) {
+          setDraft(null)
+          return
+        }
+
+        const locateBlockId =
+          startEl.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
+          endEl.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
+          null
+
+        setDraft({
+          text: text.length > 1600 ? `${text.slice(0, 1600)}…` : text,
+          locateBlockId,
+          rect: {
+            top: rawRect.top + window.scrollY,
+            bottom: rawRect.bottom + window.scrollY,
+            left: rawRect.left + window.scrollX,
+            width: rawRect.width,
+            viewportTop: rawRect.top,
+          },
+        })
+      }, 28)
+    }
+
+    const handleMouseDown = (event: MouseEvent) => {
+      if (isInsideAnnotationUi(event.target)) return
+      setDraft(null)
+    }
+
+    document.addEventListener('mouseup', handleSelectionEnd)
+    document.addEventListener('touchend', handleSelectionEnd)
+    document.addEventListener('mousedown', handleMouseDown)
+
+    return () => {
+      if (timer !== null) window.clearTimeout(timer)
+      document.removeEventListener('mouseup', handleSelectionEnd)
+      document.removeEventListener('touchend', handleSelectionEnd)
+      document.removeEventListener('mousedown', handleMouseDown)
+    }
+  }, [pinnedCtx])
+
+  React.useEffect(() => {
+    if (!draft) return
+    const onScroll = () => {
+      const viewTop = window.scrollY + 60
+      const viewBottom = window.scrollY + window.innerHeight
+      if (draft.rect.bottom < viewTop || draft.rect.top > viewBottom) {
+        setDraft(null)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDraft(null)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [draft])
+
+  if (
+    !pinnedCtx ||
+    pinnedCtx.marqueeActive ||
+    !draft ||
+    annotationCtx?.pendingSelection ||
+    typeof document === 'undefined'
+  ) {
+    return null
+  }
+
+  const viewportWidth = window.innerWidth
+  const isMobile = viewportWidth < 1024
+  const pillWidth = 104
+  const left = clamp(
+    draft.rect.left + draft.rect.width / 2 - pillWidth / 2,
+    12,
+    Math.max(12, viewportWidth - pillWidth - 12),
+  )
+  const placeBelow = draft.rect.viewportTop < 110
+  const top = placeBelow ? draft.rect.bottom + 8 : draft.rect.top - 8
+
+  const handlePin = () => {
+    pinnedCtx.togglePin({
+      blockId: `excerpt-${draft.locateBlockId ?? 'sel'}-${Date.now()}`,
+      locateBlockId: draft.locateBlockId,
+      kind: 'excerpt',
+      label: '摘录',
+      payload: {
+        kind: 'excerpt',
+        text: draft.text,
+      },
+    })
+    window.getSelection()?.removeAllRanges()
+    setDraft(null)
+  }
+
+  const popover = (
+    <div
+      data-annotation-ui="true"
+      role="dialog"
+      aria-label="划选钉住对照"
+      style={
+        isMobile
+          ? undefined
+          : {
+              position: 'absolute',
+              top,
+              left,
+              transform: placeBelow ? undefined : 'translateY(-100%)',
+            }
+      }
+      className={cn(
+        'animate-in fade-in-0 zoom-in-[0.98] z-50 inline-flex items-center gap-0.5 border border-border/85 bg-background/95 p-1 text-xs shadow-[0_8px_24px_-8px_rgba(0,0,0,0.16)] backdrop-blur-md duration-150 dark:bg-card/95 dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.62)]',
+        isMobile
+          ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit rounded-full'
+          : 'rounded-lg',
+      )}
+    >
+      <button
+        type="button"
+        onClick={handlePin}
+        className={cn(
+          'inline-flex items-center gap-1.5 font-medium text-foreground/90 transition-colors hover:bg-muted/80 hover:text-primary active:scale-95',
+          isMobile ? 'h-8 rounded-full px-3' : 'rounded-md px-2.5 py-1',
+        )}
+      >
+        <Pin className="h-3.5 w-3.5 text-primary" strokeWidth={1.8} />
+        <span>钉住</span>
+      </button>
+
+      {isMobile && (
+        <button
+          type="button"
+          onClick={() => setDraft(null)}
+          aria-label="关闭"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+        >
+          <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+        </button>
+      )}
+    </div>
+  )
+
+  return createPortal(popover, document.body)
+}
+
+interface MarqueeBox {
+  startDocX: number
+  startDocY: number
+  currDocX: number
+  currDocY: number
+}
+
+function clearMarqueeHitHighlights() {
+  if (typeof document === 'undefined') return
+  document.querySelectorAll<HTMLElement>('[data-marquee-hit="true"]').forEach((el) => {
+    el.removeAttribute('data-marquee-hit')
+  })
+}
+
+function collectIntersectingBlocks(box: MarqueeBox): string[] {
+  if (typeof document === 'undefined') return []
+  const left = Math.min(box.startDocX, box.currDocX)
+  const right = Math.max(box.startDocX, box.currDocX)
+  const top = Math.min(box.startDocY, box.currDocY)
+  const bottom = Math.max(box.startDocY, box.currDocY)
+
+  const scrollX = window.scrollX
+  const scrollY = window.scrollY
+
+  const hitIds: string[] = []
+  const nodes = document.querySelectorAll<HTMLElement>(
+    '.bi-article-content [data-block-id]',
+  )
+  nodes.forEach((el) => {
+    const id = el.getAttribute('data-block-id')
+    if (!id) return
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) {
+      el.removeAttribute('data-marquee-hit')
+      return
+    }
+    const elLeft = rect.left + scrollX
+    const elRight = rect.right + scrollX
+    const elTop = rect.top + scrollY
+    const elBottom = rect.bottom + scrollY
+
+    const intersects =
+      elRight >= left && elLeft <= right && elBottom >= top && elTop <= bottom
+    if (intersects) {
+      el.setAttribute('data-marquee-hit', 'true')
+      hitIds.push(id)
+    } else {
+      el.removeAttribute('data-marquee-hit')
+    }
+  })
+
+  return hitIds
+}
+
+function MarqueeSelectOverlay() {
+  const pinnedCtx = useOptionalPinnedBlocks()
+  const jumpBackCenterX = useArticleCenterX(Boolean(pinnedCtx?.jumpBackTarget))
+  const [confirmMobileClear, setConfirmMobileClear] = React.useState(false)
+  const mobileConfirmTimerRef = React.useRef<number | null>(null)
+
+  React.useEffect(() => {
+    return () => {
+      if (mobileConfirmTimerRef.current !== null) {
+        window.clearTimeout(mobileConfirmTimerRef.current)
+      }
+    }
+  }, [])
+
+  React.useEffect(() => {
+    if ((pinnedCtx?.items.length ?? 0) === 0) {
+      setConfirmMobileClear(false)
+    }
+  }, [pinnedCtx?.items.length])
+  const [box, setBox] = React.useState<MarqueeBox | null>(null)
+  const [hitCount, setHitCount] = React.useState(0)
+  const boxRef = React.useRef<MarqueeBox | null>(null)
+  const hitIdsRef = React.useRef<string[]>([])
+
+  const active = Boolean(pinnedCtx?.marqueeActive)
+  const articleCenterX = useArticleCenterX(active)
+
+  React.useEffect(() => {
+    if (!active || !pinnedCtx) {
+      clearMarqueeHitHighlights()
+      setBox(null)
+      setHitCount(0)
+      boxRef.current = null
+      hitIdsRef.current = []
+      return
+    }
+
+    const prevUserSelect = document.body.style.userSelect
+    const prevCursor = document.body.style.cursor
+    document.body.style.userSelect = 'none'
+    document.body.style.cursor = 'crosshair'
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        pinnedCtx.setMarqueeActive(false)
+      }
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return
+      if (isInsideAnnotationUi(event.target)) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('header, nav, aside')) return
+
+      window.getSelection()?.removeAllRanges()
+      const startDocX = event.clientX + window.scrollX
+      const startDocY = event.clientY + window.scrollY
+      const initial: MarqueeBox = {
+        startDocX,
+        startDocY,
+        currDocX: startDocX,
+        currDocY: startDocY,
+      }
+      boxRef.current = initial
+      hitIdsRef.current = []
+      setBox(initial)
+      setHitCount(0)
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      const current = boxRef.current
+      if (!current) return
+      const next: MarqueeBox = {
+        ...current,
+        currDocX: event.clientX + window.scrollX,
+        currDocY: event.clientY + window.scrollY,
+      }
+      boxRef.current = next
+      setBox(next)
+
+      const width = Math.abs(next.currDocX - next.startDocX)
+      const height = Math.abs(next.currDocY - next.startDocY)
+      if (width >= 10 || height >= 10) {
+        const hits = collectIntersectingBlocks(next)
+        hitIdsRef.current = hits
+        setHitCount(hits.length)
+      } else {
+        clearMarqueeHitHighlights()
+        hitIdsRef.current = []
+        setHitCount(0)
+      }
+    }
+
+    const onPointerUp = () => {
+      const current = boxRef.current
+      if (!current) return
+      const width = Math.abs(current.currDocX - current.startDocX)
+      const height = Math.abs(current.currDocY - current.startDocY)
+      const hits = width >= 10 || height >= 10 ? collectIntersectingBlocks(current) : []
+
+      clearMarqueeHitHighlights()
+      boxRef.current = null
+      hitIdsRef.current = []
+      setBox(null)
+      setHitCount(0)
+
+      if (hits.length > 0) {
+        pinnedCtx.pinBlockIds(hits)
+        pinnedCtx.setMarqueeActive(false)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+
+    return () => {
+      document.body.style.userSelect = prevUserSelect
+      document.body.style.cursor = prevCursor
+      clearMarqueeHitHighlights()
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+    }
+  }, [active, pinnedCtx])
+
+  if (!active || !pinnedCtx || typeof document === 'undefined') return null
+
+  const rectStyle = box
+    ? {
+        left: Math.min(box.startDocX, box.currDocX) - window.scrollX,
+        top: Math.min(box.startDocY, box.currDocY) - window.scrollY,
+        width: Math.abs(box.currDocX - box.startDocX),
+        height: Math.abs(box.currDocY - box.startDocY),
+      }
+    : null
+
+  const showRect =
+    rectStyle && (rectStyle.width >= 10 || rectStyle.height >= 10)
+
+  return createPortal(
+    <>
+      <div
+        data-annotation-ui="true"
+        style={
+          articleCenterX !== null
+            ? { left: articleCenterX, transform: 'translateX(-50%)' }
+            : undefined
+        }
+        className={cn(
+          'pointer-events-none fixed top-[72px] z-50 flex max-w-[calc(100vw-2rem)] justify-center',
+          articleCenterX === null && 'inset-x-0 px-4',
+        )}
+      >
+        <div className="animate-in fade-in-0 slide-in-from-top-2 pointer-events-auto inline-flex items-center gap-2 rounded-full border border-primary/35 bg-background/95 py-1.5 pl-3.5 pr-2 text-xs shadow-[0_10px_28px_-10px_rgba(0,0,0,0.18)] backdrop-blur-md duration-150 dark:bg-card/95 dark:shadow-[0_14px_32px_-10px_rgba(0,0,0,0.68)]">
+          <SquareDashedMousePointer
+            className="h-3.5 w-3.5 shrink-0 text-primary"
+            strokeWidth={1.8}
+          />
+          <span className="font-medium text-foreground">
+            {hitCount > 0
+              ? `已框选 ${hitCount} 个区块，松手即可钉住`
+              : '在正文上拖拽拉框，打包钉住多个区块'}
+          </span>
+          <button
+            type="button"
+            onClick={() => pinnedCtx.setMarqueeActive(false)}
+            className="inline-flex items-center gap-0.5 rounded-full bg-muted/80 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <span>取消</span>
+            <span className="hidden sm:inline opacity-70">Esc</span>
+          </button>
+        </div>
+      </div>
+
+      {showRect && (
+        <div
+          aria-hidden="true"
+          style={rectStyle}
+          className="pointer-events-none fixed z-40 rounded-lg border-[1.5px] border-primary/70 bg-primary/[0.06] shadow-[0_0_0_1px_rgba(255,255,255,0.2)_inset]"
+        />
+      )}
+    </>,
+    document.body,
+  )
+}
+
+type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+type SnapZone = 'left' | 'right' | 'top' | 'bottom'
+
+interface ResizeStartState {
+  dir: ResizeDir
+  startX: number
+  startY: number
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+const FLOAT_MIN_W = 280
+const FLOAT_MIN_H = 180
+const SNAP_CURSOR_THRESHOLD = 48
+const SNAP_PANEL_EDGE_THRESHOLD = 14
+const HEADER_BOTTOM = 68
+
+const SNAP_LABELS: Record<SnapZone, string> = {
+  left: '吸附到左侧',
+  right: '吸附到右侧',
+  top: '吸附到顶部',
+  bottom: '吸附到底部',
+}
+
+function getArticleBounds(): DOMRect | null {
+  const el =
+    document.querySelector<HTMLElement>('.bi-article-content') ??
+    document.querySelector<HTMLElement>('article')
+  if (!el) return null
+  const rect = el.getBoundingClientRect()
+  return rect.width >= 320 ? rect : null
+}
+
+function detectSnapZone(
+  clientX: number,
+  clientY: number,
+  panel: { left: number; top: number; width: number; height: number },
+): SnapZone | null {
+  const w = window.innerWidth
+  const h = window.innerHeight
+  const right = panel.left + panel.width
+  const bottom = panel.top + panel.height
+
+  if (clientX <= SNAP_CURSOR_THRESHOLD || panel.left <= SNAP_PANEL_EDGE_THRESHOLD) {
+    return 'left'
+  }
+  if (clientX >= w - SNAP_CURSOR_THRESHOLD || right >= w - SNAP_PANEL_EDGE_THRESHOLD) {
+    return 'right'
+  }
+
+  const articleRect = getArticleBounds()
+  const panelCenterX = panel.left + panel.width / 2
+  const inArticleX = articleRect
+    ? panelCenterX >= articleRect.left && panelCenterX <= articleRect.right
+    : true
+
+  if (
+    inArticleX &&
+    (clientY <= HEADER_BOTTOM + 24 || panel.top <= HEADER_BOTTOM + 6)
+  ) {
+    return 'top'
+  }
+  if (
+    inArticleX &&
+    (clientY >= h - SNAP_CURSOR_THRESHOLD || bottom >= h - SNAP_PANEL_EDGE_THRESHOLD)
+  ) {
+    return 'bottom'
+  }
+  return null
+}
+
+function getSnapRect(zone: SnapZone): {
+  x: number
+  y: number
+  width: number
+  height: number
+} {
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const margin = 12
+  const availH = Math.max(FLOAT_MIN_H, vh - HEADER_BOTTOM - margin)
+
+  if (zone === 'left' || zone === 'right') {
+    const width = Math.round(clamp(vw * 0.34, 340, 480))
+    return {
+      x: zone === 'left' ? margin : vw - width - margin,
+      y: HEADER_BOTTOM,
+      width,
+      height: availH,
+    }
+  }
+
+  // Top or bottom dock: align horizontally with article column when available
+  const articleEl =
+    document.querySelector<HTMLElement>('.bi-article-content') ??
+    document.querySelector<HTMLElement>('article')
+  const articleRect = articleEl?.getBoundingClientRect()
+  const width = Math.round(
+    articleRect && articleRect.width >= 360
+      ? clamp(articleRect.width, 360, vw - margin * 2)
+      : clamp(vw * 0.62, 420, 760),
+  )
+  const x = Math.round(
+    articleRect && articleRect.width >= 360
+      ? clamp(articleRect.left, margin, vw - width - margin)
+      : Math.round((vw - width) / 2),
+  )
+  const height = Math.round(clamp(vh * 0.34, 220, 340))
+
+  return {
+    x,
+    y: zone === 'top' ? HEADER_BOTTOM : vh - height - margin,
+    width,
+    height,
+  }
+}
+
+function FloatingPinnedPanel({
+  showDesktopFloatClass,
+}: {
+  showDesktopFloatClass: string
+}) {
+  const pinnedCtx = useOptionalPinnedBlocks()
+  const panelRef = React.useRef<HTMLElement | null>(null)
+  const [pos, setPos] = React.useState<{ x: number; y: number } | null>(null)
+  const [size, setSize] = React.useState<{ width: number; height: number } | null>(null)
+  const [snappedZone, setSnappedZone] = React.useState<SnapZone | null>(null)
+  const [hoverSnapZone, setHoverSnapZone] = React.useState<SnapZone | null>(null)
+  const [dragging, setDragging] = React.useState(false)
+  const [resizingDir, setResizingDir] = React.useState<ResizeDir | null>(null)
+  const [confirmClear, setConfirmClear] = React.useState(false)
+  const dragOffsetRef = React.useRef<{ dx: number; dy: number } | null>(null)
+  const hoverSnapRef = React.useRef<SnapZone | null>(null)
+  const resizeStartRef = React.useRef<ResizeStartState | null>(null)
+  const confirmTimerRef = React.useRef<number | null>(null)
+
+  const open = Boolean(pinnedCtx?.floatingOpen && (pinnedCtx?.items.length ?? 0) > 0)
+
+  React.useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current !== null) {
+        window.clearTimeout(confirmTimerRef.current)
+      }
+    }
+  }, [])
+
+  React.useEffect(() => {
+    if (!open) setConfirmClear(false)
+  }, [open])
+
+  // Keep dragged/resized/snapped panel inside viewport on window resize
+  React.useEffect(() => {
+    if (!open || (!pos && !size && !snappedZone)) return
+    const syncViewport = () => {
+      if (snappedZone) {
+        const rect = getSnapRect(snappedZone)
+        setPos({ x: rect.x, y: rect.y })
+        setSize({ width: rect.width, height: rect.height })
+        return
+      }
+      const el = panelRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const maxW = Math.max(FLOAT_MIN_W, window.innerWidth - 16)
+      const maxH = Math.max(FLOAT_MIN_H, window.innerHeight - 76)
+      const nextW = size ? clamp(size.width, FLOAT_MIN_W, maxW) : rect.width
+      const nextH = size ? clamp(size.height, FLOAT_MIN_H, maxH) : rect.height
+      if (size && (nextW !== size.width || nextH !== size.height)) {
+        setSize({ width: nextW, height: nextH })
+      }
+      if (pos) {
+        const maxX = Math.max(8, window.innerWidth - nextW - 8)
+        const maxY = Math.max(HEADER_BOTTOM, window.innerHeight - nextH - 8)
+        setPos({
+          x: clamp(pos.x, 8, maxX),
+          y: clamp(pos.y, HEADER_BOTTOM, maxY),
+        })
+      }
+    }
+    window.addEventListener('resize', syncViewport, { passive: true })
+    return () => window.removeEventListener('resize', syncViewport)
+  }, [open, pos, size, snappedZone])
+
+  React.useEffect(() => {
+    if (!dragging) return
+    const prevUserSelect = document.body.style.userSelect
+    document.body.style.userSelect = 'none'
+
+    const onPointerMove = (event: PointerEvent) => {
+      const offset = dragOffsetRef.current
+      const el = panelRef.current
+      if (!offset || !el) return
+      const rect = el.getBoundingClientRect()
+      const rawLeft = Math.round(event.clientX - offset.dx)
+      const rawTop = Math.round(event.clientY - offset.dy)
+      const maxX = Math.max(8, window.innerWidth - rect.width - 8)
+      const maxY = Math.max(HEADER_BOTTOM, window.innerHeight - rect.height - 8)
+      setPos({
+        x: clamp(rawLeft, 8, maxX),
+        y: clamp(rawTop, HEADER_BOTTOM, maxY),
+      })
+
+      const zone = detectSnapZone(event.clientX, event.clientY, {
+        left: rawLeft,
+        top: rawTop,
+        width: rect.width,
+        height: rect.height,
+      })
+      if (zone !== hoverSnapRef.current) {
+        hoverSnapRef.current = zone
+        setHoverSnapZone(zone)
+      }
+    }
+
+    const onPointerUp = () => {
+      const zone = hoverSnapRef.current
+      dragOffsetRef.current = null
+      hoverSnapRef.current = null
+      setHoverSnapZone(null)
+      setDragging(false)
+
+      if (zone) {
+        const rect = getSnapRect(zone)
+        setSnappedZone(zone)
+        setPos({ x: rect.x, y: rect.y })
+        setSize({ width: rect.width, height: rect.height })
+      }
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+    return () => {
+      document.body.style.userSelect = prevUserSelect
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+    }
+  }, [dragging])
+
+  React.useEffect(() => {
+    if (!resizingDir) return
+    const prevUserSelect = document.body.style.userSelect
+    document.body.style.userSelect = 'none'
+
+    const onPointerMove = (event: PointerEvent) => {
+      const start = resizeStartRef.current
+      if (!start) return
+
+      const dx = event.clientX - start.startX
+      const dy = event.clientY - start.startY
+      const maxW = Math.min(960, Math.max(FLOAT_MIN_W, window.innerWidth - 16))
+      const maxH = Math.max(FLOAT_MIN_H, window.innerHeight - 76)
+
+      let nextLeft = start.left
+      let nextTop = start.top
+      let nextWidth = start.width
+      let nextHeight = start.height
+
+      if (start.dir.includes('e')) {
+        const rightLimit = window.innerWidth - 8 - start.left
+        nextWidth = clamp(start.width + dx, FLOAT_MIN_W, Math.min(maxW, rightLimit))
+      }
+      if (start.dir.includes('w')) {
+        const rightEdge = start.left + start.width
+        const maxLeftWidth = Math.min(maxW, rightEdge - 8)
+        nextWidth = clamp(start.width - dx, FLOAT_MIN_W, maxLeftWidth)
+        nextLeft = rightEdge - nextWidth
+      }
+      if (start.dir.includes('s')) {
+        const bottomLimit = window.innerHeight - 8 - start.top
+        nextHeight = clamp(start.height + dy, FLOAT_MIN_H, Math.min(maxH, bottomLimit))
+      }
+      if (start.dir.includes('n')) {
+        const bottomEdge = start.top + start.height
+        const maxTopHeight = Math.min(maxH, bottomEdge - HEADER_BOTTOM)
+        nextHeight = clamp(start.height - dy, FLOAT_MIN_H, maxTopHeight)
+        nextTop = bottomEdge - nextHeight
+      }
+
+      setPos({ x: Math.round(nextLeft), y: Math.round(nextTop) })
+      setSize({ width: Math.round(nextWidth), height: Math.round(nextHeight) })
+    }
+
+    const onPointerUp = () => {
+      resizeStartRef.current = null
+      setResizingDir(null)
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+    return () => {
+      document.body.style.userSelect = prevUserSelect
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+    }
+  }, [resizingDir])
+
+  if (!pinnedCtx || !open) return null
+
+  const { items, clearAll, setFloatingOpen } = pinnedCtx
+
+  const handleClearClick = () => {
+    if (!confirmClear) {
+      setConfirmClear(true)
+      if (confirmTimerRef.current !== null) {
+        window.clearTimeout(confirmTimerRef.current)
+      }
+      confirmTimerRef.current = window.setTimeout(() => {
+        setConfirmClear(false)
+        confirmTimerRef.current = null
+      }, 3000)
+      return
+    }
+    if (confirmTimerRef.current !== null) {
+      window.clearTimeout(confirmTimerRef.current)
+      confirmTimerRef.current = null
+    }
+    setConfirmClear(false)
+    clearAll()
+  }
+
+  const handleHeaderPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    const target = event.target as HTMLElement | null
+    if (target?.closest('button')) return
+    const el = panelRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+
+    if (snappedZone) {
+      // Undock back to a comfortable floating size centered horizontally on the pointer
+      const floatW = Math.round(clamp(window.innerWidth * 0.38, 380, 520))
+      const floatH = Math.round(clamp(window.innerHeight * 0.56, 300, 520))
+      const relX = clamp((event.clientX - rect.left) / Math.max(rect.width, 1), 0.15, 0.85)
+      const nextDx = Math.round(floatW * relX)
+      const nextDy = clamp(Math.round(event.clientY - rect.top), 10, 36)
+      dragOffsetRef.current = { dx: nextDx, dy: nextDy }
+      setSnappedZone(null)
+      setSize({ width: floatW, height: floatH })
+      setPos({
+        x: clamp(Math.round(event.clientX - nextDx), 8, Math.max(8, window.innerWidth - floatW - 8)),
+        y: clamp(
+          Math.round(event.clientY - nextDy),
+          HEADER_BOTTOM,
+          Math.max(HEADER_BOTTOM, window.innerHeight - floatH - 8),
+        ),
+      })
+      setDragging(true)
+      return
+    }
+
+    dragOffsetRef.current = {
+      dx: event.clientX - rect.left,
+      dy: event.clientY - rect.top,
+    }
+    if (!pos) {
+      setPos({ x: Math.round(rect.left), y: Math.round(rect.top) })
+    }
+    setDragging(true)
+  }
+
+  const startResize = (dir: ResizeDir) => (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    const el = panelRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    resizeStartRef.current = {
+      dir,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    }
+    // Keep docked state when resizing the inner edge(s); only undock if pulling the anchored edge away
+    if (
+      (snappedZone === 'top' && dir.includes('n')) ||
+      (snappedZone === 'bottom' && dir.includes('s')) ||
+      (snappedZone === 'left' && dir.includes('w')) ||
+      (snappedZone === 'right' && dir.includes('e'))
+    ) {
+      setSnappedZone(null)
+    }
+    setPos({ x: Math.round(rect.left), y: Math.round(rect.top) })
+    setSize({ width: Math.round(rect.width), height: Math.round(rect.height) })
+    setResizingDir(dir)
+  }
+
+  const inlineStyle: React.CSSProperties = {
+    ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
+    ...(size ? { width: size.width, height: size.height, maxHeight: 'none' } : {}),
+  }
+
+  const snapPreviewRect = hoverSnapZone ? getSnapRect(hoverSnapZone) : null
+
+  return (
+    <>
+      {/* Snap target ghost zone while dragging near viewport edges */}
+      {snapPreviewRect && hoverSnapZone && (
+        <div
+          aria-hidden="true"
+          style={{
+            left: snapPreviewRect.x,
+            top: snapPreviewRect.y,
+            width: snapPreviewRect.width,
+            height: snapPreviewRect.height,
+          }}
+          className="pointer-events-none fixed z-30 flex items-center justify-center rounded-xl border border-dashed border-primary/50 bg-primary/[0.045] transition-all duration-150"
+        >
+          <span className="rounded-full border border-primary/30 bg-background/90 px-3 py-1 text-xs font-medium text-primary shadow-sm dark:bg-card/90">
+            {SNAP_LABELS[hoverSnapZone]}
+          </span>
+        </div>
+      )}
+
+      <aside
+        ref={panelRef}
+        data-annotation-ui="true"
+        aria-label="已钉住参考浮窗"
+        style={Object.keys(inlineStyle).length > 0 ? inlineStyle : undefined}
+        className={cn(
+          'group/float fixed right-6 top-[76px] z-40 max-h-[calc(100vh-104px)] w-[min(460px,36vw)] flex-col overflow-hidden rounded-xl border border-border/85 bg-background shadow-[0_14px_38px_-14px_rgba(0,0,0,0.16),0_2px_10px_-2px_rgba(0,0,0,0.06)] dark:bg-card dark:shadow-[0_18px_46px_-14px_rgba(0,0,0,0.68)]',
+          !pos && !size && 'animate-in fade-in-0 slide-in-from-top-2 duration-150',
+          (dragging || resizingDir) &&
+            'shadow-[0_22px_50px_-14px_rgba(0,0,0,0.24)] dark:shadow-[0_24px_56px_-14px_rgba(0,0,0,0.78)]',
+          showDesktopFloatClass,
+        )}
+      >
+        {/* 8-direction invisible resize handles */}
+        <div
+          onPointerDown={startResize('n')}
+          className="absolute inset-x-3 top-0 z-30 h-1.5 cursor-ns-resize"
+        />
+        <div
+          onPointerDown={startResize('s')}
+          className="absolute inset-x-3 bottom-0 z-30 h-1.5 cursor-ns-resize"
+        />
+        <div
+          onPointerDown={startResize('w')}
+          className="absolute inset-y-3 left-0 z-30 w-1.5 cursor-ew-resize"
+        />
+        <div
+          onPointerDown={startResize('e')}
+          className="absolute inset-y-3 right-0 z-30 w-1.5 cursor-ew-resize"
+        />
+        <div
+          onPointerDown={startResize('nw')}
+          className="absolute left-0 top-0 z-30 h-3 w-3 cursor-nwse-resize"
+        />
+        <div
+          onPointerDown={startResize('ne')}
+          className="absolute right-0 top-0 z-30 h-3 w-3 cursor-nesw-resize"
+        />
+        <div
+          onPointerDown={startResize('sw')}
+          className="absolute bottom-0 left-0 z-30 h-3 w-3 cursor-nesw-resize"
+        />
+        <div
+          onPointerDown={startResize('se')}
+          className="absolute bottom-0 right-0 z-30 h-3.5 w-3.5 cursor-nwse-resize"
+        />
+
+        {/* Hover-revealed minimal drag header */}
+        <div
+          onPointerDown={handleHeaderPointerDown}
+          onDoubleClick={() => {
+            setSnappedZone(null)
+            setPos(null)
+            setSize(null)
+          }}
+          title="拖拽移动或拖向边缘吸附，拉动边缘调整大小，双击恢复默认"
+          className={cn(
+            'absolute inset-x-0 top-0 z-20 flex select-none items-center justify-between gap-2 border-b border-border/60 bg-background px-3 py-1.5 text-[11px] transition-opacity duration-150 dark:bg-card',
+            dragging
+              ? 'cursor-grabbing opacity-100'
+              : 'pointer-events-none cursor-grab opacity-0 group-hover/float:pointer-events-auto group-hover/float:opacity-100',
+          )}
+        >
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <GripVertical className="h-3.5 w-3.5 opacity-70" strokeWidth={1.75} />
+            <Pin className="h-3 w-3 text-primary/85" strokeWidth={1.8} />
+            <span className="font-medium text-foreground/85">已钉住</span>
+            <span className="tabular-nums text-[10.5px] text-muted-foreground/80">
+              {items.length}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={handleClearClick}
+              title={confirmClear ? '再次点击确认清空全部' : '清空全部'}
+              aria-label={confirmClear ? '确认清空全部' : '清空全部'}
+              className={cn(
+                'inline-flex h-6 items-center justify-center rounded-md transition-colors',
+                confirmClear
+                  ? 'gap-1 bg-red-500/10 px-1.5 font-medium text-red-600 dark:text-red-400'
+                  : 'w-6 text-muted-foreground hover:bg-muted/80 hover:text-foreground',
+              )}
+            >
+              <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+              {confirmClear && <span>确认清空</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFloatingOpen(false)}
+              title="收回到侧栏 (Esc)"
+              aria-label="收回到侧栏"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+            >
+              <Minimize2 className="h-3 w-3" strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col px-4 py-3.5">
+          <PinnedReferenceList variant="floating" className="min-h-0 flex-1" />
+        </div>
+
+        {/* Subtle corner resize indicator (only on hover) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1 right-1 h-2.5 w-2.5 rounded-br-[3px] border-b-[1.5px] border-r-[1.5px] border-muted-foreground/40 opacity-0 transition-opacity duration-150 group-hover/float:opacity-100"
+        />
+      </aside>
+    </>
+  )
+}
+
+interface PinnedReferenceOverlaysProps {
+  /** Breakpoint at which the desktop sidebar becomes visible (mobile top bar hides above it). */
+  sidebarBreakpoint?: 'lg' | 'xl'
+}
+
+export function PinnedReferenceOverlays({
+  sidebarBreakpoint = 'lg',
+}: PinnedReferenceOverlaysProps) {
+  const pinnedCtx = useOptionalPinnedBlocks()
+  const jumpBackCenterX = useArticleCenterX(Boolean(pinnedCtx?.jumpBackTarget))
+  const [confirmMobileClear, setConfirmMobileClear] = React.useState(false)
+  const mobileConfirmTimerRef = React.useRef<number | null>(null)
+
+  React.useEffect(() => {
+    return () => {
+      if (mobileConfirmTimerRef.current !== null) {
+        window.clearTimeout(mobileConfirmTimerRef.current)
+      }
+    }
+  }, [])
+
+  React.useEffect(() => {
+    if ((pinnedCtx?.items.length ?? 0) === 0) {
+      setConfirmMobileClear(false)
+    }
+  }, [pinnedCtx?.items.length])
+
+  // Auto-expand mobile bar when a new block is pinned while sidebar is hidden
+  React.useEffect(() => {
+    if (!pinnedCtx) return
+    const query =
+      sidebarBreakpoint === 'xl' ? '(min-width: 1280px)' : '(min-width: 1024px)'
+    const onAdded = () => {
+      if (!window.matchMedia(query).matches) {
+        pinnedCtx.setMobileExpanded(true)
+      }
+    }
+    window.addEventListener('lib:pinned-added', onAdded)
+    return () => window.removeEventListener('lib:pinned-added', onAdded)
+  }, [pinnedCtx, sidebarBreakpoint])
+
+  // Escape closes floating desktop panel
+  React.useEffect(() => {
+    if (!pinnedCtx?.floatingOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        pinnedCtx.setFloatingOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [pinnedCtx])
+
+  if (!pinnedCtx) return null
+
+  const {
+    items,
+    clearAll,
+    mobileExpanded,
+    setMobileExpanded,
+    jumpBackTarget,
+    jumpBack,
+    dismissJumpBack,
+  } = pinnedCtx
+
+  const hideMobileBarClass = sidebarBreakpoint === 'xl' ? 'xl:hidden' : 'lg:hidden'
+  const showDesktopFloatClass = sidebarBreakpoint === 'xl' ? 'hidden xl:flex' : 'hidden lg:flex'
+
+  return (
+    <>
+      <SelectionPinPopover />
+      <MarqueeSelectOverlay />
+
+      {/* Mobile / narrow-viewport top-anchored reference tray (only shown when expanded, never floats mid-screen) */}
+      {mobileExpanded && (
+        <div
+          data-annotation-ui="true"
+          className={cn(
+            'animate-in fade-in-0 slide-in-from-top-2 fixed inset-x-0 top-0 z-50 border-b border-border/85 bg-background shadow-[0_10px_28px_-12px_rgba(0,0,0,0.16)] duration-150 dark:bg-card dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.68)]',
+            hideMobileBarClass,
+          )}
+        >
+          <div className="lib-container py-0">
+            <div className="flex h-10 items-center justify-between gap-2 text-xs">
+              <div className="flex min-w-0 items-center gap-1.5 text-foreground/90">
+                <Pin className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.8} />
+                <span className="font-medium">已钉住</span>
+                {items.length > 0 && (
+                  <span className="tabular-nums text-[11px] text-muted-foreground">
+                    {items.length}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1">
+                {items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!confirmMobileClear) {
+                        setConfirmMobileClear(true)
+                        if (mobileConfirmTimerRef.current !== null) {
+                          window.clearTimeout(mobileConfirmTimerRef.current)
+                        }
+                        mobileConfirmTimerRef.current = window.setTimeout(() => {
+                          setConfirmMobileClear(false)
+                          mobileConfirmTimerRef.current = null
+                        }, 3000)
+                        return
+                      }
+                      if (mobileConfirmTimerRef.current !== null) {
+                        window.clearTimeout(mobileConfirmTimerRef.current)
+                        mobileConfirmTimerRef.current = null
+                      }
+                      setConfirmMobileClear(false)
+                      clearAll()
+                    }}
+                    aria-label={confirmMobileClear ? '再次点击确认清空全部' : '清空全部钉住内容'}
+                    title={confirmMobileClear ? '再次点击确认清空' : '清空全部'}
+                    className={cn(
+                      'inline-flex h-7 shrink-0 items-center justify-center rounded-md transition-colors',
+                      confirmMobileClear
+                        ? 'gap-1 bg-red-500/10 px-2 text-[11px] font-medium text-red-600 dark:text-red-400'
+                        : 'w-7 text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                    )}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    {confirmMobileClear && <span>确认清空</span>}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setMobileExpanded(false)}
+                  aria-label="收起钉住对照"
+                  title="收起"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.8} />
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-border/60 py-2.5">
+              {items.length === 0 ? (
+                <p className="py-1.5 text-xs leading-relaxed text-muted-foreground/80">
+                  点击公式、代码、插图或提示框旁的图钉，或划选任意正文文字即可钉住对照。
+                </p>
+              ) : (
+                <PinnedReferenceList variant="mobile" className="max-h-[42vh]" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop wide floating reference panel (draggable) */}
+      <FloatingPinnedPanel showDesktopFloatClass={showDesktopFloatClass} />
+
+      {/* Jump-back capsule pill */}
+      {jumpBackTarget && (
+        <div
+          data-annotation-ui="true"
+          style={
+            jumpBackCenterX !== null
+              ? { left: jumpBackCenterX, transform: 'translateX(-50%)' }
+              : undefined
+          }
+          className={cn(
+            'pointer-events-none fixed bottom-[calc(1.5rem+var(--lib-dock-offset,0px))] z-30 flex max-w-[calc(100vw-2rem)] justify-center',
+            jumpBackCenterX === null && 'inset-x-0 px-4',
+          )}
+        >
+          <div className="animate-in fade-in-0 slide-in-from-bottom-2 pointer-events-auto inline-flex max-w-[min(90vw,360px)] items-center gap-1 rounded-full border border-border/85 bg-background/94 py-1 pl-3 pr-1.5 text-xs shadow-[0_8px_24px_-8px_rgba(0,0,0,0.16)] backdrop-blur-md duration-150 dark:bg-card/94 dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.65)]">
+            <button
+              type="button"
+              onClick={jumpBack}
+              title="返回跳转前的位置 (Alt + ←)"
+              className="inline-flex min-w-0 items-center gap-1.5 py-1 text-foreground/90 transition-colors hover:text-primary"
+            >
+              <Undo2 className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.8} />
+              <span className="shrink-0 font-medium">返回刚才位置</span>
+              {jumpBackTarget.label && jumpBackTarget.label !== '刚才位置' && (
+                <span className="truncate text-[11px] text-muted-foreground">
+                  · {jumpBackTarget.label}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={dismissJumpBack}
+              aria-label="关闭返回提示"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

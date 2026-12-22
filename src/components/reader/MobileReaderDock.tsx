@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, Languages, ListTree, StickyNote, X } from 'lucide-react'
+import { BookOpen, Languages, ListTree, Pin, StickyNote, X } from 'lucide-react'
 import * as React from 'react'
 
 import {
@@ -8,6 +8,7 @@ import {
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { TocItem } from '@/types/cms'
@@ -33,6 +34,7 @@ export function MobileReaderDock({
 }: MobileReaderDockProps) {
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
+  const pinnedCtx = useOptionalPinnedBlocks()
 
   const [dockVisible, setDockVisible] = React.useState(true)
   const [activeSheet, setActiveSheet] = React.useState<ActiveSheet>(null)
@@ -45,6 +47,8 @@ export function MobileReaderDock({
   const showBilingual = mode === 'en-zh' || mode === 'zh-en'
   const noteCount = annotationCtx?.annotations.length ?? 0
   const unlocked = annotationCtx?.unlocked ?? false
+  const pinCount = pinnedCtx?.items.length ?? 0
+  const pinExpanded = pinnedCtx?.mobileExpanded ?? false
 
   // Signal BackToTop to lift above the floating dock whenever the dock is actually visible
   React.useEffect(() => {
@@ -182,7 +186,7 @@ export function MobileReaderDock({
       <div
         data-annotation-ui="true"
         className={cn(
-          'pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] z-40 flex justify-center px-4 transition-[opacity,transform] duration-200 ease-out',
+          'pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] z-40 flex items-center justify-center gap-1.5 px-3 transition-[opacity,transform] duration-200 ease-out sm:gap-2 sm:px-4',
           shouldShowDock
             ? 'translate-y-0 opacity-100'
             : 'translate-y-6 opacity-0',
@@ -193,7 +197,7 @@ export function MobileReaderDock({
           ref={dockNavRef}
           aria-label="阅读快捷工具栏"
           className={cn(
-            'inline-flex max-w-full items-center gap-0.5 rounded-full border border-border/80 bg-background/92 p-1 text-xs shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-background/85 dark:bg-card/92 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)]',
+            'inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-background/92 p-1 text-[11.5px] shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-background/85 dark:bg-card/92 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)] sm:text-xs',
             shouldShowDock ? 'pointer-events-auto' : 'pointer-events-none',
           )}
         >
@@ -201,7 +205,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('lib:open-series-drawer'))}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 lg:hidden"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 lg:hidden"
             >
               <BookOpen className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>章节</span>
@@ -212,7 +216,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => setActiveSheet('toc')}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
             >
               <ListTree className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>目录</span>
@@ -222,7 +226,7 @@ export function MobileReaderDock({
           <button
             type="button"
             onClick={() => setActiveSheet('view')}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
           >
             <Languages className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
             <span>{getViewShortLabel(mode)}</span>
@@ -232,7 +236,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('lib:open-annotations-drawer'))}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
             >
               <StickyNote className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>笔记</span>
@@ -250,6 +254,27 @@ export function MobileReaderDock({
             </button>
           )}
         </nav>
+
+        {pinnedCtx && pinCount > 0 && (
+          <button
+            type="button"
+            onClick={() => pinnedCtx.setMobileExpanded((open) => !open)}
+            aria-expanded={pinExpanded}
+            aria-label={`查看已钉住内容（${pinCount} 处）`}
+            className={cn(
+              'relative inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-border/80 bg-background/92 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md transition-colors active:scale-95 supports-[backdrop-filter]:bg-background/85 dark:bg-card/92 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)] sm:h-[46px] sm:w-[46px]',
+              shouldShowDock ? 'pointer-events-auto' : 'pointer-events-none',
+              pinExpanded
+                ? 'border-primary/40 text-primary'
+                : 'text-foreground/85 hover:text-foreground',
+            )}
+          >
+            <Pin className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
+            <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 font-mono text-[10px] font-medium leading-none tabular-nums text-background">
+              {pinCount}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Bottom sheet: View (bilingual mode) */}
@@ -348,6 +373,7 @@ export function MobileReaderDock({
                     <a
                       href={`#${item.id}`}
                       onClick={() => {
+                        pinnedCtx?.recordJumpOrigin()
                         setActiveTocId(item.id)
                         setActiveSheet(null)
                       }}

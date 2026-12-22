@@ -1,28 +1,57 @@
 'use client'
 
-import { Maximize2, X } from 'lucide-react'
+import { Maximize2, Pin, X } from 'lucide-react'
 import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { cn } from '@/lib/utils'
 
 interface FigureBlockViewProps {
+  blockId?: string
   src: string
   alt: string
   caption?: React.ReactNode
   secondaryCaption?: React.ReactNode
+  captionText?: string | null
+  secondaryCaptionText?: string | null
   width?: number | null
   height?: number | null
 }
 
 export function FigureBlockView({
+  blockId,
   src,
   alt,
   caption,
   secondaryCaption,
+  captionText,
+  secondaryCaptionText,
   width,
   height,
 }: FigureBlockViewProps) {
+  const pinnedCtx = useOptionalPinnedBlocks()
   const [zoomed, setZoomed] = React.useState(false)
+  const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
+
+  const handleTogglePin = () => {
+    if (!blockId || !pinnedCtx) return
+    pinnedCtx.togglePin({
+      blockId,
+      kind: 'figure',
+      label: '插图',
+      payload: {
+        kind: 'figure',
+        src,
+        alt,
+        captionText:
+          captionText ?? (typeof caption === 'string' ? caption : null),
+        secondaryCaptionText:
+          secondaryCaptionText ??
+          (typeof secondaryCaption === 'string' ? secondaryCaption : null),
+      },
+    })
+  }
 
   React.useEffect(() => {
     if (!zoomed) return
@@ -40,7 +69,10 @@ export function FigureBlockView({
 
   return (
     <>
-      <figure className="not-prose my-5 overflow-hidden rounded-xl border border-border/80 bg-muted/20 sm:my-7">
+      <figure
+        data-block-id={blockId}
+        className="not-prose my-5 scroll-mt-28 overflow-hidden rounded-xl border border-border/80 bg-muted/20 sm:my-7"
+      >
         <div className="group relative flex items-center justify-center bg-background/50 p-2 sm:p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -54,14 +86,33 @@ export function FigureBlockView({
             onClick={() => setZoomed(true)}
             className="max-h-[540px] w-auto cursor-zoom-in rounded-lg object-contain"
           />
-          <button
-            type="button"
-            onClick={() => setZoomed(true)}
-            aria-label="放大查看图片"
-            className="absolute right-4 top-4 rounded-md border border-border/80 bg-background/90 p-1.5 text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground group-hover:opacity-100"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </button>
+          <div className="absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">
+            {blockId && pinnedCtx && (
+              <button
+                type="button"
+                onClick={handleTogglePin}
+                aria-pressed={pinned}
+                aria-label={pinned ? '取消钉住插图' : '钉住插图以便对照'}
+                title={pinned ? '取消钉住' : '钉住对照'}
+                className={cn(
+                  'rounded-md border p-1.5 shadow-sm transition-all',
+                  pinned
+                    ? 'border-primary/35 bg-primary/[0.1] text-primary opacity-100'
+                    : 'border-border/80 bg-background/90 text-muted-foreground opacity-80 hover:border-primary/35 hover:text-primary lg:opacity-0 lg:group-hover:opacity-100',
+                )}
+              >
+                <Pin className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setZoomed(true)}
+              aria-label="放大查看图片"
+              className="rounded-md border border-border/80 bg-background/90 p-1.5 text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground group-hover:opacity-100"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
         {(caption || secondaryCaption) && (
           <figcaption className="border-t border-border/60 px-3.5 py-2.5 text-center text-[13px] font-normal leading-relaxed text-muted-foreground sm:px-4 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
@@ -116,19 +167,25 @@ export function FigureBlockView({
 }
 
 interface BilingualFigureViewProps {
+  blockId?: string
   src: string
   alt: string
   enAlt?: string
   zhCaptionNode?: React.ReactNode
   enCaptionNode?: React.ReactNode
+  zhCaptionText?: string | null
+  enCaptionText?: string | null
 }
 
 export function BilingualFigureView({
+  blockId,
   src,
   alt,
   enAlt,
   zhCaptionNode,
   enCaptionNode,
+  zhCaptionText,
+  enCaptionText,
 }: BilingualFigureViewProps) {
   const { mode } = useBilingualMode()
   const englishFirst = mode === 'en' || mode === 'en-zh'
@@ -141,12 +198,22 @@ export function BilingualFigureView({
       : enCaptionNode
     : undefined
 
+  const primaryCaptionText = englishFirst ? (enCaptionText ?? zhCaptionText) : zhCaptionText
+  const secondaryCaptionText = showBoth
+    ? englishFirst
+      ? zhCaptionText
+      : enCaptionText
+    : undefined
+
   return (
     <FigureBlockView
+      blockId={blockId}
       src={src}
       alt={englishFirst && enAlt ? enAlt : alt}
       caption={primaryCaption}
       secondaryCaption={secondaryCaption}
+      captionText={primaryCaptionText}
+      secondaryCaptionText={secondaryCaptionText}
     />
   )
 }

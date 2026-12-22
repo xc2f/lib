@@ -8,6 +8,7 @@ import {
   Loader2,
   MessageSquarePlus,
   Pencil,
+  Pin,
   Trash2,
   X,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ import { createPortal } from 'react-dom'
 import { AnnotationList } from '@/components/reader/AnnotationList'
 import { useAnnotations } from '@/components/reader/AnnotationProvider'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import {
   ANNOTATION_COLORS,
   ANNOTATION_LANG_LABELS,
@@ -33,6 +35,7 @@ let lastUsedColor: LibAnnotationColor = 'amber'
 
 function SelectionToolbar() {
   const { pendingSelection, clearPendingSelection, createAnnotation, role } = useAnnotations()
+  const pinnedCtx = useOptionalPinnedBlocks()
   const [noteOpen, setNoteOpen] = React.useState(false)
   const [selectedColor, setSelectedColor] = React.useState<LibAnnotationColor>(lastUsedColor)
   const [savingColor, setSavingColor] = React.useState<LibAnnotationColor | null>(null)
@@ -96,7 +99,11 @@ function SelectionToolbar() {
   const { anchor } = pendingSelection
   const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200
   const isMobile = viewportWidth < 1024
-  const panelWidth = noteOpen ? Math.min(420, viewportWidth - 24) : 244
+  const panelWidth = noteOpen
+    ? Math.min(420, viewportWidth - 24)
+    : pinnedCtx
+      ? 276
+      : 244
   const left = clamp(
     docRect.left + docRect.width / 2 - panelWidth / 2,
     12,
@@ -149,6 +156,24 @@ function SelectionToolbar() {
     if (!created) {
       setErrorMsg('保存失败，请重试')
     }
+  }
+
+  const handlePinSelection = () => {
+    if (!pinnedCtx) return
+    const text = anchor.exact.trim()
+    if (!text) return
+    pinnedCtx.togglePin({
+      blockId: `excerpt-${anchor.blockId}-${Date.now()}`,
+      locateBlockId: anchor.blockId,
+      kind: 'excerpt',
+      label: '摘录',
+      payload: {
+        kind: 'excerpt',
+        text,
+      },
+    })
+    window.getSelection()?.removeAllRanges()
+    clearPendingSelection()
   }
 
   const handleCopy = async () => {
@@ -261,6 +286,22 @@ function SelectionToolbar() {
             <MessageSquarePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>批注</span>
           </button>
+
+          {pinnedCtx && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handlePinSelection}
+              title="钉住选中内容以便对照"
+              aria-label="钉住选中内容以便对照"
+              className={cn(
+                'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-primary active:scale-95',
+                isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+              )}
+            >
+              <Pin className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          )}
 
           <button
             type="button"

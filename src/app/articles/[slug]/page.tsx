@@ -9,6 +9,8 @@ import { AnnotationLayer } from '@/components/reader/AnnotationLayer'
 import { AnnotationProvider } from '@/components/reader/AnnotationProvider'
 import { BiRenderer } from '@/components/reader/BiRenderer'
 import { MobileReaderDock } from '@/components/reader/MobileReaderDock'
+import { PinnedBlocksProvider } from '@/components/reader/PinnedBlocksProvider'
+import { PinnedReferenceOverlays } from '@/components/reader/PinnedReferenceOverlays'
 import { ReaderSidebarPanel } from '@/components/reader/ReaderSidebarPanel'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
@@ -67,6 +69,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
       blockOrder={blockOrder}
       initialAnnotations={initialAnnotations}
     >
+      <PinnedBlocksProvider entrySlug={entry.slug} toc={toc}>
       <div className="lib-container pb-24 pt-6 lg:pb-10">
       <div className="mx-auto mb-4 max-w-[760px] sm:mb-5 lg:mx-0 lg:max-w-none">
         <Link
@@ -79,8 +82,8 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         </Link>
       </div>
 
-      {/* Keep a focused reading column and let the TOC use the remaining rail */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,720px)_minmax(200px,1fr)] xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-16">
+      {/* Keep a focused reading column and align the right rail with the header search bar */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_332px] xl:grid-cols-[minmax(0,760px)_332px] xl:gap-11">
         <article className="mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">
           <header className="space-y-3 border-b border-border/80 pb-5 sm:pb-6">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
@@ -170,7 +173,9 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
       </div>
       </div>
       <MobileReaderDock toc={toc} className="lg:hidden" />
+      <PinnedReferenceOverlays sidebarBreakpoint="lg" />
       <AnnotationLayer />
+      </PinnedBlocksProvider>
     </AnnotationProvider>
   )
 }
