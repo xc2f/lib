@@ -1,9 +1,55 @@
 import type {
+  ContentBlock,
   LibAnnotation,
   LibAnnotationAnchor,
   LibAnnotationColor,
   LibAnnotationLang,
 } from '@/types/cms'
+
+export function extractBlockOrder(blocks: readonly ContentBlock[]): string[] {
+  return blocks.map((block, index) => block.id ?? `${block.blockType}-${index}`)
+}
+
+export function sortAnnotationsByPosition(
+  annotations: readonly LibAnnotation[],
+  blockOrder: readonly string[],
+  englishFirst = false,
+): LibAnnotation[] {
+  if (annotations.length <= 1) return [...annotations]
+
+  const blockIndexMap = new Map<string, number>()
+  for (let i = 0; i < blockOrder.length; i += 1) {
+    blockIndexMap.set(blockOrder[i]!, i)
+  }
+
+  const langRank = (lang: LibAnnotationLang): number => {
+    if (lang === 'note') return 2
+    if (englishFirst) return lang === 'en' ? 0 : 1
+    return lang === 'zh' ? 0 : 1
+  }
+
+  return [...annotations].sort((a, b) => {
+    const blockA = blockIndexMap.get(a.anchor.blockId) ?? Number.MAX_SAFE_INTEGER
+    const blockB = blockIndexMap.get(b.anchor.blockId) ?? Number.MAX_SAFE_INTEGER
+    if (blockA !== blockB) return blockA - blockB
+
+    const langDiff = langRank(a.anchor.lang) - langRank(b.anchor.lang)
+    if (langDiff !== 0) return langDiff
+
+    if (a.anchor.startOffset !== b.anchor.startOffset) {
+      return a.anchor.startOffset - b.anchor.startOffset
+    }
+
+    if (a.anchor.endOffset !== b.anchor.endOffset) {
+      return a.anchor.endOffset - b.anchor.endOffset
+    }
+
+    const timeDiff = a.createdAt.localeCompare(b.createdAt)
+    if (timeDiff !== 0) return timeDiff
+
+    return a.id.localeCompare(b.id)
+  })
+}
 
 export interface AnnotationColorMeta {
   id: LibAnnotationColor

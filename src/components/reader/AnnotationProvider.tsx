@@ -7,6 +7,7 @@ import {
   captureSelectionAnchor,
   isAnchorCollapsedInDom,
   resolveAnchorToRange,
+  sortAnnotationsByPosition,
   type CapturedSelection,
 } from '@/lib/annotations'
 import type {
@@ -109,6 +110,7 @@ function getOrCreateOverlay(contentRoot: Element): HTMLDivElement {
 export interface ActivePopoverState {
   annotations: LibAnnotation[]
   rect: { top: number; left: number; bottom: number; width: number }
+  placement?: 'above' | 'below'
 }
 
 interface AnnotationContextValue {
@@ -131,6 +133,10 @@ interface AnnotationContextValue {
     color: LibAnnotationColor
     note?: string
     visibility?: LibAnnotationVisibility
+    openPopover?: {
+      rect: { top: number; left: number; bottom: number; width: number }
+      placement?: 'above' | 'below'
+    }
   }) => Promise<LibAnnotation | null>
   updateAnnotation: (
     id: string,
@@ -179,18 +185,22 @@ export function useOptionalAnnotations() {
 interface AnnotationProviderProps {
   entrySlug: string
   entryTitle: string
+  blockOrder?: string[]
   initialAnnotations: LibAnnotation[]
   children: React.ReactNode
 }
 
+const EMPTY_BLOCK_ORDER: string[] = []
+
 export function AnnotationProvider({
   entrySlug,
   entryTitle,
+  blockOrder = EMPTY_BLOCK_ORDER,
   initialAnnotations,
   children,
 }: AnnotationProviderProps) {
   const { mode } = useBilingualMode()
-  const [annotations, setAnnotations] = React.useState<LibAnnotation[]>(initialAnnotations)
+  const [rawAnnotations, setRawAnnotations] = React.useState<LibAnnotation[]>(initialAnnotations)
   const [orphanedIds, setOrphanedIds] = React.useState<Set<string>>(() => new Set())
   const [unlocked, setUnlocked] = React.useState(false)
   const [role, setRole] = React.useState<AnnotationActorRole>('guest')
@@ -203,8 +213,13 @@ export function AnnotationProvider({
   const flashTimerRef = React.useRef<number | null>(null)
 
   React.useEffect(() => {
-    setAnnotations(initialAnnotations)
+    setRawAnnotations(initialAnnotations)
   }, [initialAnnotations, entrySlug])
+
+  const annotations = React.useMemo(
+    () => sortAnnotationsByPosition(rawAnnotations, blockOrder, mode === 'en' || mode === 'en-zh'),
+    [rawAnnotations, blockOrder, mode],
+  )
 
   const fetchAnnotationsFromBff = React.useCallback(async () => {
     try {
@@ -215,7 +230,7 @@ export function AnnotationProvider({
       if (!res.ok) return
       const data = (await res.json()) as { docs?: LibAnnotation[] }
       if (Array.isArray(data.docs)) {
-        setAnnotations(data.docs)
+        setRawAnnotations(data.docs)
       }
     } catch {
       // Keep current state on network failure
@@ -582,7 +597,7 @@ export function AnnotationProvider({
       setUnlocked(false)
       setRole('guest')
       setPendingSelection(null)
-      setAnnotations((prev) => prev.filter((item) => item.visibility === 'public'))
+      setRawAnnotations((prev) => prev.filter((item) => item.visibility === 'public'))
     }
   }, [])
 
@@ -592,6 +607,10 @@ export function AnnotationProvider({
       color: LibAnnotationColor
       note?: string
       visibility?: LibAnnotationVisibility
+      openPopover?: {
+        rect: { top: number; left: number; bottom: number; width: number }
+        placement?: 'above' | 'below'
+      }
     }): Promise<LibAnnotation | null> => {
       const res = await fetch('/api/annotations', {
         method: 'POST',
@@ -609,8 +628,15 @@ export function AnnotationProvider({
       const data = (await res.json()) as { doc?: LibAnnotation }
       if (!data.doc) return null
 
-      setAnnotations((prev) => [...prev, data.doc!])
+      setRawAnnotations((prev) => [...prev, data.doc!])
       setPendingSelection(null)
+      if (input.openPopover) {
+        setActivePopover({
+          annotations: [data.doc],
+          rect: input.openPopover.rect,
+          placement: input.openPopover.placement,
+        })
+      }
       window.getSelection()?.removeAllRanges()
       return data.doc
     },
@@ -635,7 +661,7 @@ export function AnnotationProvider({
       const data = (await res.json()) as { doc?: LibAnnotation }
       if (!data.doc) return null
 
-      setAnnotations((prev) => prev.map((item) => (item.id === id ? data.doc! : item)))
+      setRawAnnotations((prev) => prev.map((item) => (item.id === id ? data.doc! : item)))
       return data.doc
     },
     [],
@@ -646,7 +672,7 @@ export function AnnotationProvider({
       method: 'DELETE',
     })
     if (!res.ok) return false
-    setAnnotations((prev) => prev.filter((item) => item.id !== id))
+    setRawAnnotations((prev) => prev.filter((item) => item.id !== id))
     return true
   }, [])
 

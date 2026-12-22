@@ -15,6 +15,7 @@ import {
 } from '@/components/reader/SeriesChapterShell'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
+import { extractBlockOrder } from '@/lib/annotations'
 import {
   getEntryBySlug,
   getPublicAnnotationsByEntrySlug,
@@ -78,6 +79,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
   const nextGroup = nextChapter?.sectionGroup?.trim() || null
 
   const toc = extractToc(entry.contentBlocks ?? [])
+  const blockOrder = extractBlockOrder(entry.contentBlocks ?? [])
   const domain = getDomainMeta(entry.domain)
 
   const sidebarSeries = {
@@ -97,6 +99,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
     <AnnotationProvider
       entrySlug={entry.slug}
       entryTitle={entry.title}
+      blockOrder={blockOrder}
       initialAnnotations={initialAnnotations}
     >
       <div className="lib-container pb-24 pt-6 xl:pb-10">

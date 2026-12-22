@@ -183,6 +183,16 @@ html.dark .shiki-wrapper pre.shiki span {
 .bi-prose > p:last-child {
   margin-bottom: 0;
 }
+.bi-prose.prose a strong,
+.bi-prose.prose a b,
+.bi-prose.prose a em {
+  color: inherit;
+}
+.bi-prose.prose strong a,
+.bi-prose.prose b a,
+.bi-prose.prose em a {
+  font-weight: inherit;
+}
 
 /* CSS Custom Highlight API — low-saturation academic highlighter palette */
 ::highlight(lib-hl-amber) {

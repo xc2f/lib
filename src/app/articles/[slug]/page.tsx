@@ -12,6 +12,7 @@ import { MobileReaderDock } from '@/components/reader/MobileReaderDock'
 import { ReaderSidebarPanel } from '@/components/reader/ReaderSidebarPanel'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
+import { extractBlockOrder } from '@/lib/annotations'
 import {
   getArticles,
   getEntryBySlug,
@@ -56,12 +57,14 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
   ])
 
   const toc = extractToc(entry.contentBlocks ?? [])
+  const blockOrder = extractBlockOrder(entry.contentBlocks ?? [])
   const domain = getDomainMeta(entry.domain)
 
   return (
     <AnnotationProvider
       entrySlug={entry.slug}
       entryTitle={entry.title}
+      blockOrder={blockOrder}
       initialAnnotations={initialAnnotations}
     >
       <div className="lib-container pb-24 pt-6 lg:pb-10">
