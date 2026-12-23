@@ -655,7 +655,7 @@ function PopoverAnnotationItem({
             className={cn(
               'inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-colors active:scale-95',
               confirmDelete
-                ? 'bg-red-500/12 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
+                ? 'bg-red-500/15 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
                 : 'w-7 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
             )}
           >
@@ -870,7 +870,7 @@ function PopoverAnnotationItem({
               className={cn(
                 'inline-flex h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-colors',
                 confirmDelete
-                  ? 'bg-red-500/12 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
+                  ? 'bg-red-500/15 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
                   : 'w-6 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
               )}
             >

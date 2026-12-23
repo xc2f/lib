@@ -184,7 +184,7 @@ export function BilingualModeSwitcher({
   if (variant === 'panel') {
     return (
       <div className={cn('space-y-1.5', className)}>
-        <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
           <span>视图</span>
           <kbd
             title="按 B 键快速切换视图"

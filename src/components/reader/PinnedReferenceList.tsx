@@ -839,9 +839,7 @@ export function PinnedReferenceList({
             <kbd className="rounded border border-border/80 bg-muted/55 px-1 py-[1px] font-mono text-[10px] text-foreground/75">
               P
             </kbd>{' '}
-            {scope === 'series'
-              ? '框选区块固定在此对照，本专题内通用。'
-              : '框选区块固定在此对照。'}
+            框选区块固定在此对照。
           </p>
         ) : (
           <div className="space-y-2.5 pb-1">

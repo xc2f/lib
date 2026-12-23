@@ -412,7 +412,7 @@ export function PinnedStorageManagerModal() {
                           className={cn(
                             'inline-flex h-6 items-center justify-center rounded-md text-[11px] transition-colors',
                             scopeConfirming
-                              ? 'bg-red-500/12 px-2 font-medium text-red-600 dark:text-red-400'
+                              ? 'bg-red-500/15 px-2 font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
                               : 'w-6 text-muted-foreground/75 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
                           )}
                         >
@@ -473,7 +473,7 @@ export function PinnedStorageManagerModal() {
                                   className={cn(
                                     'inline-flex h-6 shrink-0 items-center justify-center rounded-md text-[11px] transition-all',
                                     chConfirming
-                                      ? 'bg-red-500/12 px-2 font-medium text-red-600 dark:text-red-400'
+                                      ? 'bg-red-500/15 px-2 font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
                                       : 'w-6 text-muted-foreground/65 opacity-80 hover:bg-red-500/10 hover:text-red-600 group-hover/ch:opacity-100 dark:hover:text-red-400',
                                   )}
                                 >
