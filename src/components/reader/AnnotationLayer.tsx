@@ -372,7 +372,7 @@ function SelectionToolbar() {
                   onClick={() =>
                     setVisibility((prev) => (prev === 'public' ? 'private' : 'public'))
                   }
-                  title={visibility === 'public' ? '当前公开可见，点击切换私有' : '当前仅站长可见，点击切换公开'}
+                  title={visibility === 'public' ? '当前公开可见，点击切换私有' : '当前私有，点击切换公开'}
                   className="inline-flex items-center gap-1 rounded-md border border-border/70 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {visibility === 'public' ? (
@@ -605,7 +605,7 @@ function PopoverAnnotationItem({
               type="button"
               disabled={busy}
               onClick={() => void handleToggleVisibility()}
-              title={item.visibility === 'public' ? '公开可见（点击切为私有）' : '仅站长可见（点击切为公开）'}
+              title={item.visibility === 'public' ? '公开可见（点击切为私有）' : '私有（点击切为公开）'}
               aria-label={item.visibility === 'public' ? '切换为私有' : '切换为公开'}
               className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
@@ -670,7 +670,7 @@ function PopoverAnnotationItem({
             )}
             {item.visibility === 'private' && (
               <span
-                title="仅站长可见"
+                title="私有"
                 className="inline-flex items-center rounded bg-muted/80 px-1 py-0.5 text-[10px] text-muted-foreground"
               >
                 <EyeOff className="h-2.5 w-2.5" />
@@ -718,7 +718,7 @@ function PopoverAnnotationItem({
             <div className="absolute -right-1 top-0 z-10 flex items-center gap-1">
               {item.visibility === 'private' && (
                 <span
-                  title="仅站长可见"
+                  title="私有"
                   className="inline-flex h-5 items-center rounded-full bg-muted/75 px-1.5 text-[10px] text-muted-foreground"
                 >
                   <EyeOff className="h-2.5 w-2.5" />
@@ -820,7 +820,7 @@ function PopoverAnnotationItem({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleToggleVisibility()}
-                title={item.visibility === 'public' ? '公开可见（点击切为私有）' : '仅站长可见（点击切为公开）'}
+                title={item.visibility === 'public' ? '公开可见（点击切为私有）' : '私有（点击切为公开）'}
                 aria-label={item.visibility === 'public' ? '切换为私有' : '切换为公开'}
                 className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >

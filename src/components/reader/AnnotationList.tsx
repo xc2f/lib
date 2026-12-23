@@ -172,7 +172,7 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
                   {item.visibility === 'private' && (
                     <span
                       className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground/75"
-                      title="仅站长可见"
+                      title="私有"
                     >
                       <EyeOff className="h-2.5 w-2.5" />
                       <span>私有</span>
@@ -309,8 +309,8 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
               <button
                 type="button"
                 onClick={() => setUnlockOpen((prev) => !prev)}
-                title="站长解锁划线编辑"
-                aria-label="站长解锁划线编辑"
+                title="解锁划线编辑"
+                aria-label="解锁划线编辑"
                 className="inline-flex items-center gap-1 text-muted-foreground/70 transition-colors hover:text-foreground"
               >
                 <Lock className="h-3 w-3" strokeWidth={1.75} />
