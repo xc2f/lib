@@ -58,7 +58,10 @@ export function MobileReaderDock({
     const syncDockOffset = () => {
       const isVisible = navEl.getBoundingClientRect().height > 0
       if (isVisible) {
-        document.documentElement.style.setProperty('--lib-dock-offset', '3.5rem')
+        document.documentElement.style.setProperty(
+          '--lib-dock-offset',
+          'max(3.5rem, calc(2.75rem + env(safe-area-inset-bottom)))',
+        )
       } else {
         document.documentElement.style.removeProperty('--lib-dock-offset')
       }
@@ -174,9 +177,12 @@ export function MobileReaderDock({
     touchStartYRef.current = null
   }
 
-  // Hide dock while annotation floating bars or sheets are active
+  // Hide dock while annotation floating bars, selection pin pill, or sheets are active
   const suppressedByOverlay = Boolean(
-    activeSheet || annotationCtx?.activePopover || annotationCtx?.pendingSelection,
+    activeSheet ||
+      annotationCtx?.activePopover ||
+      annotationCtx?.pendingSelection ||
+      pinnedCtx?.selectionPinActive,
   )
   const shouldShowDock = dockVisible && !suppressedByOverlay
 

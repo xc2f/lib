@@ -83,6 +83,8 @@ interface PinnedBlocksContextValue {
   setFloatingOpen: React.Dispatch<React.SetStateAction<boolean>>
   mobileExpanded: boolean
   setMobileExpanded: React.Dispatch<React.SetStateAction<boolean>>
+  selectionPinActive: boolean
+  setSelectionPinActive: React.Dispatch<React.SetStateAction<boolean>>
   jumpBackTarget: JumpBackTarget | null
   recordJumpOrigin: (customLabel?: string) => void
   jumpBack: () => void
@@ -148,6 +150,7 @@ export function PinnedBlocksProvider({
   const [marqueeActive, setMarqueeActive] = React.useState(false)
   const [floatingOpen, setFloatingOpen] = React.useState(false)
   const [mobileExpanded, setMobileExpanded] = React.useState(false)
+  const [selectionPinActive, setSelectionPinActive] = React.useState(false)
   const [jumpBackTarget, setJumpBackTarget] = React.useState<JumpBackTarget | null>(null)
   const tocRef = React.useRef(toc)
   tocRef.current = toc
@@ -159,6 +162,7 @@ export function PinnedBlocksProvider({
     setMarqueeActive(false)
     setFloatingOpen(false)
     setMobileExpanded(false)
+    setSelectionPinActive(false)
     setJumpBackTarget(null)
     try {
       const raw = window.sessionStorage.getItem(getStorageKey(entrySlug))
@@ -435,6 +439,8 @@ export function PinnedBlocksProvider({
       setFloatingOpen,
       mobileExpanded,
       setMobileExpanded,
+      selectionPinActive,
+      setSelectionPinActive,
       jumpBackTarget,
       recordJumpOrigin,
       jumpBack,
@@ -454,6 +460,7 @@ export function PinnedBlocksProvider({
       pinBlockIds,
       floatingOpen,
       mobileExpanded,
+      selectionPinActive,
       jumpBackTarget,
       recordJumpOrigin,
       jumpBack,

@@ -93,27 +93,27 @@ function useArticleCenterX(enabled: boolean): number | null {
 
 function SelectionPinPopover() {
   const pinnedCtx = useOptionalPinnedBlocks()
-  const jumpBackCenterX = useArticleCenterX(Boolean(pinnedCtx?.jumpBackTarget))
-  const [confirmMobileClear, setConfirmMobileClear] = React.useState(false)
-  const mobileConfirmTimerRef = React.useRef<number | null>(null)
-
-  React.useEffect(() => {
-    return () => {
-      if (mobileConfirmTimerRef.current !== null) {
-        window.clearTimeout(mobileConfirmTimerRef.current)
-      }
-    }
-  }, [])
-
-  React.useEffect(() => {
-    if ((pinnedCtx?.items.length ?? 0) === 0) {
-      setConfirmMobileClear(false)
-    }
-  }, [pinnedCtx?.items.length])
   const annotationCtx = useOptionalAnnotations()
   const [draft, setDraft] = React.useState<SelectionDraft | null>(null)
   const pendingSelectionRef = React.useRef(Boolean(annotationCtx?.pendingSelection))
   pendingSelectionRef.current = Boolean(annotationCtx?.pendingSelection)
+
+  const isVisible = Boolean(
+    pinnedCtx &&
+      !pinnedCtx.marqueeActive &&
+      draft &&
+      !annotationCtx?.pendingSelection,
+  )
+
+  const setSelectionPinActive = pinnedCtx?.setSelectionPinActive
+
+  React.useEffect(() => {
+    if (!setSelectionPinActive) return
+    setSelectionPinActive(isVisible)
+    return () => {
+      setSelectionPinActive(false)
+    }
+  }, [setSelectionPinActive, isVisible])
 
   // Yield immediately whenever the full annotation selection toolbar or marquee mode is active
   React.useEffect(() => {
@@ -197,20 +197,31 @@ function SelectionPinPopover() {
       }, 28)
     }
 
-    const handleMouseDown = (event: MouseEvent) => {
+    const handlePointerDownOutside = (event: MouseEvent | TouchEvent) => {
       if (isInsideAnnotationUi(event.target)) return
       setDraft(null)
     }
 
+    const handleSelectionChange = () => {
+      const sel = window.getSelection()
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0 || !sel.toString().trim()) {
+        setDraft(null)
+      }
+    }
+
     document.addEventListener('mouseup', handleSelectionEnd)
     document.addEventListener('touchend', handleSelectionEnd)
-    document.addEventListener('mousedown', handleMouseDown)
+    document.addEventListener('mousedown', handlePointerDownOutside)
+    document.addEventListener('touchstart', handlePointerDownOutside, { passive: true })
+    document.addEventListener('selectionchange', handleSelectionChange)
 
     return () => {
       if (timer !== null) window.clearTimeout(timer)
       document.removeEventListener('mouseup', handleSelectionEnd)
       document.removeEventListener('touchend', handleSelectionEnd)
-      document.removeEventListener('mousedown', handleMouseDown)
+      document.removeEventListener('mousedown', handlePointerDownOutside)
+      document.removeEventListener('touchstart', handlePointerDownOutside)
+      document.removeEventListener('selectionchange', handleSelectionChange)
     }
   }, [pinnedCtx])
 
@@ -1099,6 +1110,302 @@ function FloatingPinnedPanel({
   )
 }
 
+const MOBILE_TRAY_HEIGHT_STORAGE_KEY = 'lib-pinned-mobile-height-vh'
+const MOBILE_TRAY_MIN_VH = 16
+const MOBILE_TRAY_MAX_VH = 72
+const MOBILE_TRAY_MIN_PX = 108
+const MOBILE_TRAY_COLLAPSE_PX = 68
+
+interface MobilePinnedTrayProps {
+  hideMobileBarClass: string
+}
+
+function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
+  const pinnedCtx = useOptionalPinnedBlocks()
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const [confirmClear, setConfirmClear] = React.useState(false)
+  const confirmTimerRef = React.useRef<number | null>(null)
+
+  const [savedHeightVh, setSavedHeightVh] = React.useState<number | null>(null)
+  const [dragHeightPx, setDragHeightPx] = React.useState<number | null>(null)
+  const [resizing, setResizing] = React.useState(false)
+  const lastTapTimeRef = React.useRef<number>(0)
+  const dragStateRef = React.useRef<{
+    pointerId: number
+    startY: number
+    startHeight: number
+    latestHeight: number
+    moved: boolean
+  } | null>(null)
+
+  // Restore saved height preference once on mount
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(MOBILE_TRAY_HEIGHT_STORAGE_KEY)
+      if (raw) {
+        const parsed = Number(raw)
+        if (Number.isFinite(parsed)) {
+          setSavedHeightVh(clamp(parsed, MOBILE_TRAY_MIN_VH, MOBILE_TRAY_MAX_VH))
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [])
+
+  React.useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current !== null) {
+        window.clearTimeout(confirmTimerRef.current)
+      }
+    }
+  }, [])
+
+  React.useEffect(() => {
+    if ((pinnedCtx?.items.length ?? 0) === 0) {
+      setConfirmClear(false)
+    }
+  }, [pinnedCtx?.items.length])
+
+  if (!pinnedCtx || !pinnedCtx.mobileExpanded) return null
+
+  const { items, clearAll, setMobileExpanded } = pinnedCtx
+
+  const persistHeightVh = (nextVh: number | null) => {
+    setSavedHeightVh(nextVh)
+    try {
+      if (nextVh === null) {
+        window.localStorage.removeItem(MOBILE_TRAY_HEIGHT_STORAGE_KEY)
+      } else {
+        window.localStorage.setItem(MOBILE_TRAY_HEIGHT_STORAGE_KEY, String(nextVh))
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const handleResizePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return
+    const contentEl = contentRef.current
+    if (!contentEl) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const startHeight = Math.round(contentEl.getBoundingClientRect().height)
+    dragStateRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startHeight,
+      latestHeight: startHeight,
+      moved: false,
+    }
+    setDragHeightPx(startHeight)
+    setResizing(true)
+  }
+
+  const handleResizePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragStateRef.current
+    if (!state || state.pointerId !== event.pointerId) return
+    const deltaY = event.clientY - state.startY
+    if (!state.moved && Math.abs(deltaY) < 4) return
+    state.moved = true
+    const maxPx = Math.max(
+      MOBILE_TRAY_MIN_PX,
+      Math.round((window.innerHeight * MOBILE_TRAY_MAX_VH) / 100),
+    )
+    const rawHeight = Math.round(state.startHeight + deltaY)
+    const clamped = clamp(rawHeight, 40, maxPx)
+    state.latestHeight = clamped
+    setDragHeightPx(clamped)
+  }
+
+  const finishResize = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const state = dragStateRef.current
+    if (!state || state.pointerId !== event.pointerId) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    const { latestHeight: finalHeight, moved } = state
+    dragStateRef.current = null
+    setResizing(false)
+    setDragHeightPx(null)
+
+    if (cancelled) return
+
+    if (!moved) {
+      const now = Date.now()
+      if (now - lastTapTimeRef.current < 320) {
+        lastTapTimeRef.current = 0
+        persistHeightVh(null)
+      } else {
+        lastTapTimeRef.current = now
+      }
+      return
+    }
+
+    lastTapTimeRef.current = 0
+
+    if (finalHeight < MOBILE_TRAY_COLLAPSE_PX) {
+      setMobileExpanded(false)
+      return
+    }
+
+    const minPx = Math.max(
+      MOBILE_TRAY_MIN_PX,
+      Math.round((window.innerHeight * MOBILE_TRAY_MIN_VH) / 100),
+    )
+    const maxPx = Math.max(
+      minPx,
+      Math.round((window.innerHeight * MOBILE_TRAY_MAX_VH) / 100),
+    )
+    const clampedPx = clamp(finalHeight, minPx, maxPx)
+    const nextVh = Math.round((clampedPx / Math.max(window.innerHeight, 1)) * 100)
+    persistHeightVh(clamp(nextVh, MOBILE_TRAY_MIN_VH, MOBILE_TRAY_MAX_VH))
+  }
+
+  const handleResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const current = savedHeightVh ?? 42
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      persistHeightVh(clamp(current + 5, MOBILE_TRAY_MIN_VH, MOBILE_TRAY_MAX_VH))
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      persistHeightVh(clamp(current - 5, MOBILE_TRAY_MIN_VH, MOBILE_TRAY_MAX_VH))
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      persistHeightVh(null)
+    }
+  }
+
+  const willCollapse = resizing && dragHeightPx !== null && dragHeightPx < MOBILE_TRAY_COLLAPSE_PX
+  const contentStyle: React.CSSProperties | undefined =
+    dragHeightPx !== null
+      ? { height: dragHeightPx }
+      : savedHeightVh !== null
+        ? { height: `${savedHeightVh}vh` }
+        : undefined
+
+  return (
+    <div
+      data-annotation-ui="true"
+      className={cn(
+        'animate-in fade-in-0 slide-in-from-top-2 fixed inset-x-0 top-0 z-50 border-b border-border/85 bg-background shadow-[0_10px_28px_-12px_rgba(0,0,0,0.16)] duration-150 dark:bg-card dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.68)]',
+        resizing && 'shadow-[0_16px_36px_-12px_rgba(0,0,0,0.22)] dark:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.78)]',
+        hideMobileBarClass,
+      )}
+    >
+      <div className="lib-container py-0">
+        <div className="flex h-10 items-center justify-between gap-2 text-xs">
+          <div className="flex min-w-0 items-center gap-1.5 text-foreground/90">
+            <Pin className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.8} />
+            <span className="font-medium">已钉住</span>
+            {items.length > 0 && (
+              <span className="tabular-nums text-[11px] text-muted-foreground">
+                {items.length}
+              </span>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!confirmClear) {
+                    setConfirmClear(true)
+                    if (confirmTimerRef.current !== null) {
+                      window.clearTimeout(confirmTimerRef.current)
+                    }
+                    confirmTimerRef.current = window.setTimeout(() => {
+                      setConfirmClear(false)
+                      confirmTimerRef.current = null
+                    }, 3000)
+                    return
+                  }
+                  if (confirmTimerRef.current !== null) {
+                    window.clearTimeout(confirmTimerRef.current)
+                    confirmTimerRef.current = null
+                  }
+                  setConfirmClear(false)
+                  clearAll()
+                }}
+                aria-label={confirmClear ? '再次点击确认清空全部' : '清空全部钉住内容'}
+                title={confirmClear ? '再次点击确认清空' : '清空全部'}
+                className={cn(
+                  'inline-flex h-7 shrink-0 items-center justify-center rounded-md transition-colors',
+                  confirmClear
+                    ? 'gap-1 bg-red-500/10 px-2 text-[11px] font-medium text-red-600 dark:text-red-400'
+                    : 'w-7 text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                )}
+              >
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {confirmClear && <span>确认清空</span>}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileExpanded(false)}
+              aria-label="收起钉住对照"
+              title="收起"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            >
+              <X className="h-4 w-4" strokeWidth={1.8} />
+            </button>
+          </div>
+        </div>
+
+        <div
+          ref={contentRef}
+          style={contentStyle}
+          className={cn(
+            'flex min-h-0 flex-col border-t border-border/60 pt-2.5',
+            !contentStyle && 'max-h-[42vh]',
+          )}
+        >
+          {items.length === 0 ? (
+            <p className="py-1.5 text-xs leading-relaxed text-muted-foreground/80">
+              点击公式、代码、插图或提示框旁的图钉，或划选任意正文文字即可钉住对照。
+            </p>
+          ) : (
+            <PinnedReferenceList variant="mobile" className="min-h-0 flex-1" />
+          )}
+        </div>
+
+        {/* Bottom drag handle to resize height (double-tap to reset, drag up past threshold to collapse) */}
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="horizontal"
+          aria-label="上下拖动调整已钉住窗口高度，双击恢复默认"
+          aria-valuenow={savedHeightVh ?? 42}
+          aria-valuemin={MOBILE_TRAY_MIN_VH}
+          aria-valuemax={MOBILE_TRAY_MAX_VH}
+          title="上下拖动调整高度，双击恢复默认"
+          onPointerDown={handleResizePointerDown}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={(e) => finishResize(e, false)}
+          onPointerCancel={(e) => finishResize(e, true)}
+          onDoubleClick={() => persistHeightVh(null)}
+          onKeyDown={handleResizeKeyDown}
+          className="group/handle flex h-5 w-full cursor-ns-resize touch-none select-none items-center justify-center focus-visible:outline-none"
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              'h-1 rounded-full transition-all duration-150',
+              willCollapse
+                ? 'w-6 bg-muted-foreground/35'
+                : resizing
+                  ? 'w-12 bg-primary/65'
+                  : 'w-9 bg-border/85 group-hover/handle:bg-muted-foreground/55 group-focus-visible/handle:bg-primary/65',
+            )}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 interface PinnedReferenceOverlaysProps {
   /** Breakpoint at which the desktop sidebar becomes visible (mobile top bar hides above it). */
   sidebarBreakpoint?: 'lg' | 'xl'
@@ -1109,22 +1416,6 @@ export function PinnedReferenceOverlays({
 }: PinnedReferenceOverlaysProps) {
   const pinnedCtx = useOptionalPinnedBlocks()
   const jumpBackCenterX = useArticleCenterX(Boolean(pinnedCtx?.jumpBackTarget))
-  const [confirmMobileClear, setConfirmMobileClear] = React.useState(false)
-  const mobileConfirmTimerRef = React.useRef<number | null>(null)
-
-  React.useEffect(() => {
-    return () => {
-      if (mobileConfirmTimerRef.current !== null) {
-        window.clearTimeout(mobileConfirmTimerRef.current)
-      }
-    }
-  }, [])
-
-  React.useEffect(() => {
-    if ((pinnedCtx?.items.length ?? 0) === 0) {
-      setConfirmMobileClear(false)
-    }
-  }, [pinnedCtx?.items.length])
 
   // Auto-expand mobile bar when a new block is pinned while sidebar is hidden
   React.useEffect(() => {
@@ -1155,10 +1446,6 @@ export function PinnedReferenceOverlays({
   if (!pinnedCtx) return null
 
   const {
-    items,
-    clearAll,
-    mobileExpanded,
-    setMobileExpanded,
     jumpBackTarget,
     jumpBack,
     dismissJumpBack,
@@ -1172,88 +1459,8 @@ export function PinnedReferenceOverlays({
       <SelectionPinPopover />
       <MarqueeSelectOverlay />
 
-      {/* Mobile / narrow-viewport top-anchored reference tray (only shown when expanded, never floats mid-screen) */}
-      {mobileExpanded && (
-        <div
-          data-annotation-ui="true"
-          className={cn(
-            'animate-in fade-in-0 slide-in-from-top-2 fixed inset-x-0 top-0 z-50 border-b border-border/85 bg-background shadow-[0_10px_28px_-12px_rgba(0,0,0,0.16)] duration-150 dark:bg-card dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.68)]',
-            hideMobileBarClass,
-          )}
-        >
-          <div className="lib-container py-0">
-            <div className="flex h-10 items-center justify-between gap-2 text-xs">
-              <div className="flex min-w-0 items-center gap-1.5 text-foreground/90">
-                <Pin className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.8} />
-                <span className="font-medium">已钉住</span>
-                {items.length > 0 && (
-                  <span className="tabular-nums text-[11px] text-muted-foreground">
-                    {items.length}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1">
-                {items.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!confirmMobileClear) {
-                        setConfirmMobileClear(true)
-                        if (mobileConfirmTimerRef.current !== null) {
-                          window.clearTimeout(mobileConfirmTimerRef.current)
-                        }
-                        mobileConfirmTimerRef.current = window.setTimeout(() => {
-                          setConfirmMobileClear(false)
-                          mobileConfirmTimerRef.current = null
-                        }, 3000)
-                        return
-                      }
-                      if (mobileConfirmTimerRef.current !== null) {
-                        window.clearTimeout(mobileConfirmTimerRef.current)
-                        mobileConfirmTimerRef.current = null
-                      }
-                      setConfirmMobileClear(false)
-                      clearAll()
-                    }}
-                    aria-label={confirmMobileClear ? '再次点击确认清空全部' : '清空全部钉住内容'}
-                    title={confirmMobileClear ? '再次点击确认清空' : '清空全部'}
-                    className={cn(
-                      'inline-flex h-7 shrink-0 items-center justify-center rounded-md transition-colors',
-                      confirmMobileClear
-                        ? 'gap-1 bg-red-500/10 px-2 text-[11px] font-medium text-red-600 dark:text-red-400'
-                        : 'w-7 text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-                    )}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    {confirmMobileClear && <span>确认清空</span>}
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setMobileExpanded(false)}
-                  aria-label="收起钉住对照"
-                  title="收起"
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
-                >
-                  <X className="h-4 w-4" strokeWidth={1.8} />
-                </button>
-              </div>
-            </div>
-
-            <div className="border-t border-border/60 py-2.5">
-              {items.length === 0 ? (
-                <p className="py-1.5 text-xs leading-relaxed text-muted-foreground/80">
-                  点击公式、代码、插图或提示框旁的图钉，或划选任意正文文字即可钉住对照。
-                </p>
-              ) : (
-                <PinnedReferenceList variant="mobile" className="max-h-[42vh]" />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Mobile / narrow-viewport top-anchored reference tray (resizable height, never floats mid-screen) */}
+      <MobilePinnedTray hideMobileBarClass={hideMobileBarClass} />
 
       {/* Desktop wide floating reference panel (draggable) */}
       <FloatingPinnedPanel showDesktopFloatClass={showDesktopFloatClass} />
