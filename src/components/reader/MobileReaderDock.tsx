@@ -50,17 +50,30 @@ export function MobileReaderDock({
   const pinCount = pinnedCtx?.items.length ?? 0
   const pinExpanded = pinnedCtx?.mobileExpanded ?? false
 
-  // Signal BackToTop to lift above the floating dock whenever the dock is actually visible
+  const suppressedByOverlay = Boolean(
+    activeSheet ||
+      annotationCtx?.activePopover ||
+      annotationCtx?.pendingSelection ||
+      pinnedCtx?.selectionPinActive,
+  )
+  const shouldShowDock = dockVisible && !suppressedByOverlay
+
+  // Signal BackToTop & JumpBack pill to lift above the floating dock whenever the dock is actually visible
   React.useEffect(() => {
     const navEl = dockNavRef.current
     if (!navEl) return
 
     const syncDockOffset = () => {
-      const isVisible = navEl.getBoundingClientRect().height > 0
-      if (isVisible) {
+      const isRendered = navEl.getBoundingClientRect().height > 0
+      if (isRendered && shouldShowDock) {
         document.documentElement.style.setProperty(
           '--lib-dock-offset',
           'max(3.5rem, calc(2.75rem + env(safe-area-inset-bottom)))',
+        )
+      } else if (isRendered) {
+        document.documentElement.style.setProperty(
+          '--lib-dock-offset',
+          'env(safe-area-inset-bottom, 0px)',
         )
       } else {
         document.documentElement.style.removeProperty('--lib-dock-offset')
@@ -77,7 +90,7 @@ export function MobileReaderDock({
       window.removeEventListener('resize', syncDockOffset)
       document.documentElement.style.removeProperty('--lib-dock-offset')
     }
-  }, [])
+  }, [shouldShowDock])
 
   // Smart scroll show/hide: hide on downward scroll, reveal on upward scroll or near top/bottom
   React.useEffect(() => {
@@ -177,15 +190,6 @@ export function MobileReaderDock({
     touchStartYRef.current = null
   }
 
-  // Hide dock while annotation floating bars, selection pin pill, or sheets are active
-  const suppressedByOverlay = Boolean(
-    activeSheet ||
-      annotationCtx?.activePopover ||
-      annotationCtx?.pendingSelection ||
-      pinnedCtx?.selectionPinActive,
-  )
-  const shouldShowDock = dockVisible && !suppressedByOverlay
-
   return (
     <>
       {/* Floating capsule dock */}
@@ -203,7 +207,7 @@ export function MobileReaderDock({
           ref={dockNavRef}
           aria-label="阅读快捷工具栏"
           className={cn(
-            'inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-background/92 p-1 text-[11.5px] shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-background/85 dark:bg-card/92 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)] sm:text-xs',
+            'inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-background/95 p-1 text-[11.5px] shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)] dark:supports-[backdrop-filter]:bg-card/90 sm:text-xs',
             shouldShowDock ? 'pointer-events-auto' : 'pointer-events-none',
           )}
         >
@@ -268,7 +272,7 @@ export function MobileReaderDock({
             aria-expanded={pinExpanded}
             aria-label={`查看已钉住内容（${pinCount} 处）`}
             className={cn(
-              'relative inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-border/80 bg-background/92 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md transition-colors active:scale-95 supports-[backdrop-filter]:bg-background/85 dark:bg-card/92 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)] sm:h-[46px] sm:w-[46px]',
+              'relative inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-border/80 bg-background/95 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md transition-colors active:scale-95 supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)] dark:supports-[backdrop-filter]:bg-card/90 sm:h-[46px] sm:w-[46px]',
               shouldShowDock ? 'pointer-events-auto' : 'pointer-events-none',
               pinExpanded
                 ? 'border-primary/40 text-primary'

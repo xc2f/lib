@@ -122,82 +122,93 @@ function SelectionPinPopover() {
     }
   }, [annotationCtx?.pendingSelection, pinnedCtx?.marqueeActive])
 
+  const hasPinnedCtx = Boolean(pinnedCtx)
+  const marqueeActive = Boolean(pinnedCtx?.marqueeActive)
+
   React.useEffect(() => {
-    if (!pinnedCtx || pinnedCtx.marqueeActive) return
+    if (!hasPinnedCtx || marqueeActive) return
     let timer: number | null = null
+
+    const readSelectionDraft = () => {
+      if (pendingSelectionRef.current) {
+        setDraft(null)
+        return
+      }
+
+      const sel = window.getSelection()
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        setDraft(null)
+        return
+      }
+
+      const text = sel.toString().trim()
+      if (text.length < 2) {
+        setDraft(null)
+        return
+      }
+
+      const range = sel.getRangeAt(0)
+      const startEl = getElementFromNode(range.startContainer)
+      const endEl = getElementFromNode(range.endContainer)
+      if (!startEl || !endEl) {
+        setDraft(null)
+        return
+      }
+
+      const startRoot = startEl.closest('.bi-article-content')
+      const endRoot = endEl.closest('.bi-article-content')
+      if (!startRoot || startRoot !== endRoot) {
+        setDraft(null)
+        return
+      }
+
+      if (
+        startEl.closest('input, textarea, select, [contenteditable="true"]') ||
+        endEl.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        setDraft(null)
+        return
+      }
+
+      const rawRect = range.getBoundingClientRect()
+      if (rawRect.width < 2 && rawRect.height < 2) {
+        setDraft(null)
+        return
+      }
+
+      const locateBlockId =
+        startEl.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
+        endEl.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
+        null
+
+      setDraft({
+        text: text.length > 1600 ? `${text.slice(0, 1600)}…` : text,
+        locateBlockId,
+        rect: {
+          top: rawRect.top + window.scrollY,
+          bottom: rawRect.bottom + window.scrollY,
+          left: rawRect.left + window.scrollX,
+          width: rawRect.width,
+          viewportTop: rawRect.top,
+        },
+      })
+    }
+
+    const scheduleRead = (delayMs: number) => {
+      if (timer !== null) window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        timer = null
+        readSelectionDraft()
+      }, delayMs)
+    }
 
     const handleSelectionEnd = (event: MouseEvent | TouchEvent) => {
       if (isInsideAnnotationUi(event.target)) return
-      if (timer !== null) window.clearTimeout(timer)
-
       // Run slightly after AnnotationProvider (10ms) so unlocked single-block selections use the full toolbar
-      timer = window.setTimeout(() => {
-        if (pendingSelectionRef.current) {
-          setDraft(null)
-          return
-        }
-
-        const sel = window.getSelection()
-        if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-          setDraft(null)
-          return
-        }
-
-        const text = sel.toString().trim()
-        if (text.length < 2) {
-          setDraft(null)
-          return
-        }
-
-        const range = sel.getRangeAt(0)
-        const startEl = getElementFromNode(range.startContainer)
-        const endEl = getElementFromNode(range.endContainer)
-        if (!startEl || !endEl) {
-          setDraft(null)
-          return
-        }
-
-        const startRoot = startEl.closest('.bi-article-content')
-        const endRoot = endEl.closest('.bi-article-content')
-        if (!startRoot || startRoot !== endRoot) {
-          setDraft(null)
-          return
-        }
-
-        if (
-          startEl.closest('input, textarea, select, [contenteditable="true"]') ||
-          endEl.closest('input, textarea, select, [contenteditable="true"]')
-        ) {
-          setDraft(null)
-          return
-        }
-
-        const rawRect = range.getBoundingClientRect()
-        if (rawRect.width < 2 && rawRect.height < 2) {
-          setDraft(null)
-          return
-        }
-
-        const locateBlockId =
-          startEl.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
-          endEl.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
-          null
-
-        setDraft({
-          text: text.length > 1600 ? `${text.slice(0, 1600)}…` : text,
-          locateBlockId,
-          rect: {
-            top: rawRect.top + window.scrollY,
-            bottom: rawRect.bottom + window.scrollY,
-            left: rawRect.left + window.scrollX,
-            width: rawRect.width,
-            viewportTop: rawRect.top,
-          },
-        })
-      }, 28)
+      scheduleRead(28)
     }
 
-    const handlePointerDownOutside = (event: MouseEvent | TouchEvent) => {
+    const handleMouseDown = (event: MouseEvent) => {
       if (isInsideAnnotationUi(event.target)) return
       setDraft(null)
     }
@@ -205,25 +216,30 @@ function SelectionPinPopover() {
     const handleSelectionChange = () => {
       const sel = window.getSelection()
       if (!sel || sel.isCollapsed || sel.rangeCount === 0 || !sel.toString().trim()) {
+        if (timer !== null) {
+          window.clearTimeout(timer)
+          timer = null
+        }
         setDraft(null)
+        return
       }
+      // Mobile browsers often fire selectionchange without touchend when dragging selection handles
+      scheduleRead(80)
     }
 
     document.addEventListener('mouseup', handleSelectionEnd)
     document.addEventListener('touchend', handleSelectionEnd)
-    document.addEventListener('mousedown', handlePointerDownOutside)
-    document.addEventListener('touchstart', handlePointerDownOutside, { passive: true })
+    document.addEventListener('mousedown', handleMouseDown)
     document.addEventListener('selectionchange', handleSelectionChange)
 
     return () => {
       if (timer !== null) window.clearTimeout(timer)
       document.removeEventListener('mouseup', handleSelectionEnd)
       document.removeEventListener('touchend', handleSelectionEnd)
-      document.removeEventListener('mousedown', handlePointerDownOutside)
-      document.removeEventListener('touchstart', handlePointerDownOutside)
+      document.removeEventListener('mousedown', handleMouseDown)
       document.removeEventListener('selectionchange', handleSelectionChange)
     }
-  }, [pinnedCtx])
+  }, [hasPinnedCtx, marqueeActive])
 
   React.useEffect(() => {
     if (!draft) return
@@ -387,23 +403,6 @@ function collectIntersectingBlocks(box: MarqueeBox): string[] {
 
 function MarqueeSelectOverlay() {
   const pinnedCtx = useOptionalPinnedBlocks()
-  const jumpBackCenterX = useArticleCenterX(Boolean(pinnedCtx?.jumpBackTarget))
-  const [confirmMobileClear, setConfirmMobileClear] = React.useState(false)
-  const mobileConfirmTimerRef = React.useRef<number | null>(null)
-
-  React.useEffect(() => {
-    return () => {
-      if (mobileConfirmTimerRef.current !== null) {
-        window.clearTimeout(mobileConfirmTimerRef.current)
-      }
-    }
-  }, [])
-
-  React.useEffect(() => {
-    if ((pinnedCtx?.items.length ?? 0) === 0) {
-      setConfirmMobileClear(false)
-    }
-  }, [pinnedCtx?.items.length])
   const [box, setBox] = React.useState<MarqueeBox | null>(null)
   const [hitCount, setHitCount] = React.useState(0)
   const boxRef = React.useRef<MarqueeBox | null>(null)
@@ -1415,6 +1414,7 @@ export function PinnedReferenceOverlays({
   sidebarBreakpoint = 'lg',
 }: PinnedReferenceOverlaysProps) {
   const pinnedCtx = useOptionalPinnedBlocks()
+  const annotationCtx = useOptionalAnnotations()
   const jumpBackCenterX = useArticleCenterX(Boolean(pinnedCtx?.jumpBackTarget))
 
   // Auto-expand mobile bar when a new block is pinned while sidebar is hidden
@@ -1446,10 +1446,15 @@ export function PinnedReferenceOverlays({
   if (!pinnedCtx) return null
 
   const {
+    selectionPinActive,
     jumpBackTarget,
     jumpBack,
     dismissJumpBack,
   } = pinnedCtx
+
+  const hideJumpBackForOverlay = Boolean(
+    selectionPinActive || annotationCtx?.pendingSelection || annotationCtx?.activePopover,
+  )
 
   const hideMobileBarClass = sidebarBreakpoint === 'xl' ? 'xl:hidden' : 'lg:hidden'
   const showDesktopFloatClass = sidebarBreakpoint === 'xl' ? 'hidden xl:flex' : 'hidden lg:flex'
@@ -1466,7 +1471,7 @@ export function PinnedReferenceOverlays({
       <FloatingPinnedPanel showDesktopFloatClass={showDesktopFloatClass} />
 
       {/* Jump-back capsule pill */}
-      {jumpBackTarget && (
+      {jumpBackTarget && !hideJumpBackForOverlay && (
         <div
           data-annotation-ui="true"
           style={
@@ -1475,18 +1480,21 @@ export function PinnedReferenceOverlays({
               : undefined
           }
           className={cn(
-            'pointer-events-none fixed bottom-[calc(1.5rem+var(--lib-dock-offset,0px))] z-30 flex max-w-[calc(100vw-2rem)] justify-center',
+            'pointer-events-none fixed bottom-[calc(1.25rem+var(--lib-dock-offset,0px))] z-30 flex max-w-[calc(100vw-2rem)] justify-center transition-[bottom] duration-200 ease-out',
             jumpBackCenterX === null && 'inset-x-0 px-4',
           )}
         >
-          <div className="animate-in fade-in-0 slide-in-from-bottom-2 pointer-events-auto inline-flex max-w-[min(90vw,360px)] items-center gap-1 rounded-full border border-border/85 bg-background/94 py-1 pl-3 pr-1.5 text-xs shadow-[0_8px_24px_-8px_rgba(0,0,0,0.16)] backdrop-blur-md duration-150 dark:bg-card/94 dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.65)]">
+          <div className="animate-in fade-in-0 slide-in-from-bottom-2 pointer-events-auto inline-flex h-8 max-w-[min(84vw,300px)] items-center gap-0.5 rounded-full border border-border/80 bg-background/95 pl-2.5 pr-1 text-[11.5px] shadow-[0_6px_20px_-6px_rgba(0,0,0,0.12),0_1px_4px_-1px_rgba(0,0,0,0.05)] backdrop-blur-md duration-150 supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_10px_26px_-6px_rgba(0,0,0,0.58)] dark:supports-[backdrop-filter]:bg-card/90">
             <button
               type="button"
               onClick={jumpBack}
               title="返回跳转前的位置 (Alt + ←)"
-              className="inline-flex min-w-0 items-center gap-1.5 py-1 text-foreground/90 transition-colors hover:text-primary"
+              className="group/jump inline-flex min-w-0 items-center gap-1.5 py-1 text-foreground/85 transition-colors hover:text-foreground"
             >
-              <Undo2 className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.8} />
+              <Undo2
+                className="h-3 w-3 shrink-0 text-muted-foreground transition-colors group-hover/jump:text-foreground"
+                strokeWidth={1.8}
+              />
               <span className="shrink-0 font-medium">返回刚才位置</span>
               {jumpBackTarget.label && jumpBackTarget.label !== '刚才位置' && (
                 <span className="truncate text-[11px] text-muted-foreground">
@@ -1498,9 +1506,9 @@ export function PinnedReferenceOverlays({
               type="button"
               onClick={dismissJumpBack}
               aria-label="关闭返回提示"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
             >
-              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <X className="h-3 w-3" strokeWidth={1.75} />
             </button>
           </div>
         </div>

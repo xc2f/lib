@@ -66,6 +66,12 @@ export interface JumpBackTarget {
   label: string
 }
 
+const JUMP_MIN_DISTANCE_PX = 240
+const JUMP_RETURN_PROXIMITY_PX = 160
+const JUMP_SETTLE_MS = 750
+const JUMP_PRESERVE_ORIGIN_MS = 10_000
+const JUMP_AUTO_DISMISS_MS = 18_000
+
 interface PinnedBlocksContextValue {
   items: PinnedBlockItem[]
   isPinned: (blockId: string) => boolean
@@ -86,7 +92,7 @@ interface PinnedBlocksContextValue {
   selectionPinActive: boolean
   setSelectionPinActive: React.Dispatch<React.SetStateAction<boolean>>
   jumpBackTarget: JumpBackTarget | null
-  recordJumpOrigin: (customLabel?: string) => void
+  recordJumpOrigin: (customLabel?: string, expectedNextY?: number) => void
   jumpBack: () => void
   dismissJumpBack: () => void
 }
@@ -152,6 +158,13 @@ export function PinnedBlocksProvider({
   const [mobileExpanded, setMobileExpanded] = React.useState(false)
   const [selectionPinActive, setSelectionPinActive] = React.useState(false)
   const [jumpBackTarget, setJumpBackTarget] = React.useState<JumpBackTarget | null>(null)
+  const [jumpBackRevision, setJumpBackRevision] = React.useState(0)
+  const jumpOriginMetaRef = React.useRef<{
+    recordedAt: number
+    settleUntil: number
+    settledY: number | null
+  }>({ recordedAt: 0, settleUntil: 0, settledY: null })
+  const pendingJumpCheckRef = React.useRef<number | null>(null)
   const tocRef = React.useRef(toc)
   tocRef.current = toc
   const blockCatalogRef = React.useRef<Map<string, PinnedBlockItem>>(new Map())
@@ -163,6 +176,10 @@ export function PinnedBlocksProvider({
     setFloatingOpen(false)
     setMobileExpanded(false)
     setSelectionPinActive(false)
+    if (pendingJumpCheckRef.current !== null) {
+      window.clearTimeout(pendingJumpCheckRef.current)
+      pendingJumpCheckRef.current = null
+    }
     setJumpBackTarget(null)
     try {
       const raw = window.sessionStorage.getItem(getStorageKey(entrySlug))
@@ -213,14 +230,68 @@ export function PinnedBlocksProvider({
     }
   }, [items.length])
 
-  const recordJumpOrigin = React.useCallback((customLabel?: string) => {
-    if (typeof window === 'undefined') return
-    const scrollY = Math.max(0, Math.round(window.scrollY))
-    const label = customLabel?.trim() || resolveCurrentSectionLabel(tocRef.current)
-    setJumpBackTarget({ scrollY, label })
-  }, [])
+  const recordJumpOrigin = React.useCallback(
+    (customLabel?: string, expectedNextY?: number) => {
+      if (typeof window === 'undefined') return
+      const originY = Math.max(0, Math.round(window.scrollY))
+
+      if (
+        typeof expectedNextY === 'number' &&
+        Math.abs(expectedNextY - originY) < JUMP_MIN_DISTANCE_PX
+      ) {
+        return
+      }
+
+      const label = customLabel?.trim() || resolveCurrentSectionLabel(tocRef.current)
+      const prevRecordedAt = jumpOriginMetaRef.current.recordedAt
+
+      const applyOrigin = () => {
+        const currentNow = Date.now()
+        setJumpBackTarget((prev) => {
+          if (prev && currentNow - prevRecordedAt < JUMP_PRESERVE_ORIGIN_MS) {
+            jumpOriginMetaRef.current = {
+              recordedAt: prevRecordedAt,
+              settleUntil: currentNow + JUMP_SETTLE_MS,
+              settledY: null,
+            }
+            return prev
+          }
+          jumpOriginMetaRef.current = {
+            recordedAt: currentNow,
+            settleUntil: currentNow + JUMP_SETTLE_MS,
+            settledY: null,
+          }
+          return { scrollY: originY, label }
+        })
+        setJumpBackRevision((rev) => rev + 1)
+      }
+
+      if (pendingJumpCheckRef.current !== null) {
+        window.clearTimeout(pendingJumpCheckRef.current)
+        pendingJumpCheckRef.current = null
+      }
+
+      if (typeof expectedNextY === 'number') {
+        applyOrigin()
+        return
+      }
+
+      // Unknown target Y (e.g. hash anchor): wait briefly and only show if actual scroll distance is meaningful
+      pendingJumpCheckRef.current = window.setTimeout(() => {
+        pendingJumpCheckRef.current = null
+        const afterY = Math.round(window.scrollY)
+        if (Math.abs(afterY - originY) < JUMP_MIN_DISTANCE_PX) return
+        applyOrigin()
+      }, 240)
+    },
+    [],
+  )
 
   const jumpBack = React.useCallback(() => {
+    if (pendingJumpCheckRef.current !== null) {
+      window.clearTimeout(pendingJumpCheckRef.current)
+      pendingJumpCheckRef.current = null
+    }
     setJumpBackTarget((current) => {
       if (!current) return null
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -233,8 +304,65 @@ export function PinnedBlocksProvider({
   }, [])
 
   const dismissJumpBack = React.useCallback(() => {
+    if (pendingJumpCheckRef.current !== null) {
+      window.clearTimeout(pendingJumpCheckRef.current)
+      pendingJumpCheckRef.current = null
+    }
     setJumpBackTarget(null)
   }, [])
+
+  // Allow global controls (such as BackToTop) to record jump origin without coupling to context
+  React.useEffect(() => {
+    const onRecordEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ label?: string; expectedNextY?: number }>).detail
+      recordJumpOrigin(detail?.label, detail?.expectedNextY)
+    }
+    window.addEventListener('lib:record-jump-origin', onRecordEvent)
+    return () => {
+      window.removeEventListener('lib:record-jump-origin', onRecordEvent)
+      if (pendingJumpCheckRef.current !== null) {
+        window.clearTimeout(pendingJumpCheckRef.current)
+        pendingJumpCheckRef.current = null
+      }
+    }
+  }, [recordJumpOrigin])
+
+  // Auto-dismiss jump-back pill after timeout, returning near origin, or reading far onward
+  React.useEffect(() => {
+    if (!jumpBackTarget) return
+
+    const autoDismissTimer = window.setTimeout(() => {
+      setJumpBackTarget(null)
+    }, JUMP_AUTO_DISMISS_MS)
+
+    const settleTimer = window.setTimeout(() => {
+      jumpOriginMetaRef.current.settledY = Math.round(window.scrollY)
+    }, JUMP_SETTLE_MS)
+
+    const onScroll = () => {
+      const now = Date.now()
+      if (now < jumpOriginMetaRef.current.settleUntil) return
+      const currentY = Math.round(window.scrollY)
+      if (Math.abs(currentY - jumpBackTarget.scrollY) <= JUMP_RETURN_PROXIMITY_PX) {
+        setJumpBackTarget(null)
+        return
+      }
+      const settledY = jumpOriginMetaRef.current.settledY
+      if (
+        settledY !== null &&
+        currentY - settledY > Math.max(window.innerHeight * 1.5, 900)
+      ) {
+        setJumpBackTarget(null)
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(autoDismissTimer)
+      window.clearTimeout(settleTimer)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [jumpBackTarget, jumpBackRevision])
 
   // Keyboard shortcut: Alt + ArrowLeft to jump back
   React.useEffect(() => {
@@ -403,11 +531,10 @@ export function PinnedBlocksProvider({
       )
       if (!targetEl) return
 
-      recordJumpOrigin()
-
       const rect = targetEl.getBoundingClientRect()
       const desiredTop = Math.max(104, Math.min(Math.round(window.innerHeight * 0.24), 220))
       const nextY = Math.max(0, Math.round(rect.top + window.scrollY - desiredTop))
+      recordJumpOrigin(undefined, nextY)
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       window.scrollTo({ top: nextY, behavior: reducedMotion ? 'auto' : 'smooth' })
 
