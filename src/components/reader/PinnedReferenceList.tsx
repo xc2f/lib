@@ -1,10 +1,13 @@
 'use client'
 
 import {
+  AlertTriangle,
+  ArrowUpRight,
   ArrowUpToLine,
   Check,
   Copy,
   GripVertical,
+  HardDrive,
   LocateFixed,
   Maximize2,
   Minimize2,
@@ -20,6 +23,7 @@ import {
   type PinnedBlockItem,
   useOptionalPinnedBlocks,
 } from '@/components/reader/PinnedBlocksProvider'
+import { formatStorageBytes } from '@/lib/pinned-storage'
 import { cn } from '@/lib/utils'
 
 function PinnedMathPreview({
@@ -277,13 +281,13 @@ function PinnedTextPreview({
     <div className="space-y-2">
       <InlineMarkdown
         content={primary}
-        className="text-[12.5px] leading-[1.7] text-foreground/90 [&_.bi-prose]:text-[12.5px] [&_.bi-prose_p]:my-1 [&_.bi-prose_p:first-child]:mt-0 [&_.bi-prose_p:last-child]:mb-0"
+        className="text-[12.5px] leading-[1.7] text-foreground/90 [&_p]:my-1 [&_p]:leading-[1.7] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
       />
       {secondary && (
         <div className="border-t border-border/50 pt-1.5">
           <InlineMarkdown
             content={secondary}
-            className="text-[11.5px] leading-[1.65] text-muted-foreground [&_.bi-prose]:text-[11.5px] [&_.bi-prose_p]:my-1 [&_.bi-prose_p:first-child]:mt-0 [&_.bi-prose_p:last-child]:mb-0"
+            className="text-[11.5px] leading-[1.65] text-muted-foreground [&_p]:my-1 [&_p]:leading-[1.65] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
           />
         </div>
       )}
@@ -292,7 +296,8 @@ function PinnedTextPreview({
           <span className="mr-1 font-medium text-foreground/80">译者注：</span>
           <InlineMarkdown
             content={translatorNote}
-            className="inline [&_.bi-prose]:inline [&_.bi-prose>p]:inline"
+            inline
+            className="text-[11.5px] leading-[1.6] text-muted-foreground [&_code]:text-[0.88em]"
           />
         </div>
       )}
@@ -399,6 +404,7 @@ function PinnedPayloadContent({
 
 function PinnedBlockCard({
   item,
+  currentEntrySlug,
   index,
   total,
   wide = false,
@@ -415,6 +421,7 @@ function PinnedBlockCard({
   onUnpin,
 }: {
   item: PinnedBlockItem
+  currentEntrySlug: string
   index?: number
   total?: number
   wide?: boolean
@@ -431,6 +438,18 @@ function PinnedBlockCard({
   onUnpin: (blockId: string) => void
 }) {
   const { payload } = item
+  const isCrossEntry = item.entrySlug !== currentEntrySlug
+  const canLocate = Boolean(item.blockId)
+  const locateLabel = isCrossEntry
+    ? wide && item.sectionTitle
+      ? `${item.entryTitle} · ${item.sectionTitle}`
+      : item.entryTitle || item.sectionTitle || '原处'
+    : item.sectionTitle || '原处'
+  const locateTitle = isCrossEntry
+    ? `前往「${item.entryTitle}」${item.sectionTitle ? ` · ${item.sectionTitle}` : ''} 定位原处`
+    : item.sectionTitle
+      ? `定位到「${item.sectionTitle}」`
+      : '定位到正文原处'
   const canMoveTop = Boolean(onMoveToTop && index !== undefined && index > 0)
   const canDrag = Boolean(draggable && index !== undefined && (total ?? 1) > 1)
 
@@ -439,7 +458,7 @@ function PinnedBlockCard({
         draggable: true,
         onDragStart: (event: React.DragEvent) => {
           event.dataTransfer.effectAllowed = 'move'
-          event.dataTransfer.setData('text/plain', item.blockId)
+          event.dataTransfer.setData('text/plain', item.id)
           onDragStart?.(index)
         },
         onDragOver: (event: React.DragEvent) => {
@@ -461,17 +480,21 @@ function PinnedBlockCard({
       <div
         {...dragProps}
         className={cn(
-          'group/card transition-all',
-          multiple
-            ? 'rounded-lg bg-muted/35 px-3 py-2.5 dark:bg-muted/25'
-            : 'py-0.5',
+          'group/card relative transition-all',
+          multiple ? 'py-2.5 first:pt-0.5 last:pb-0.5' : 'py-0.5',
           isDragging && 'opacity-45',
-          isDragOver && 'ring-1.5 ring-primary/60',
+          isDragOver && 'z-10 rounded-md bg-primary/[0.035]',
         )}
       >
+        {isDragOver && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 rounded-md ring-1 ring-inset ring-primary/60"
+          />
+        )}
         <div
           className={cn(
-            'mb-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground/85',
+            'mb-1.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground/85',
             canDrag && 'cursor-grab active:cursor-grabbing',
           )}
         >
@@ -488,15 +511,41 @@ function PinnedBlockCard({
               </span>
             )}
             <span className="shrink-0 font-medium text-foreground/80">
-              {item.label}
+              {item.kind === 'group' ? '组合' : item.label}
             </span>
-            {item.sectionTitle && (
+            {canLocate ? (
               <>
-                <span className="text-border">·</span>
-                <span title={item.sectionTitle} className="truncate">
-                  {item.sectionTitle}
-                </span>
+                <span className="shrink-0 text-border">·</span>
+                <button
+                  type="button"
+                  onClick={() => onLocate(item.id)}
+                  title={locateTitle}
+                  aria-label={locateTitle}
+                  className="group/locate -mx-1 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] text-muted-foreground/85 transition-colors hover:bg-background/75 hover:text-foreground"
+                >
+                  {isCrossEntry ? (
+                    <ArrowUpRight
+                      className="h-3 w-3 shrink-0 opacity-75 transition-opacity group-hover/locate:opacity-100"
+                      strokeWidth={1.75}
+                    />
+                  ) : (
+                    <LocateFixed
+                      className="h-2.5 w-2.5 shrink-0 opacity-70 transition-opacity group-hover/locate:opacity-100"
+                      strokeWidth={1.75}
+                    />
+                  )}
+                  <span className="truncate">{locateLabel}</span>
+                </button>
               </>
+            ) : (
+              item.sectionTitle && (
+                <>
+                  <span className="shrink-0 text-border">·</span>
+                  <span title={item.sectionTitle} className="truncate">
+                    {item.sectionTitle}
+                  </span>
+                </>
+              )
             )}
           </div>
 
@@ -504,7 +553,7 @@ function PinnedBlockCard({
             {canMoveTop && onMoveToTop && (
               <button
                 type="button"
-                onClick={() => onMoveToTop(item.blockId)}
+                onClick={() => onMoveToTop(item.id)}
                 aria-label="置顶"
                 title="置顶"
                 className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
@@ -514,16 +563,7 @@ function PinnedBlockCard({
             )}
             <button
               type="button"
-              onClick={() => onLocate(item.blockId)}
-              aria-label="定位到正文原处"
-              title="定位到正文原处"
-              className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
-            >
-              <LocateFixed className="h-3 w-3" strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              onClick={() => onUnpin(item.blockId)}
+              onClick={() => onUnpin(item.id)}
               aria-label="取消钉住"
               title="取消钉住"
               className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
@@ -542,9 +582,9 @@ function PinnedBlockCard({
     <div
       {...dragProps}
       className={cn(
-        'group/card rounded-lg border border-border/75 bg-card/85 transition-all hover:border-border',
+        'group/card overflow-hidden rounded-lg border border-border/75 bg-card/85 transition-all hover:border-border',
         isDragging && 'opacity-45',
-        isDragOver && 'border-primary/60 ring-1 ring-primary/40',
+        isDragOver && 'border-primary/60 ring-1 ring-inset ring-primary/45',
       )}
     >
       <div
@@ -561,15 +601,38 @@ function PinnedBlockCard({
             />
           )}
           <span className="shrink-0 rounded bg-muted/80 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-foreground/80">
-            {item.label}
+            {item.kind === 'group' ? '组合' : item.label}
           </span>
-          {item.sectionTitle && (
-            <span
-              title={item.sectionTitle}
-              className="truncate text-[11px] text-muted-foreground/85"
+          {canLocate ? (
+            <button
+              type="button"
+              onClick={() => onLocate(item.id)}
+              title={locateTitle}
+              aria-label={locateTitle}
+              className="group/locate -mx-1 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] text-muted-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground"
             >
-              {item.sectionTitle}
-            </span>
+              {isCrossEntry ? (
+                <ArrowUpRight
+                  className="h-3 w-3 shrink-0 opacity-75 transition-opacity group-hover/locate:opacity-100"
+                  strokeWidth={1.75}
+                />
+              ) : (
+                <LocateFixed
+                  className="h-2.5 w-2.5 shrink-0 opacity-70 transition-opacity group-hover/locate:opacity-100"
+                  strokeWidth={1.75}
+                />
+              )}
+              <span className="truncate">{locateLabel}</span>
+            </button>
+          ) : (
+            item.sectionTitle && (
+              <span
+                title={item.sectionTitle}
+                className="truncate text-[11px] text-muted-foreground/85"
+              >
+                {item.sectionTitle}
+              </span>
+            )
           )}
         </div>
 
@@ -577,7 +640,7 @@ function PinnedBlockCard({
           {canMoveTop && onMoveToTop && (
             <button
               type="button"
-              onClick={() => onMoveToTop(item.blockId)}
+              onClick={() => onMoveToTop(item.id)}
               aria-label="置顶"
               title="置顶"
               className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
@@ -587,16 +650,7 @@ function PinnedBlockCard({
           )}
           <button
             type="button"
-            onClick={() => onLocate(item.blockId)}
-            aria-label="定位到正文原处"
-            title="定位到正文原处"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
-          >
-            <LocateFixed className="h-3 w-3" strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onUnpin(item.blockId)}
+            onClick={() => onUnpin(item.id)}
             aria-label="取消钉住"
             title="取消钉住"
             className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
@@ -645,6 +699,8 @@ export function PinnedReferenceList({
   if (!pinnedCtx) return null
 
   const {
+    scope,
+    currentEntrySlug,
     items,
     unpin,
     moveToTop,
@@ -655,7 +711,38 @@ export function PinnedReferenceList({
     setMarqueeActive,
     floatingOpen,
     setFloatingOpen,
+    storageStats,
+    storageFull,
+    setManagerOpen,
   } = pinnedCtx
+
+  const showStorageAlert = storageFull || storageStats.isNearLimit
+  const storageAlertBanner = showStorageAlert ? (
+    <div
+      className={cn(
+        'mb-2.5 flex shrink-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] leading-snug',
+        storageFull
+          ? 'border-red-500/25 bg-red-500/[0.06] text-red-700 dark:text-red-300'
+          : 'border-amber-500/25 bg-amber-500/[0.06] text-amber-800 dark:text-amber-300',
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        <AlertTriangle className="h-3 w-3 shrink-0" strokeWidth={1.8} />
+        <span className="truncate">
+          {storageFull
+            ? '本地存储已满，当前未保存'
+            : `本地钉住占用较高 (${formatStorageBytes(storageStats.pinnedBytes)})`}
+        </span>
+      </span>
+      <button
+        type="button"
+        onClick={() => setManagerOpen(true)}
+        className="shrink-0 font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+      >
+        去清理
+      </button>
+    </div>
+  ) : null
 
   const handleDragStart = (idx: number) => {
     setDragIndex(idx)
@@ -709,16 +796,18 @@ export function PinnedReferenceList({
     const isFloating = variant === 'floating'
     return (
       <div className={cn('flex min-h-0 flex-col', className)}>
+        {storageAlertBanner}
         <div
           className={cn(
             'lib-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5',
-            isFloating ? 'space-y-3' : 'space-y-2.5',
+            isFloating ? 'divide-y divide-border/45' : 'space-y-2.5',
           )}
         >
           {items.map((item, idx) => (
             <PinnedBlockCard
-              key={item.blockId}
+              key={item.id}
               item={item}
+              currentEntrySlug={currentEntrySlug}
               index={idx}
               total={items.length}
               wide={isWide}
@@ -742,21 +831,25 @@ export function PinnedReferenceList({
 
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
+      {storageAlertBanner}
       <div className="lib-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
         {items.length === 0 ? (
           <p className="py-3 text-xs leading-relaxed text-muted-foreground/80">
-            点击正文图钉、划选文字，或按{' '}
+            点击图钉、划选文字，或按{' '}
             <kbd className="rounded border border-border/80 bg-muted/55 px-1 py-[1px] font-mono text-[10px] text-foreground/75">
               P
             </kbd>{' '}
-            框选多个区块固定在此处。
+            {scope === 'series'
+              ? '框选区块固定在此对照，本专题内通用。'
+              : '框选区块固定在此对照。'}
           </p>
         ) : (
           <div className="space-y-2.5 pb-1">
             {items.map((item, idx) => (
               <PinnedBlockCard
-                key={item.blockId}
+                key={item.id}
                 item={item}
+                currentEntrySlug={currentEntrySlug}
                 index={idx}
                 total={items.length}
                 wide={false}
@@ -812,21 +905,51 @@ export function PinnedReferenceList({
           )}
         </div>
 
-        {items.length > 0 && (
-          <button
-            type="button"
-            onClick={handleClearClick}
-            className={cn(
-              'inline-flex h-6 items-center gap-1 rounded-md transition-colors',
-              confirmClear
-                ? 'bg-red-500/10 px-1.5 font-medium text-red-600 dark:text-red-400'
-                : 'hover:text-foreground',
-            )}
-          >
-            <Trash2 className="h-3 w-3" strokeWidth={1.75} />
-            <span>{confirmClear ? '确认清空' : '清空'}</span>
-          </button>
-        )}
+        <div className="flex items-center gap-1.5">
+          {(storageStats.scopeCount > 0 || storageFull) && (
+            <button
+              type="button"
+              onClick={() => setManagerOpen(true)}
+              title={`管理本地钉住记录（${storageStats.scopeCount} 个专题/文章，${formatStorageBytes(storageStats.pinnedBytes)}）`}
+              aria-label="管理本地钉住存储"
+              className={cn(
+                'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors',
+                storageFull
+                  ? 'text-red-600 hover:bg-red-500/10 dark:text-red-400'
+                  : storageStats.isNearLimit
+                    ? 'text-amber-600 hover:bg-amber-500/10 dark:text-amber-400'
+                    : 'hover:bg-muted/70 hover:text-foreground',
+              )}
+            >
+              <HardDrive className="h-3 w-3" strokeWidth={1.75} />
+            </button>
+          )}
+
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearClick}
+              title={
+                scope === 'series'
+                  ? confirmClear
+                    ? '再次点击确认清空本专题全部钉住内容'
+                    : '清空本专题全部钉住内容'
+                  : confirmClear
+                    ? '再次点击确认清空全部'
+                    : '清空全部'
+              }
+              className={cn(
+                'inline-flex h-6 items-center gap-1 rounded-md transition-colors',
+                confirmClear
+                  ? 'bg-red-500/10 px-1.5 font-medium text-red-600 dark:text-red-400'
+                  : 'hover:text-foreground',
+              )}
+            >
+              <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+              <span>{confirmClear ? '确认清空' : '清空'}</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -69,7 +69,12 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
       blockOrder={blockOrder}
       initialAnnotations={initialAnnotations}
     >
-      <PinnedBlocksProvider entrySlug={entry.slug} toc={toc}>
+      <PinnedBlocksProvider
+        entrySlug={entry.slug}
+        entryTitle={entry.title}
+        entryHref={`/articles/${entry.slug}`}
+        toc={toc}
+      >
       <div className="lib-container pb-24 pt-6 lg:pb-10">
       <div className="mx-auto mb-4 max-w-[760px] sm:mb-5 lg:mx-0 lg:max-w-none">
         <Link

@@ -163,8 +163,7 @@ function SelectionToolbar() {
     const text = anchor.exact.trim()
     if (!text) return
     pinnedCtx.togglePin({
-      blockId: `excerpt-${anchor.blockId}-${Date.now()}`,
-      locateBlockId: anchor.blockId,
+      blockId: anchor.blockId,
       kind: 'excerpt',
       label: '摘录',
       payload: {

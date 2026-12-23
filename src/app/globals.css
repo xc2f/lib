@@ -383,6 +383,9 @@ html.dark .shiki-wrapper pre.shiki span {
   html.series-sidebar-collapsed .lib-series-collapsed-bar {
     display: block;
   }
+  html.series-sidebar-collapsed .lib-series-section-group {
+    display: none;
+  }
   html.series-sidebar-collapsed .lib-series-article {
     margin-left: 0;
     margin-right: 0;

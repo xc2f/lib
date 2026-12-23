@@ -33,6 +33,7 @@ interface SeriesChapterShellProps {
   series: SidebarSeriesInfo
   groups: SidebarChapterGroup[]
   currentChapterSlug: string
+  sectionGroup?: string | null
   toc: React.ReactNode
   children: React.ReactNode
 }
@@ -41,6 +42,7 @@ export function SeriesChapterShell({
   series,
   groups,
   currentChapterSlug,
+  sectionGroup,
   toc,
   children,
 }: SeriesChapterShellProps) {
@@ -72,6 +74,7 @@ export function SeriesChapterShell({
         series={series}
         groups={groups}
         currentChapterSlug={currentChapterSlug}
+        sectionGroup={sectionGroup}
       />
 
       <div className="lib-series-grid grid grid-cols-1 gap-4 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[210px_minmax(0,1fr)_200px]">
@@ -89,6 +92,7 @@ export function SeriesChapterShell({
             series={series}
             groups={groups}
             currentChapterSlug={currentChapterSlug}
+            sectionGroup={sectionGroup}
             onPinDesktop={() => toggleCollapsed(false)}
           />
           {children}

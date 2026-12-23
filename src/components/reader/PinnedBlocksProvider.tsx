@@ -1,9 +1,31 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import { stripInlineMarkdown } from '@/lib/markdown'
+import {
+  computePinnedStorageStats,
+  createPinnedItemId,
+  normalizePinnedOrder,
+  parseStoredRecord,
+  PINNED_STORAGE_PREFIX,
+  readPinnedScopeItems,
+  removeChapterFromPinnedScope,
+  removePinnedScopeKeys,
+  writePinnedScopeRecord,
+  type PinnedStorageStats,
+} from '@/lib/pinned-storage'
 import type { CalloutVariant, HeadingLevel, TocItem } from '@/types/cms'
+
+export type PinnedScope = 'series' | 'entry'
+
+export interface PinnedGroupChild {
+  blockId: string | null
+  kind: Exclude<PinnedBlockPayload['kind'], 'group'>
+  label: string
+  payload: Exclude<PinnedBlockPayload, { kind: 'group' }>
+}
 
 export type PinnedBlockPayload =
   | {
@@ -49,43 +71,93 @@ export type PinnedBlockPayload =
     }
   | {
       kind: 'group'
-      blocks: PinnedBlockItem[]
+      blocks: PinnedGroupChild[]
     }
 
-export interface PinnedBlockItem {
-  blockId: string
-  locateBlockId?: string | null
+/** Input shape passed by reader blocks / selection popover when pinning. */
+export interface PinnedBlockDraft {
+  blockId: string | null
   kind: PinnedBlockPayload['kind']
   label: string
   sectionTitle?: string | null
   payload: PinnedBlockPayload
 }
 
+/** Normalized record shape (1:1 aligned with future CMS `lib-pins` collection). */
+export interface PinnedBlockItem {
+  id: string
+  scopeType: PinnedScope
+  scopeSlug: string
+  entrySlug: string
+  entryTitle: string
+  entryHref: string
+  blockId: string | null
+  kind: PinnedBlockPayload['kind']
+  label: string
+  sectionTitle?: string | null
+  payload: PinnedBlockPayload
+  sortOrder: number
+  createdAt: number
+  updatedAt: number
+}
+
 export interface JumpBackTarget {
   scrollY: number
   label: string
+  href?: string
+  entrySlug?: string
 }
 
 const JUMP_MIN_DISTANCE_PX = 240
 const JUMP_RETURN_PROXIMITY_PX = 160
 const JUMP_SETTLE_MS = 750
+const CROSS_JUMP_SETTLE_MS = 1400
 const JUMP_PRESERVE_ORIGIN_MS = 10_000
 const JUMP_AUTO_DISMISS_MS = 18_000
+const CROSS_JUMP_AUTO_DISMISS_MS = 28_000
+
+const CROSS_JUMP_BACK_STORAGE_KEY = 'lib-pinned-cross-jump-back'
+const RESTORE_SCROLL_STORAGE_KEY = 'lib-pinned-restore-scroll'
+const CROSS_JUMP_MAX_AGE_MS = 30_000
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
+
+interface StoredCrossJumpBack {
+  scopeKey: string
+  targetEntrySlug: string
+  originHref: string
+  originEntrySlug: string
+  originLabel: string
+  originScrollY: number
+  createdAt: number
+}
+
+interface StoredScrollRestore {
+  entrySlug: string
+  scrollY: number
+  createdAt: number
+}
 
 interface PinnedBlocksContextValue {
+  scope: PinnedScope
+  scopeKey: string
+  itemsStorageKey: string
+  currentEntrySlug: string
   items: PinnedBlockItem[]
-  isPinned: (blockId: string) => boolean
-  togglePin: (item: PinnedBlockItem) => void
-  unpin: (blockId: string) => void
-  moveToTop: (blockId: string) => void
+  isPinned: (domBlockId: string) => boolean
+  togglePin: (draft: PinnedBlockDraft) => void
+  unpin: (id: string) => void
+  moveToTop: (id: string) => void
   reorderItems: (fromIndex: number, toIndex: number) => void
   clearAll: () => void
-  locateBlock: (blockId: string) => void
+  locateBlock: (id: string) => void
   marqueeActive: boolean
   setMarqueeActive: React.Dispatch<React.SetStateAction<boolean>>
-  registerBlockCatalog: (catalog: Map<string, PinnedBlockItem>) => void
+  registerBlockCatalog: (catalog: Map<string, PinnedBlockDraft>) => void
   pinBlockIds: (blockIds: string[]) => void
   floatingOpen: boolean
+  floatingRestored: boolean
   setFloatingOpen: React.Dispatch<React.SetStateAction<boolean>>
   mobileExpanded: boolean
   setMobileExpanded: React.Dispatch<React.SetStateAction<boolean>>
@@ -95,12 +167,36 @@ interface PinnedBlocksContextValue {
   recordJumpOrigin: (customLabel?: string, expectedNextY?: number) => void
   jumpBack: () => void
   dismissJumpBack: () => void
+  storageStats: PinnedStorageStats
+  storageFull: boolean
+  storageRevision: number
+  managerOpen: boolean
+  setManagerOpen: React.Dispatch<React.SetStateAction<boolean>>
+  deleteScopeRecordsBatch: (storageKeys: string[]) => void
+  deleteChapterFromScope: (storageKey: string, targetEntrySlug: string) => void
 }
 
 const PinnedBlocksContext = React.createContext<PinnedBlocksContextValue | null>(null)
 
-function getStorageKey(entrySlug: string): string {
-  return `lib-pinned-blocks:${entrySlug}`
+function getItemsStorageKey(scopeKey: string): string {
+  return `${PINNED_STORAGE_PREFIX}${scopeKey}`
+}
+
+function getFloatingOpenStorageKey(scopeKey: string): string {
+  return `lib-pinned-float-open:${scopeKey}`
+}
+
+function isWholeBlockMatch(
+  item: PinnedBlockItem,
+  entrySlug: string,
+  domBlockId: string,
+): boolean {
+  return (
+    item.entrySlug === entrySlug &&
+    item.blockId === domBlockId &&
+    item.kind !== 'excerpt' &&
+    item.kind !== 'group'
+  )
 }
 
 function resolveCurrentSectionLabel(toc: TocItem[]): string {
@@ -119,8 +215,8 @@ function resolveCurrentSectionLabel(toc: TocItem[]): string {
   return activeTitle || '刚才位置'
 }
 
-function resolveSectionForBlock(blockId: string, toc: TocItem[]): string | null {
-  if (typeof document === 'undefined' || toc.length === 0) return null
+function resolveSectionForBlock(blockId: string | null, toc: TocItem[]): string | null {
+  if (!blockId || typeof document === 'undefined' || toc.length === 0) return null
   const blockEl = document.querySelector<HTMLElement>(
     `[data-block-id="${CSS.escape(blockId)}"]`,
   )
@@ -142,23 +238,58 @@ function resolveSectionForBlock(blockId: string, toc: TocItem[]): string | null 
 
 interface PinnedBlocksProviderProps {
   entrySlug: string
+  entryTitle: string
+  entryHref: string
+  seriesSlug?: string
+  seriesTitle?: string
   toc: TocItem[]
   children: React.ReactNode
 }
 
+const EMPTY_STORAGE_STATS: PinnedStorageStats = {
+  pinnedBytes: 0,
+  totalBytes: 0,
+  scopeCount: 0,
+  otherScopeCount: 0,
+  isNearLimit: false,
+}
+
 export function PinnedBlocksProvider({
   entrySlug,
+  entryTitle,
+  entryHref,
+  seriesSlug,
+  seriesTitle,
   toc,
   children,
 }: PinnedBlocksProviderProps) {
+  const router = useRouter()
+  const scope: PinnedScope = seriesSlug ? 'series' : 'entry'
+  const scopeSlug = seriesSlug ?? entrySlug
+  const scopeKey = `${scope}:${scopeSlug}`
+  const scopeTitle = seriesSlug ? (seriesTitle || seriesSlug) : entryTitle
+  const scopeHref = seriesSlug ? `/series/${seriesSlug}` : entryHref
+  const itemsStorageKey = getItemsStorageKey(scopeKey)
+  const floatOpenStorageKey = getFloatingOpenStorageKey(scopeKey)
+
   const [items, setItems] = React.useState<PinnedBlockItem[]>([])
-  const [hydrated, setHydrated] = React.useState(false)
+  const [hydratedKey, setHydratedKey] = React.useState<string | null>(null)
   const [marqueeActive, setMarqueeActive] = React.useState(false)
-  const [floatingOpen, setFloatingOpen] = React.useState(false)
+  const [floatingOpen, setFloatingOpenState] = React.useState(false)
+  const [floatingRestored, setFloatingRestored] = React.useState(false)
   const [mobileExpanded, setMobileExpanded] = React.useState(false)
   const [selectionPinActive, setSelectionPinActive] = React.useState(false)
   const [jumpBackTarget, setJumpBackTarget] = React.useState<JumpBackTarget | null>(null)
   const [jumpBackRevision, setJumpBackRevision] = React.useState(0)
+  const [storageStats, setStorageStats] = React.useState<PinnedStorageStats>(EMPTY_STORAGE_STATS)
+  const [storageFull, setStorageFull] = React.useState(false)
+  const [storageRevision, setStorageRevision] = React.useState(0)
+  const [managerOpen, setManagerOpen] = React.useState(false)
+
+  const itemsRef = React.useRef(items)
+  itemsRef.current = items
+  const storageFullRef = React.useRef(storageFull)
+  storageFullRef.current = storageFull
   const jumpOriginMetaRef = React.useRef<{
     recordedAt: number
     settleUntil: number
@@ -167,65 +298,209 @@ export function PinnedBlocksProvider({
   const pendingJumpCheckRef = React.useRef<number | null>(null)
   const tocRef = React.useRef(toc)
   tocRef.current = toc
-  const blockCatalogRef = React.useRef<Map<string, PinnedBlockItem>>(new Map())
+  const blockCatalogRef = React.useRef<Map<string, PinnedBlockDraft>>(new Map())
 
-  // Load persisted pinned items for current entry
-  React.useEffect(() => {
-    setHydrated(false)
-    setMarqueeActive(false)
-    setFloatingOpen(false)
+  const setFloatingOpen = React.useCallback<React.Dispatch<React.SetStateAction<boolean>>>(
+    (action) => {
+      setFloatingRestored(false)
+      setFloatingOpenState(action)
+    },
+    [],
+  )
+
+  // Hydrate persisted pinned items & floating window open state for current scope before paint
+  useIsomorphicLayoutEffect(() => {
+    setHydratedKey(null)
     setMobileExpanded(false)
+    setStorageFull(false)
+
+    const loadedItems = readPinnedScopeItems(itemsStorageKey)
+    setItems(loadedItems)
+    setStorageStats(computePinnedStorageStats(itemsStorageKey))
+
+    let restoredFloat = false
+    if (loadedItems.length > 0) {
+      try {
+        restoredFloat = window.sessionStorage.getItem(floatOpenStorageKey) === '1'
+      } catch {
+        restoredFloat = false
+      }
+    }
+    setFloatingRestored(restoredFloat)
+    setFloatingOpenState(restoredFloat)
+    setHydratedKey(itemsStorageKey)
+  }, [itemsStorageKey, floatOpenStorageKey])
+
+  // Reset transient per-page interaction state when switching chapters within the same scope
+  React.useEffect(() => {
+    setMarqueeActive(false)
     setSelectionPinActive(false)
     if (pendingJumpCheckRef.current !== null) {
       window.clearTimeout(pendingJumpCheckRef.current)
       pendingJumpCheckRef.current = null
     }
-    setJumpBackTarget(null)
+
+    let restoredJumpBack: JumpBackTarget | null = null
     try {
-      const raw = window.sessionStorage.getItem(getStorageKey(entrySlug))
+      const raw = window.sessionStorage.getItem(CROSS_JUMP_BACK_STORAGE_KEY)
       if (raw) {
-        const parsed = JSON.parse(raw) as unknown
-        if (Array.isArray(parsed)) {
-          const valid = parsed.filter(
-            (entry): entry is PinnedBlockItem =>
-              Boolean(entry) &&
-              typeof entry === 'object' &&
-              typeof (entry as PinnedBlockItem).blockId === 'string' &&
-              typeof (entry as PinnedBlockItem).kind === 'string' &&
-              Boolean((entry as PinnedBlockItem).payload),
-          )
-          setItems(valid)
-        } else {
-          setItems([])
+        const parsed = JSON.parse(raw) as Partial<StoredCrossJumpBack>
+        const age = typeof parsed.createdAt === 'number' ? Date.now() - parsed.createdAt : Infinity
+        if (
+          parsed.scopeKey === scopeKey &&
+          parsed.targetEntrySlug === entrySlug &&
+          typeof parsed.originHref === 'string' &&
+          typeof parsed.originScrollY === 'number' &&
+          age >= 0 &&
+          age < CROSS_JUMP_MAX_AGE_MS
+        ) {
+          restoredJumpBack = {
+            scrollY: parsed.originScrollY,
+            label: parsed.originLabel || '上一章节',
+            href: parsed.originHref,
+            entrySlug: parsed.originEntrySlug,
+          }
+          window.sessionStorage.removeItem(CROSS_JUMP_BACK_STORAGE_KEY)
+        } else if (age >= CROSS_JUMP_MAX_AGE_MS) {
+          window.sessionStorage.removeItem(CROSS_JUMP_BACK_STORAGE_KEY)
         }
-      } else {
-        setItems([])
       }
     } catch {
-      setItems([])
+      // Ignore storage access errors
     }
-    setHydrated(true)
+
+    if (restoredJumpBack) {
+      const now = Date.now()
+      jumpOriginMetaRef.current = {
+        recordedAt: now,
+        settleUntil: now + CROSS_JUMP_SETTLE_MS,
+        settledY: null,
+      }
+      setJumpBackTarget(restoredJumpBack)
+      setJumpBackRevision((rev) => rev + 1)
+    } else {
+      setJumpBackTarget(null)
+    }
+  }, [entrySlug, scopeKey])
+
+  // Restore scroll position after returning from a cross-chapter jump-back
+  React.useEffect(() => {
+    let pending: StoredScrollRestore | null = null
+    try {
+      const raw = window.sessionStorage.getItem(RESTORE_SCROLL_STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<StoredScrollRestore>
+        const age = typeof parsed.createdAt === 'number' ? Date.now() - parsed.createdAt : Infinity
+        if (
+          parsed.entrySlug === entrySlug &&
+          typeof parsed.scrollY === 'number' &&
+          age >= 0 &&
+          age < CROSS_JUMP_MAX_AGE_MS
+        ) {
+          pending = {
+            entrySlug: parsed.entrySlug,
+            scrollY: parsed.scrollY,
+            createdAt: parsed.createdAt!,
+          }
+          window.sessionStorage.removeItem(RESTORE_SCROLL_STORAGE_KEY)
+        } else if (age >= CROSS_JUMP_MAX_AGE_MS) {
+          window.sessionStorage.removeItem(RESTORE_SCROLL_STORAGE_KEY)
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+
+    if (!pending) return
+
+    const targetY = Math.max(0, pending.scrollY)
+    let cancelled = false
+    let rafId: number | null = null
+    let fallbackTimer: number | null = null
+
+    const applyScroll = () => {
+      if (cancelled) return
+      cancelled = true
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer)
+        fallbackTimer = null
+      }
+      rafId = window.requestAnimationFrame(() => {
+        rafId = window.requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, behavior: 'auto' })
+        })
+      })
+    }
+
+    const onContentReady = () => applyScroll()
+    window.addEventListener('lib:content-ready', onContentReady, { once: true })
+    fallbackTimer = window.setTimeout(applyScroll, 400)
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('lib:content-ready', onContentReady)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
+    }
   }, [entrySlug])
 
-  // Persist changes
+  // Persist pinned items to localStorage and track quota / near-limit status
   React.useEffect(() => {
-    if (!hydrated) return
+    if (hydratedKey !== itemsStorageKey) return
+    const result = writePinnedScopeRecord(itemsStorageKey, {
+      scopeType: scope,
+      scopeSlug,
+      scopeKey,
+      title: scopeTitle,
+      href: scopeHref,
+      updatedAt: Date.now(),
+      items,
+    })
+    if (result.ok) {
+      setStorageFull(false)
+    } else if (result.quotaExceeded) {
+      setStorageFull(true)
+    }
+    setStorageStats(computePinnedStorageStats(itemsStorageKey))
+    setStorageRevision((rev) => rev + 1)
+  }, [itemsStorageKey, scope, scopeSlug, scopeKey, scopeTitle, scopeHref, items, hydratedKey])
+
+  // Persist desktop floating open state per browser tab so chapter switching stays continuous
+  React.useEffect(() => {
+    if (hydratedKey !== itemsStorageKey) return
     try {
-      const key = getStorageKey(entrySlug)
-      if (items.length === 0) {
-        window.sessionStorage.removeItem(key)
+      if (floatingOpen && items.length > 0) {
+        window.sessionStorage.setItem(floatOpenStorageKey, '1')
       } else {
-        window.sessionStorage.setItem(key, JSON.stringify(items))
+        window.sessionStorage.removeItem(floatOpenStorageKey)
       }
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
-  }, [entrySlug, items, hydrated])
+  }, [floatOpenStorageKey, floatingOpen, items.length, hydratedKey, itemsStorageKey])
+
+  // Sync pinned items & storage stats across browser tabs
+  React.useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage) return
+      if (event.key === itemsStorageKey) {
+        const record = parseStoredRecord(event.newValue)
+        setItems(record?.items ?? [])
+      }
+      if (!event.key || event.key.startsWith(PINNED_STORAGE_PREFIX)) {
+        setStorageStats(computePinnedStorageStats(itemsStorageKey))
+        setStorageRevision((rev) => rev + 1)
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [itemsStorageKey])
 
   // Close floating window automatically when no items remain
   React.useEffect(() => {
     if (items.length === 0) {
-      setFloatingOpen(false)
+      setFloatingOpenState(false)
+      setFloatingRestored(false)
       setMobileExpanded(false)
     }
   }, [items.length])
@@ -248,7 +523,7 @@ export function PinnedBlocksProvider({
       const applyOrigin = () => {
         const currentNow = Date.now()
         setJumpBackTarget((prev) => {
-          if (prev && currentNow - prevRecordedAt < JUMP_PRESERVE_ORIGIN_MS) {
+          if (prev && !prev.href && currentNow - prevRecordedAt < JUMP_PRESERVE_ORIGIN_MS) {
             jumpOriginMetaRef.current = {
               recordedAt: prevRecordedAt,
               settleUntil: currentNow + JUMP_SETTLE_MS,
@@ -276,7 +551,6 @@ export function PinnedBlocksProvider({
         return
       }
 
-      // Unknown target Y (e.g. hash anchor): wait briefly and only show if actual scroll distance is meaningful
       pendingJumpCheckRef.current = window.setTimeout(() => {
         pendingJumpCheckRef.current = null
         const afterY = Math.round(window.scrollY)
@@ -292,16 +566,33 @@ export function PinnedBlocksProvider({
       window.clearTimeout(pendingJumpCheckRef.current)
       pendingJumpCheckRef.current = null
     }
-    setJumpBackTarget((current) => {
-      if (!current) return null
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      window.scrollTo({
-        top: current.scrollY,
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      })
-      return null
+    const current = jumpBackTarget
+    if (!current) return
+    setJumpBackTarget(null)
+
+    if (current.href) {
+      if (current.entrySlug) {
+        try {
+          const payload: StoredScrollRestore = {
+            entrySlug: current.entrySlug,
+            scrollY: current.scrollY,
+            createdAt: Date.now(),
+          }
+          window.sessionStorage.setItem(RESTORE_SCROLL_STORAGE_KEY, JSON.stringify(payload))
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      router.push(current.href)
+      return
+    }
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({
+      top: current.scrollY,
+      behavior: reducedMotion ? 'auto' : 'smooth',
     })
-  }, [])
+  }, [jumpBackTarget, router])
 
   const dismissJumpBack = React.useCallback(() => {
     if (pendingJumpCheckRef.current !== null) {
@@ -311,7 +602,6 @@ export function PinnedBlocksProvider({
     setJumpBackTarget(null)
   }, [])
 
-  // Allow global controls (such as BackToTop) to record jump origin without coupling to context
   React.useEffect(() => {
     const onRecordEvent = (event: Event) => {
       const detail = (event as CustomEvent<{ label?: string; expectedNextY?: number }>).detail
@@ -327,31 +617,37 @@ export function PinnedBlocksProvider({
     }
   }, [recordJumpOrigin])
 
-  // Auto-dismiss jump-back pill after timeout, returning near origin, or reading far onward
   React.useEffect(() => {
     if (!jumpBackTarget) return
 
+    const isCrossEntry = Boolean(jumpBackTarget.href)
+    const autoDismissMs = isCrossEntry ? CROSS_JUMP_AUTO_DISMISS_MS : JUMP_AUTO_DISMISS_MS
+    const settleMs = isCrossEntry ? CROSS_JUMP_SETTLE_MS : JUMP_SETTLE_MS
+
     const autoDismissTimer = window.setTimeout(() => {
       setJumpBackTarget(null)
-    }, JUMP_AUTO_DISMISS_MS)
+    }, autoDismissMs)
 
     const settleTimer = window.setTimeout(() => {
       jumpOriginMetaRef.current.settledY = Math.round(window.scrollY)
-    }, JUMP_SETTLE_MS)
+    }, settleMs)
 
     const onScroll = () => {
       const now = Date.now()
       if (now < jumpOriginMetaRef.current.settleUntil) return
       const currentY = Math.round(window.scrollY)
-      if (Math.abs(currentY - jumpBackTarget.scrollY) <= JUMP_RETURN_PROXIMITY_PX) {
+      if (
+        !isCrossEntry &&
+        Math.abs(currentY - jumpBackTarget.scrollY) <= JUMP_RETURN_PROXIMITY_PX
+      ) {
         setJumpBackTarget(null)
         return
       }
       const settledY = jumpOriginMetaRef.current.settledY
-      if (
-        settledY !== null &&
-        currentY - settledY > Math.max(window.innerHeight * 1.5, 900)
-      ) {
+      const dismissThreshold = isCrossEntry
+        ? Math.max(window.innerHeight * 2.2, 1400)
+        : Math.max(window.innerHeight * 1.5, 900)
+      if (settledY !== null && Math.abs(currentY - settledY) > dismissThreshold) {
         setJumpBackTarget(null)
       }
     }
@@ -364,7 +660,6 @@ export function PinnedBlocksProvider({
     }
   }, [jumpBackTarget, jumpBackRevision])
 
-  // Keyboard shortcut: Alt + ArrowLeft to jump back
   React.useEffect(() => {
     if (!jumpBackTarget) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -380,7 +675,6 @@ export function PinnedBlocksProvider({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [jumpBackTarget, jumpBack])
 
-  // Keyboard shortcut: P to toggle marquee block-selection mode
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
@@ -405,44 +699,74 @@ export function PinnedBlocksProvider({
   }, [])
 
   const isPinned = React.useCallback(
-    (blockId: string) => items.some((item) => item.blockId === blockId),
-    [items],
+    (domBlockId: string) =>
+      items.some((item) => isWholeBlockMatch(item, entrySlug, domBlockId)),
+    [items, entrySlug],
   )
 
-  const togglePin = React.useCallback((item: PinnedBlockItem) => {
-    let added = false
-    setItems((prev) => {
-      const exists = prev.some((entry) => entry.blockId === item.blockId)
-      if (exists) {
-        return prev.filter((entry) => entry.blockId !== item.blockId)
-      }
-      added = true
-      const anchorId = item.locateBlockId ?? item.blockId
-      const enriched: PinnedBlockItem = {
-        ...item,
+  const buildItemFromDraft = React.useCallback(
+    (draft: PinnedBlockDraft): PinnedBlockItem => {
+      const now = Date.now()
+      return {
+        id: createPinnedItemId(),
+        scopeType: scope,
+        scopeSlug,
+        entrySlug,
+        entryTitle,
+        entryHref,
+        blockId: draft.blockId,
+        kind: draft.kind,
+        label: draft.label,
         sectionTitle:
-          item.sectionTitle ?? resolveSectionForBlock(anchorId, tocRef.current),
+          draft.sectionTitle ?? resolveSectionForBlock(draft.blockId, tocRef.current),
+        payload: draft.payload,
+        sortOrder: 0,
+        createdAt: now,
+        updatedAt: now,
       }
-      return [enriched, ...prev]
-    })
+    },
+    [scope, scopeSlug, entrySlug, entryTitle, entryHref],
+  )
 
-    if (added && typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('lib:pinned-added'))
-    }
+  const togglePin = React.useCallback(
+    (draft: PinnedBlockDraft) => {
+      const canToggleExisting =
+        Boolean(draft.blockId) && draft.kind !== 'excerpt' && draft.kind !== 'group'
+      let added = false
+      setItems((prev) => {
+        if (canToggleExisting && draft.blockId) {
+          const exists = prev.some((entry) =>
+            isWholeBlockMatch(entry, entrySlug, draft.blockId!),
+          )
+          if (exists) {
+            return normalizePinnedOrder(
+              prev.filter((entry) => !isWholeBlockMatch(entry, entrySlug, draft.blockId!)),
+            )
+          }
+        }
+        added = true
+        return normalizePinnedOrder([buildItemFromDraft(draft), ...prev])
+      })
+
+      if (added && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('lib:pinned-added'))
+      }
+    },
+    [entrySlug, buildItemFromDraft],
+  )
+
+  const unpin = React.useCallback((id: string) => {
+    setItems((prev) => normalizePinnedOrder(prev.filter((entry) => entry.id !== id)))
   }, [])
 
-  const unpin = React.useCallback((blockId: string) => {
-    setItems((prev) => prev.filter((entry) => entry.blockId !== blockId))
-  }, [])
-
-  const moveToTop = React.useCallback((blockId: string) => {
+  const moveToTop = React.useCallback((id: string) => {
     setItems((prev) => {
-      const idx = prev.findIndex((entry) => entry.blockId === blockId)
+      const idx = prev.findIndex((entry) => entry.id === id)
       if (idx <= 0) return prev
       const next = [...prev]
       const [moved] = next.splice(idx, 1)
       if (!moved) return prev
-      return [moved, ...next]
+      return normalizePinnedOrder([{ ...moved, updatedAt: Date.now() }, ...next])
     })
   }, [])
 
@@ -460,8 +784,8 @@ export function PinnedBlocksProvider({
       const next = [...prev]
       const [moved] = next.splice(fromIndex, 1)
       if (!moved) return prev
-      next.splice(toIndex, 0, moved)
-      return next
+      next.splice(toIndex, 0, { ...moved, updatedAt: Date.now() })
+      return normalizePinnedOrder(next)
     })
   }, [])
 
@@ -469,65 +793,150 @@ export function PinnedBlocksProvider({
     setItems([])
   }, [])
 
+  const retryPersistIfFull = React.useCallback(() => {
+    if (!storageFullRef.current) return
+    const result = writePinnedScopeRecord(itemsStorageKey, {
+      scopeType: scope,
+      scopeSlug,
+      scopeKey,
+      title: scopeTitle,
+      href: scopeHref,
+      updatedAt: Date.now(),
+      items: itemsRef.current,
+    })
+    if (result.ok) {
+      setStorageFull(false)
+    }
+  }, [itemsStorageKey, scope, scopeSlug, scopeKey, scopeTitle, scopeHref])
+
+  const deleteScopeRecordsBatch = React.useCallback(
+    (storageKeys: string[]) => {
+      if (storageKeys.length === 0) return
+      removePinnedScopeKeys(storageKeys)
+      if (storageKeys.includes(itemsStorageKey)) {
+        setItems([])
+        setStorageFull(false)
+      } else {
+        retryPersistIfFull()
+      }
+      setStorageStats(computePinnedStorageStats(itemsStorageKey))
+      setStorageRevision((rev) => rev + 1)
+    },
+    [itemsStorageKey, retryPersistIfFull],
+  )
+
+  const deleteChapterFromScope = React.useCallback(
+    (storageKey: string, targetEntrySlug: string) => {
+      if (storageKey === itemsStorageKey) {
+        setItems((prev) =>
+          normalizePinnedOrder(prev.filter((item) => item.entrySlug !== targetEntrySlug)),
+        )
+        return
+      }
+      removeChapterFromPinnedScope(storageKey, targetEntrySlug)
+      retryPersistIfFull()
+      setStorageStats(computePinnedStorageStats(itemsStorageKey))
+      setStorageRevision((rev) => rev + 1)
+    },
+    [itemsStorageKey, retryPersistIfFull],
+  )
+
   const registerBlockCatalog = React.useCallback(
-    (catalog: Map<string, PinnedBlockItem>) => {
+    (catalog: Map<string, PinnedBlockDraft>) => {
       blockCatalogRef.current = catalog
     },
     [],
   )
 
-  const pinBlockIds = React.useCallback((blockIds: string[]) => {
-    const resolved: PinnedBlockItem[] = []
-    const seen = new Set<string>()
-    for (const id of blockIds) {
-      if (seen.has(id)) continue
-      seen.add(id)
-      const entry = blockCatalogRef.current.get(id)
-      if (entry) resolved.push(entry)
-    }
-    if (resolved.length === 0) return
-
-    if (resolved.length === 1) {
-      const single = resolved[0]!
-      setItems((prev) => {
-        if (prev.some((entry) => entry.blockId === single.blockId)) {
-          return prev
-        }
-        const enriched: PinnedBlockItem = {
-          ...single,
-          sectionTitle:
-            single.sectionTitle ?? resolveSectionForBlock(single.blockId, tocRef.current),
-        }
-        return [enriched, ...prev]
-      })
-    } else {
-      const firstId = resolved[0]!.blockId
-      const groupItem: PinnedBlockItem = {
-        blockId: `group-${firstId}-${Date.now()}`,
-        locateBlockId: firstId,
-        kind: 'group',
-        label: `组合 · ${resolved.length} 块`,
-        sectionTitle: resolveSectionForBlock(firstId, tocRef.current),
-        payload: {
-          kind: 'group',
-          blocks: resolved,
-        },
+  const pinBlockIds = React.useCallback(
+    (blockIds: string[]) => {
+      const resolved: PinnedBlockDraft[] = []
+      const seen = new Set<string>()
+      for (const id of blockIds) {
+        if (seen.has(id)) continue
+        seen.add(id)
+        const entry = blockCatalogRef.current.get(id)
+        if (entry) resolved.push(entry)
       }
-      setItems((prev) => [groupItem, ...prev])
-    }
+      if (resolved.length === 0) return
 
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('lib:pinned-added'))
-    }
-  }, [])
+      if (resolved.length === 1) {
+        const single = resolved[0]!
+        setItems((prev) => {
+          if (
+            single.blockId &&
+            prev.some((entry) => isWholeBlockMatch(entry, entrySlug, single.blockId!))
+          ) {
+            return prev
+          }
+          return normalizePinnedOrder([buildItemFromDraft(single), ...prev])
+        })
+      } else {
+        const groupChildren: PinnedGroupChild[] = resolved
+          .filter(
+            (child): child is PinnedBlockDraft & {
+              kind: Exclude<PinnedBlockPayload['kind'], 'group'>
+              payload: Exclude<PinnedBlockPayload, { kind: 'group' }>
+            } => child.kind !== 'group' && child.payload.kind !== 'group',
+          )
+          .map((child) => ({
+            blockId: child.blockId,
+            kind: child.kind,
+            label: child.label,
+            payload: child.payload,
+          }))
+        if (groupChildren.length === 0) return
+        const firstBlockId = groupChildren[0]!.blockId
+        const groupDraft: PinnedBlockDraft = {
+          blockId: firstBlockId,
+          kind: 'group',
+          label: '组合',
+          sectionTitle: resolveSectionForBlock(firstBlockId, tocRef.current),
+          payload: {
+            kind: 'group',
+            blocks: groupChildren,
+          },
+        }
+        setItems((prev) => normalizePinnedOrder([buildItemFromDraft(groupDraft), ...prev]))
+      }
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('lib:pinned-added'))
+      }
+    },
+    [entrySlug, buildItemFromDraft],
+  )
 
   const locateBlock = React.useCallback(
-    (blockId: string) => {
+    (id: string) => {
       if (typeof document === 'undefined') return
-      const matched = items.find((entry) => entry.blockId === blockId)
-      const targetId = matched?.locateBlockId ?? blockId
+      const matched = items.find((entry) => entry.id === id)
+      const targetBlockId = matched?.blockId ?? null
+      if (!targetBlockId) return
+
+      if (matched && matched.entrySlug !== entrySlug && matched.entryHref) {
+        try {
+          const marker: StoredCrossJumpBack = {
+            scopeKey,
+            targetEntrySlug: matched.entrySlug,
+            originHref: entryHref,
+            originEntrySlug: entrySlug,
+            originLabel: entryTitle,
+            originScrollY: Math.max(0, Math.round(window.scrollY)),
+            createdAt: Date.now(),
+          }
+          window.sessionStorage.setItem(CROSS_JUMP_BACK_STORAGE_KEY, JSON.stringify(marker))
+        } catch {
+          // Ignore storage errors
+        }
+        setMobileExpanded(false)
+        const separator = matched.entryHref.includes('?') ? '&' : '?'
+        router.push(`${matched.entryHref}${separator}locateBlock=${encodeURIComponent(targetBlockId)}`)
+        return
+      }
+
       const targetEl = document.querySelector<HTMLElement>(
-        `[data-block-id="${CSS.escape(targetId)}"]`,
+        `[data-block-id="${CSS.escape(targetBlockId)}"]`,
       )
       if (!targetEl) return
 
@@ -545,11 +954,15 @@ export function PinnedBlocksProvider({
         targetEl.classList.remove('lib-term-locate-flash')
       }, 3000)
     },
-    [items, recordJumpOrigin],
+    [items, entrySlug, entryTitle, entryHref, scopeKey, recordJumpOrigin, router],
   )
 
   const value = React.useMemo<PinnedBlocksContextValue>(
     () => ({
+      scope,
+      scopeKey,
+      itemsStorageKey,
+      currentEntrySlug: entrySlug,
       items,
       isPinned,
       togglePin,
@@ -563,6 +976,7 @@ export function PinnedBlocksProvider({
       registerBlockCatalog,
       pinBlockIds,
       floatingOpen,
+      floatingRestored,
       setFloatingOpen,
       mobileExpanded,
       setMobileExpanded,
@@ -572,8 +986,19 @@ export function PinnedBlocksProvider({
       recordJumpOrigin,
       jumpBack,
       dismissJumpBack,
+      storageStats,
+      storageFull,
+      storageRevision,
+      managerOpen,
+      setManagerOpen,
+      deleteScopeRecordsBatch,
+      deleteChapterFromScope,
     }),
     [
+      scope,
+      scopeKey,
+      itemsStorageKey,
+      entrySlug,
       items,
       isPinned,
       togglePin,
@@ -586,12 +1011,20 @@ export function PinnedBlocksProvider({
       registerBlockCatalog,
       pinBlockIds,
       floatingOpen,
+      floatingRestored,
+      setFloatingOpen,
       mobileExpanded,
       selectionPinActive,
       jumpBackTarget,
       recordJumpOrigin,
       jumpBack,
       dismissJumpBack,
+      storageStats,
+      storageFull,
+      storageRevision,
+      managerOpen,
+      deleteScopeRecordsBatch,
+      deleteChapterFromScope,
     ],
   )
 

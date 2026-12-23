@@ -147,16 +147,57 @@ interface ReaderSidebarPanelProps {
   className?: string
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
+
+function getSidebarTabStorageKey(scopeKey: string): string {
+  return `lib-sidebar-tab:${scopeKey}`
+}
+
 export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) {
   const annotationCtx = useOptionalAnnotations()
   const pinnedCtx = useOptionalPinnedBlocks()
   const hasToc = toc.length > 0
-  const [activeTab, setActiveTab] = React.useState<'toc' | 'notes' | 'pins'>(
+  const [activeTab, setActiveTabState] = React.useState<'toc' | 'notes' | 'pins'>(
     hasToc ? 'toc' : annotationCtx ? 'notes' : 'pins',
   )
+  const restoredPinsTabRef = React.useRef(false)
 
   const noteCount = annotationCtx?.annotations.length ?? 0
   const pinCount = pinnedCtx?.items.length ?? 0
+  const seriesScopeKey = pinnedCtx?.scope === 'series' ? pinnedCtx.scopeKey : null
+  const floatingOpen = pinnedCtx?.floatingOpen ?? false
+
+  const setActiveTab = React.useCallback(
+    (next: 'toc' | 'notes' | 'pins') => {
+      setActiveTabState(next)
+      if (!seriesScopeKey) return
+      try {
+        if (next === 'pins') {
+          window.sessionStorage.setItem(getSidebarTabStorageKey(seriesScopeKey), 'pins')
+        } else {
+          window.sessionStorage.removeItem(getSidebarTabStorageKey(seriesScopeKey))
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    [seriesScopeKey],
+  )
+
+  // Keep the pinned sidebar tab open when switching chapters in the same series (unless floating panel is open)
+  useIsomorphicLayoutEffect(() => {
+    if (!seriesScopeKey || pinCount === 0 || restoredPinsTabRef.current) return
+    restoredPinsTabRef.current = true
+    if (floatingOpen) return
+    try {
+      if (window.sessionStorage.getItem(getSidebarTabStorageKey(seriesScopeKey)) === 'pins') {
+        setActiveTabState('pins')
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [seriesScopeKey, pinCount, floatingOpen])
 
   React.useEffect(() => {
     if (!pinnedCtx) return
@@ -165,7 +206,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
     }
     window.addEventListener('lib:pinned-added', onPinnedAdded)
     return () => window.removeEventListener('lib:pinned-added', onPinnedAdded)
-  }, [pinnedCtx])
+  }, [pinnedCtx, setActiveTab])
 
   if (!annotationCtx && !pinnedCtx) {
     return <TableOfContents items={toc} variant="sidebar" className={className} />
@@ -244,7 +285,14 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
             >
               <span>钉住</span>
               {pinCount > 0 && (
-                <span className="tabular-nums text-[10.5px] font-normal text-primary">
+                <span
+                  className={cn(
+                    'tabular-nums text-[10.5px] font-normal',
+                    activeTab === 'pins'
+                      ? 'text-foreground/65'
+                      : 'text-muted-foreground/70',
+                  )}
+                >
                   {pinCount}
                 </span>
               )}

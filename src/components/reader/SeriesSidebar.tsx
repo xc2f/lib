@@ -84,7 +84,7 @@ function SidebarContent({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {!hideHeader && (
-        <div className="mb-4 flex shrink-0 items-center justify-between gap-2 border-b border-border/70 pb-3">
+        <div className="mb-4 flex shrink-0 items-start justify-between gap-2 border-b border-border/70 pb-3">
           <Link
             href={`/series/${series.slug}`}
             prefetch={false}
@@ -99,7 +99,7 @@ function SidebarContent({
               onClick={onCollapseDesktop}
               aria-label="收起章节目录"
               title="收起章节目录"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
+              className="-mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
             >
               <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.7} />
             </button>
@@ -110,7 +110,7 @@ function SidebarContent({
               onClick={onPinDesktop}
               aria-label="固定章节目录"
               title="固定章节目录"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
+              className="-mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
             >
               <PanelLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
             </button>
@@ -182,7 +182,10 @@ export function SeriesMobileNavBar({
   series,
   groups,
   currentChapterSlug,
-}: Pick<SeriesSidebarProps, 'series' | 'groups' | 'currentChapterSlug'>) {
+  sectionGroup,
+}: Pick<SeriesSidebarProps, 'series' | 'groups' | 'currentChapterSlug'> & {
+  sectionGroup?: string | null
+}) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const touchStartYRef = React.useRef<number | null>(null)
   const totalChapters = React.useMemo(
@@ -225,18 +228,26 @@ export function SeriesMobileNavBar({
 
   return (
     <>
-      <div className="mx-auto mb-5 max-w-[760px] sm:mb-8 lg:hidden">
-        <Link
-          href={`/series/${series.slug}`}
-          prefetch={false}
-          className="group inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ChevronLeft
-            className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5"
-            strokeWidth={1.75}
-          />
-          <span className="truncate">{series.title}</span>
-        </Link>
+      <div className="mx-auto mb-4 max-w-[760px] sm:mb-5 lg:hidden">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <Link
+            href={`/series/${series.slug}`}
+            prefetch={false}
+            className="group inline-flex min-w-0 shrink items-center gap-1 transition-colors hover:text-foreground"
+          >
+            <ChevronLeft
+              className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5"
+              strokeWidth={1.75}
+            />
+            <span className="truncate">{series.title}</span>
+          </Link>
+          {sectionGroup && (
+            <>
+              <span className="shrink-0 text-border">/</span>
+              <span className="truncate text-muted-foreground/85">{sectionGroup}</span>
+            </>
+          )}
+        </div>
       </div>
 
       {mobileOpen && (
@@ -306,8 +317,10 @@ export function SeriesCollapsedBar({
   series,
   groups,
   currentChapterSlug,
+  sectionGroup,
   onPinDesktop,
 }: Pick<SeriesSidebarProps, 'series' | 'groups' | 'currentChapterSlug'> & {
+  sectionGroup?: string | null
   onPinDesktop: () => void
 }) {
   const [open, setOpen] = React.useState(false)
@@ -347,48 +360,57 @@ export function SeriesCollapsedBar({
 
   return (
     <div className="lib-series-collapsed-bar mb-3 hidden">
-      <div
-        className="relative inline-block max-w-full"
-        onMouseEnter={handleOpen}
-        onMouseLeave={handleScheduleClose}
-      >
-        <Link
-          href={`/series/${series.slug}`}
-          prefetch={false}
-          onFocus={handleOpen}
-          aria-expanded={open}
-          title={`悬停预览目录，点击返回「${series.title}」`}
-          className="group inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-        >
-          <ChevronLeft
-            className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5"
-            strokeWidth={1.75}
-          />
-          <span className="truncate">{series.title}</span>
-        </Link>
-
+      <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
         <div
-          className={cn(
-            'absolute left-0 top-full z-40 pt-2 transition-[opacity,transform] duration-150 ease-out',
-            open
-              ? 'pointer-events-auto translate-y-0 opacity-100'
-              : 'pointer-events-none -translate-y-1 opacity-0',
-          )}
+          className="relative inline-flex min-w-0 max-w-full shrink items-center"
+          onMouseEnter={handleOpen}
+          onMouseLeave={handleScheduleClose}
         >
-          <div className="flex max-h-[min(70vh,540px)] w-[320px] flex-col rounded-xl border border-border/80 bg-background/95 p-4 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_16px_40px_-10px_rgba(0,0,0,0.6)]">
-            <SidebarContent
-              series={series}
-              groups={groups}
-              currentChapterSlug={currentChapterSlug}
-              visible={open}
-              onNavigate={() => setOpen(false)}
-              onPinDesktop={() => {
-                setOpen(false)
-                onPinDesktop()
-              }}
+          <Link
+            href={`/series/${series.slug}`}
+            prefetch={false}
+            onFocus={handleOpen}
+            aria-expanded={open}
+            title={`悬停预览目录，点击返回「${series.title}」`}
+            className="group inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <ChevronLeft
+              className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5"
+              strokeWidth={1.75}
             />
+            <span className="truncate">{series.title}</span>
+          </Link>
+
+          <div
+            className={cn(
+              'absolute left-0 top-full z-40 pt-2 transition-[opacity,transform] duration-150 ease-out',
+              open
+                ? 'pointer-events-auto translate-y-0 opacity-100'
+                : 'pointer-events-none -translate-y-1 opacity-0',
+            )}
+          >
+            <div className="flex max-h-[min(70vh,540px)] w-[320px] flex-col rounded-xl border border-border/80 bg-background/95 p-4 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_16px_40px_-10px_rgba(0,0,0,0.6)]">
+              <SidebarContent
+                series={series}
+                groups={groups}
+                currentChapterSlug={currentChapterSlug}
+                visible={open}
+                onNavigate={() => setOpen(false)}
+                onPinDesktop={() => {
+                  setOpen(false)
+                  onPinDesktop()
+                }}
+              />
+            </div>
           </div>
         </div>
+
+        {sectionGroup && (
+          <>
+            <span className="shrink-0 text-border">/</span>
+            <span className="truncate text-muted-foreground/85">{sectionGroup}</span>
+          </>
+        )}
       </div>
     </div>
   )

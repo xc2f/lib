@@ -2,6 +2,7 @@
 
 import {
   GripVertical,
+  HardDrive,
   Minimize2,
   Pin,
   SquareDashedMousePointer,
@@ -15,6 +16,8 @@ import { createPortal } from 'react-dom'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import { PinnedReferenceList } from '@/components/reader/PinnedReferenceList'
+import { PinnedStorageManagerModal } from '@/components/reader/PinnedStorageManagerModal'
+import { captureSelectionAnchor } from '@/lib/annotations'
 import { cn } from '@/lib/utils'
 
 interface SelectionDraft {
@@ -45,29 +48,31 @@ function getElementFromNode(node: Node | null): Element | null {
     : node.parentElement
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
+
+function measureArticleCenterX(): number | null {
+  if (typeof document === 'undefined') return null
+  const el =
+    document.querySelector<HTMLElement>('.bi-article-content') ??
+    document.querySelector<HTMLElement>('article')
+  if (!el) return null
+  const rect = el.getBoundingClientRect()
+  if (rect.width <= 0) return null
+  return Math.round(rect.left + rect.width / 2)
+}
+
 function useArticleCenterX(enabled: boolean): number | null {
   const [centerX, setCenterX] = React.useState<number | null>(null)
 
-  React.useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!enabled || typeof document === 'undefined') {
       setCenterX(null)
       return
     }
 
     const measure = () => {
-      const el =
-        document.querySelector<HTMLElement>('.bi-article-content') ??
-        document.querySelector<HTMLElement>('article')
-      if (!el) {
-        setCenterX(null)
-        return
-      }
-      const rect = el.getBoundingClientRect()
-      if (rect.width <= 0) {
-        setCenterX(null)
-        return
-      }
-      setCenterX(Math.round(rect.left + rect.width / 2))
+      setCenterX(measureArticleCenterX())
     }
 
     measure()
@@ -88,7 +93,8 @@ function useArticleCenterX(enabled: boolean): number | null {
     }
   }, [enabled])
 
-  return centerX
+  if (!enabled) return null
+  return centerX ?? measureArticleCenterX()
 }
 
 function SelectionPinPopover() {
@@ -97,6 +103,9 @@ function SelectionPinPopover() {
   const [draft, setDraft] = React.useState<SelectionDraft | null>(null)
   const pendingSelectionRef = React.useRef(Boolean(annotationCtx?.pendingSelection))
   pendingSelectionRef.current = Boolean(annotationCtx?.pendingSelection)
+  const unlockedRef = React.useRef(Boolean(annotationCtx?.unlocked))
+  unlockedRef.current = Boolean(annotationCtx?.unlocked)
+  const mouseDownRef = React.useRef(false)
 
   const isVisible = Boolean(
     pinnedCtx &&
@@ -137,6 +146,12 @@ function SelectionPinPopover() {
 
       const sel = window.getSelection()
       if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        setDraft(null)
+        return
+      }
+
+      // Yield immediately when unlocked and the selection is handled by the full annotation toolbar
+      if (unlockedRef.current && captureSelectionAnchor(sel)) {
         setDraft(null)
         return
       }
@@ -203,17 +218,22 @@ function SelectionPinPopover() {
     }
 
     const handleSelectionEnd = (event: MouseEvent | TouchEvent) => {
+      if (event.type === 'mouseup') {
+        mouseDownRef.current = false
+      }
       if (isInsideAnnotationUi(event.target)) return
       // Run slightly after AnnotationProvider (10ms) so unlocked single-block selections use the full toolbar
       scheduleRead(28)
     }
 
     const handleMouseDown = (event: MouseEvent) => {
+      mouseDownRef.current = true
       if (isInsideAnnotationUi(event.target)) return
       setDraft(null)
     }
 
     const handleSelectionChange = () => {
+      if (mouseDownRef.current) return
       const sel = window.getSelection()
       if (!sel || sel.isCollapsed || sel.rangeCount === 0 || !sel.toString().trim()) {
         if (timer !== null) {
@@ -284,8 +304,7 @@ function SelectionPinPopover() {
 
   const handlePin = () => {
     pinnedCtx.togglePin({
-      blockId: `excerpt-${draft.locateBlockId ?? 'sel'}-${Date.now()}`,
-      locateBlockId: draft.locateBlockId,
+      blockId: draft.locateBlockId,
       kind: 'excerpt',
       label: '摘录',
       payload: {
@@ -692,6 +711,16 @@ function getSnapRect(zone: SnapZone): {
   }
 }
 
+interface StoredFloatLayout {
+  pos: { x: number; y: number } | null
+  size: { width: number; height: number } | null
+  snappedZone: SnapZone | null
+}
+
+function getFloatLayoutStorageKey(scopeKey: string): string {
+  return `lib-pinned-float-layout:${scopeKey}`
+}
+
 function FloatingPinnedPanel({
   showDesktopFloatClass,
 }: {
@@ -702,6 +731,7 @@ function FloatingPinnedPanel({
   const [pos, setPos] = React.useState<{ x: number; y: number } | null>(null)
   const [size, setSize] = React.useState<{ width: number; height: number } | null>(null)
   const [snappedZone, setSnappedZone] = React.useState<SnapZone | null>(null)
+  const [layoutHydratedKey, setLayoutHydratedKey] = React.useState<string | null>(null)
   const [hoverSnapZone, setHoverSnapZone] = React.useState<SnapZone | null>(null)
   const [dragging, setDragging] = React.useState(false)
   const [resizingDir, setResizingDir] = React.useState<ResizeDir | null>(null)
@@ -711,7 +741,87 @@ function FloatingPinnedPanel({
   const resizeStartRef = React.useRef<ResizeStartState | null>(null)
   const confirmTimerRef = React.useRef<number | null>(null)
 
+  const scopeKey = pinnedCtx?.scopeKey ?? ''
+  const layoutStorageKey = scopeKey ? getFloatLayoutStorageKey(scopeKey) : ''
   const open = Boolean(pinnedCtx?.floatingOpen && (pinnedCtx?.items.length ?? 0) > 0)
+
+  // Restore persisted floating window geometry per scope before paint
+  useIsomorphicLayoutEffect(() => {
+    if (!layoutStorageKey) return
+    setLayoutHydratedKey(null)
+    try {
+      const raw = window.sessionStorage.getItem(layoutStorageKey)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<StoredFloatLayout>
+        const validSnap: SnapZone | null =
+          parsed.snappedZone === 'left' ||
+          parsed.snappedZone === 'right' ||
+          parsed.snappedZone === 'top' ||
+          parsed.snappedZone === 'bottom'
+            ? parsed.snappedZone
+            : null
+        if (validSnap) {
+          const rect = getSnapRect(validSnap)
+          setSnappedZone(validSnap)
+          setPos({ x: rect.x, y: rect.y })
+          setSize({ width: rect.width, height: rect.height })
+        } else {
+          setSnappedZone(null)
+          const maxW = Math.min(960, Math.max(FLOAT_MIN_W, window.innerWidth - 16))
+          const maxH = Math.max(FLOAT_MIN_H, window.innerHeight - 76)
+          const nextSize =
+            parsed.size &&
+            typeof parsed.size.width === 'number' &&
+            typeof parsed.size.height === 'number'
+              ? {
+                  width: Math.round(clamp(parsed.size.width, FLOAT_MIN_W, maxW)),
+                  height: Math.round(clamp(parsed.size.height, FLOAT_MIN_H, maxH)),
+                }
+              : null
+          const estW = nextSize?.width ?? Math.min(460, Math.round(window.innerWidth * 0.36))
+          const estH = nextSize?.height ?? Math.min(520, Math.max(FLOAT_MIN_H, window.innerHeight - 104))
+          const nextPos =
+            parsed.pos &&
+            typeof parsed.pos.x === 'number' &&
+            typeof parsed.pos.y === 'number'
+              ? {
+                  x: Math.round(clamp(parsed.pos.x, 8, Math.max(8, window.innerWidth - estW - 8))),
+                  y: Math.round(
+                    clamp(parsed.pos.y, HEADER_BOTTOM, Math.max(HEADER_BOTTOM, window.innerHeight - estH - 8)),
+                  ),
+                }
+              : null
+          setSize(nextSize)
+          setPos(nextPos)
+        }
+      } else {
+        setSnappedZone(null)
+        setPos(null)
+        setSize(null)
+      }
+    } catch {
+      setSnappedZone(null)
+      setPos(null)
+      setSize(null)
+    }
+    setLayoutHydratedKey(layoutStorageKey)
+  }, [layoutStorageKey])
+
+  // Persist floating window geometry once drag/resize settles
+  React.useEffect(() => {
+    if (!layoutStorageKey || layoutHydratedKey !== layoutStorageKey) return
+    if (dragging || resizingDir) return
+    try {
+      if (!pos && !size && !snappedZone) {
+        window.sessionStorage.removeItem(layoutStorageKey)
+      } else {
+        const payload: StoredFloatLayout = { pos, size, snappedZone }
+        window.sessionStorage.setItem(layoutStorageKey, JSON.stringify(payload))
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [layoutStorageKey, layoutHydratedKey, pos, size, snappedZone, dragging, resizingDir])
 
   React.useEffect(() => {
     return () => {
@@ -877,7 +987,14 @@ function FloatingPinnedPanel({
 
   if (!pinnedCtx || !open) return null
 
-  const { items, clearAll, setFloatingOpen } = pinnedCtx
+  const {
+    items,
+    clearAll,
+    setFloatingOpen,
+    storageStats,
+    storageFull,
+    setManagerOpen,
+  } = pinnedCtx
 
   const handleClearClick = () => {
     if (!confirmClear) {
@@ -1001,8 +1118,8 @@ function FloatingPinnedPanel({
         aria-label="已钉住参考浮窗"
         style={Object.keys(inlineStyle).length > 0 ? inlineStyle : undefined}
         className={cn(
-          'group/float fixed right-6 top-[76px] z-40 max-h-[calc(100vh-104px)] w-[min(460px,36vw)] flex-col overflow-hidden rounded-xl border border-border/85 bg-background shadow-[0_14px_38px_-14px_rgba(0,0,0,0.16),0_2px_10px_-2px_rgba(0,0,0,0.06)] dark:bg-card dark:shadow-[0_18px_46px_-14px_rgba(0,0,0,0.68)]',
-          !pos && !size && 'animate-in fade-in-0 slide-in-from-top-2 duration-150',
+          'group/float fixed right-6 top-[76px] z-40 max-h-[calc(100vh-104px)] w-[min(460px,36vw)] flex-col overflow-hidden rounded-xl border border-border/70 bg-background shadow-[0_14px_38px_-14px_rgba(0,0,0,0.16),0_2px_10px_-2px_rgba(0,0,0,0.06)] dark:bg-card dark:shadow-[0_18px_46px_-14px_rgba(0,0,0,0.68)]',
+          !pos && !size && !pinnedCtx.floatingRestored && 'animate-in fade-in-0 slide-in-from-top-2 duration-150',
           (dragging || resizingDir) &&
             'shadow-[0_22px_50px_-14px_rgba(0,0,0,0.24)] dark:shadow-[0_24px_56px_-14px_rgba(0,0,0,0.78)]',
           showDesktopFloatClass,
@@ -1042,7 +1159,7 @@ function FloatingPinnedPanel({
           className="absolute bottom-0 right-0 z-30 h-3.5 w-3.5 cursor-nwse-resize"
         />
 
-        {/* Hover-revealed minimal drag header */}
+        {/* Compact drag header (in-flow so it never overlaps the first pinned card) */}
         <div
           onPointerDown={handleHeaderPointerDown}
           onDoubleClick={() => {
@@ -1052,10 +1169,8 @@ function FloatingPinnedPanel({
           }}
           title="拖拽移动或拖向边缘吸附，拉动边缘调整大小，双击恢复默认"
           className={cn(
-            'absolute inset-x-0 top-0 z-20 flex select-none items-center justify-between gap-2 border-b border-border/60 bg-background px-3 py-1.5 text-[11px] transition-opacity duration-150 dark:bg-card',
-            dragging
-              ? 'cursor-grabbing opacity-100'
-              : 'pointer-events-none cursor-grab opacity-0 group-hover/float:pointer-events-auto group-hover/float:opacity-100',
+            'group/header relative z-20 flex shrink-0 select-none items-center justify-between gap-2 border-b border-border/45 bg-background px-2.5 py-1 text-[11px] dark:bg-card',
+            dragging ? 'cursor-grabbing' : 'cursor-grab',
           )}
         >
           <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -1068,16 +1183,42 @@ function FloatingPinnedPanel({
           </div>
 
           <div className="flex items-center gap-0.5">
+            {(storageStats.otherScopeCount > 0 || storageStats.isNearLimit || storageFull) && (
+              <button
+                type="button"
+                onClick={() => setManagerOpen(true)}
+                title="管理本地钉住存储"
+                aria-label="管理本地钉住存储"
+                className={cn(
+                  'inline-flex h-6 w-6 items-center justify-center rounded-md transition-all',
+                  storageFull
+                    ? 'text-red-600 hover:bg-red-500/10 dark:text-red-400'
+                    : storageStats.isNearLimit
+                      ? 'text-amber-600 hover:bg-amber-500/10 dark:text-amber-400'
+                      : 'pointer-events-none text-muted-foreground opacity-0 hover:bg-muted/80 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/header:pointer-events-auto group-hover/header:opacity-100',
+                )}
+              >
+                <HardDrive className="h-3 w-3" strokeWidth={1.75} />
+              </button>
+            )}
             <button
               type="button"
               onClick={handleClearClick}
-              title={confirmClear ? '再次点击确认清空全部' : '清空全部'}
+              title={
+                pinnedCtx.scope === 'series'
+                  ? confirmClear
+                    ? '再次点击确认清空本专题全部钉住内容'
+                    : '清空本专题全部钉住内容'
+                  : confirmClear
+                    ? '再次点击确认清空全部'
+                    : '清空全部'
+              }
               aria-label={confirmClear ? '确认清空全部' : '清空全部'}
               className={cn(
-                'inline-flex h-6 items-center justify-center rounded-md transition-colors',
+                'inline-flex h-6 items-center justify-center rounded-md transition-all',
                 confirmClear
-                  ? 'gap-1 bg-red-500/10 px-1.5 font-medium text-red-600 dark:text-red-400'
-                  : 'w-6 text-muted-foreground hover:bg-muted/80 hover:text-foreground',
+                  ? 'gap-1 bg-red-500/10 px-1.5 font-medium text-red-600 opacity-100 dark:text-red-400'
+                  : 'pointer-events-none w-6 text-muted-foreground opacity-0 hover:bg-muted/80 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/header:pointer-events-auto group-hover/header:opacity-100',
               )}
             >
               <Trash2 className="h-3 w-3" strokeWidth={1.75} />
@@ -1095,7 +1236,7 @@ function FloatingPinnedPanel({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col px-4 py-3.5">
+        <div className="flex min-h-0 flex-1 flex-col px-2.5 py-2">
           <PinnedReferenceList variant="floating" className="min-h-0 flex-1" />
         </div>
 
@@ -1168,7 +1309,14 @@ function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
 
   if (!pinnedCtx || !pinnedCtx.mobileExpanded) return null
 
-  const { items, clearAll, setMobileExpanded } = pinnedCtx
+  const {
+    items,
+    clearAll,
+    setMobileExpanded,
+    storageStats,
+    storageFull,
+    setManagerOpen,
+  } = pinnedCtx
 
   const persistHeightVh = (nextVh: number | null) => {
     setSavedHeightVh(nextVh)
@@ -1305,6 +1453,25 @@ function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            {(storageStats.scopeCount > 0 || storageFull) && (
+              <button
+                type="button"
+                onClick={() => setManagerOpen(true)}
+                aria-label="管理本地钉住存储"
+                title="管理本地钉住存储"
+                className={cn(
+                  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors',
+                  storageFull
+                    ? 'text-red-600 hover:bg-red-500/10 dark:text-red-400'
+                    : storageStats.isNearLimit
+                      ? 'text-amber-600 hover:bg-amber-500/10 dark:text-amber-400'
+                      : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                )}
+              >
+                <HardDrive className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            )}
+
             {items.length > 0 && (
               <button
                 type="button"
@@ -1431,9 +1598,9 @@ export function PinnedReferenceOverlays({
     return () => window.removeEventListener('lib:pinned-added', onAdded)
   }, [pinnedCtx, sidebarBreakpoint])
 
-  // Escape closes floating desktop panel
+  // Escape closes floating desktop panel (when storage manager modal is not open)
   React.useEffect(() => {
-    if (!pinnedCtx?.floatingOpen) return
+    if (!pinnedCtx?.floatingOpen || pinnedCtx.managerOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         pinnedCtx.setFloatingOpen(false)
@@ -1469,6 +1636,9 @@ export function PinnedReferenceOverlays({
 
       {/* Desktop wide floating reference panel (draggable) */}
       <FloatingPinnedPanel showDesktopFloatClass={showDesktopFloatClass} />
+
+      {/* Local storage management modal (batch delete by series / article / chapter) */}
+      <PinnedStorageManagerModal />
 
       {/* Jump-back capsule pill */}
       {jumpBackTarget && !hideJumpBackForOverlay && (

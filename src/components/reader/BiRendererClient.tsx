@@ -17,7 +17,7 @@ import { GlossaryHighlightProvider } from '@/components/reader/GlossaryHighlight
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
 import {
-  type PinnedBlockItem,
+  type PinnedBlockDraft,
   useOptionalPinnedBlocks,
 } from '@/components/reader/PinnedBlocksProvider'
 import { parseFootnoteDefinition } from '@/lib/footnotes'
@@ -496,7 +496,7 @@ export function BiRendererClient({
   // Register structured block metadata so marquee box-selection can package any combination of blocks
   React.useEffect(() => {
     if (!pinnedCtx) return
-    const catalog = new Map<string, PinnedBlockItem>()
+    const catalog = new Map<string, PinnedBlockDraft>()
     const calloutLabels: Record<string, string> = {
       note: '提示',
       warning: '注意',
@@ -645,8 +645,89 @@ export function BiRendererClient({
     }
 
     const searchParams = new URLSearchParams(window.location.search)
+    const locateBlock = searchParams.get('locateBlock')?.trim() ?? ''
     const term = searchParams.get('term')?.trim() ?? ''
     const termZh = searchParams.get('termZh')?.trim() ?? ''
+
+    if (locateBlock) {
+      const targetEl = document.querySelector<HTMLElement>(
+        `[data-block-id="${CSS.escape(locateBlock)}"]`,
+      )
+      // Clean up one-shot query parameter while preserving Next.js history state
+      searchParams.delete('locateBlock')
+      const nextSearch = searchParams.toString()
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+      window.history.replaceState(window.history.state, '', nextUrl)
+
+      if (targetEl) {
+        const HEADER_SAFE_TOP = 104
+        let userInteracted = false
+        let flashTimerId: number | undefined
+        let stopObserveTimerId: number | undefined
+        let rafId: number | undefined
+
+        const scrollTargetIntoSafeView = (behavior: ScrollBehavior) => {
+          const rect = targetEl.getBoundingClientRect()
+          const desiredTop = Math.max(
+            HEADER_SAFE_TOP,
+            Math.min(Math.round(window.innerHeight * 0.24), 220),
+          )
+          const nextY = Math.max(0, Math.round(rect.top + window.scrollY - desiredTop))
+          window.scrollTo({ top: nextY, behavior })
+        }
+
+        const markUserInteracted = () => {
+          userInteracted = true
+          observer?.disconnect()
+        }
+
+        const observer =
+          typeof ResizeObserver !== 'undefined' && containerRef.current
+            ? new ResizeObserver(() => {
+                if (userInteracted) return
+                const rect = targetEl.getBoundingClientRect()
+                if (rect.top < HEADER_SAFE_TOP || rect.top > window.innerHeight * 0.72) {
+                  scrollTargetIntoSafeView('auto')
+                }
+              })
+            : null
+
+        window.addEventListener('wheel', markUserInteracted, { passive: true, once: true })
+        window.addEventListener('touchstart', markUserInteracted, { passive: true, once: true })
+        window.addEventListener('keydown', markUserInteracted, { once: true })
+
+        rafId = window.requestAnimationFrame(() => {
+          rafId = window.requestAnimationFrame(() => {
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            if (!userInteracted) {
+              scrollTargetIntoSafeView(reducedMotion ? 'auto' : 'smooth')
+            }
+            if (observer && containerRef.current) {
+              observer.observe(containerRef.current)
+              stopObserveTimerId = window.setTimeout(() => {
+                observer.disconnect()
+              }, 1200)
+            }
+            targetEl.classList.remove('lib-term-locate-flash')
+            void targetEl.offsetWidth
+            targetEl.classList.add('lib-term-locate-flash')
+            flashTimerId = window.setTimeout(() => {
+              targetEl.classList.remove('lib-term-locate-flash')
+            }, 3000)
+          })
+        })
+
+        return () => {
+          if (rafId !== undefined) window.cancelAnimationFrame(rafId)
+          if (flashTimerId !== undefined) window.clearTimeout(flashTimerId)
+          if (stopObserveTimerId !== undefined) window.clearTimeout(stopObserveTimerId)
+          observer?.disconnect()
+          window.removeEventListener('wheel', markUserInteracted)
+          window.removeEventListener('touchstart', markUserInteracted)
+          window.removeEventListener('keydown', markUserInteracted)
+        }
+      }
+    }
 
     if (term || termZh) {
       const located = findTermTarget(blocks, anchors, term, termZh, decodedHash)

@@ -104,17 +104,25 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
       blockOrder={blockOrder}
       initialAnnotations={initialAnnotations}
     >
-      <PinnedBlocksProvider entrySlug={entry.slug} toc={toc}>
+      <PinnedBlocksProvider
+        entrySlug={entry.slug}
+        entryTitle={entry.title}
+        entryHref={`/series/${series.slug}/${entry.slug}`}
+        seriesSlug={series.slug}
+        seriesTitle={series.title}
+        toc={toc}
+      >
       <div className="lib-container pb-24 pt-6 xl:pb-10">
         <SeriesChapterShell
           series={sidebarSeries}
           groups={sidebarGroups}
           currentChapterSlug={entry.slug}
+          sectionGroup={entry.sectionGroup}
           toc={<ReaderSidebarPanel toc={toc} />}
         >
           <header className="space-y-3 border-b border-border/80 pb-5 sm:pb-6">
             {entry.sectionGroup && (
-              <div className="text-xs text-muted-foreground">
+              <div className="lib-series-section-group hidden text-xs text-muted-foreground lg:block">
                 {entry.sectionGroup}
               </div>
             )}
