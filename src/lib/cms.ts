@@ -459,3 +459,20 @@ export async function getPublicAnnotationsByEntrySlug(
 
   return res?.docs ?? []
 }
+
+export async function getPublicAnnotationsBySeriesSlug(
+  seriesSlug: string,
+): Promise<LibAnnotation[]> {
+  if (!seriesSlug) return []
+
+  const res = await fetchCms<{ docs: LibAnnotation[]; totalDocs: number }>(
+    '/lib/annotations',
+    { seriesSlug },
+    {
+      revalidate: DEFAULT_REVALIDATE,
+      tags: ['lib-annotations', `lib-annotations:series:${seriesSlug}`],
+    },
+  )
+
+  return res?.docs ?? []
+}

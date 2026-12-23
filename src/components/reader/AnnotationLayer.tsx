@@ -45,6 +45,12 @@ function SelectionToolbar() {
   const [copied, setCopied] = React.useState(false)
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
   const copyTimerRef = React.useRef<number | null>(null)
+  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
+
+  React.useEffect(() => {
+    if (!noteOpen) return
+    textareaRef.current?.focus({ preventScroll: true })
+  }, [noteOpen])
 
   React.useEffect(() => {
     if (copyTimerRef.current !== null) {
@@ -80,6 +86,17 @@ function SelectionToolbar() {
     }
   }, [pendingSelection])
 
+  React.useEffect(() => {
+    if (!pendingSelection) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return
+      event.preventDefault()
+      clearPendingSelection()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [pendingSelection, clearPendingSelection])
+
   // Auto-close when selection scrolls out of viewport (unless actively writing a note)
   React.useEffect(() => {
     if (!docRect || noteOpen) return
@@ -99,18 +116,18 @@ function SelectionToolbar() {
   const { anchor } = pendingSelection
   const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200
   const isMobile = viewportWidth < 1024
-  const panelWidth = noteOpen
+  const estimatedToolbarWidth = noteOpen
     ? Math.min(420, viewportWidth - 24)
     : pinnedCtx
-      ? 276
-      : 244
+      ? 248
+      : 216
   const left = clamp(
-    docRect.left + docRect.width / 2 - panelWidth / 2,
+    docRect.left + docRect.width / 2 - estimatedToolbarWidth / 2,
     12,
-    Math.max(12, viewportWidth - panelWidth - 12),
+    Math.max(12, viewportWidth - estimatedToolbarWidth - 12),
   )
-  const placeBelow = docRect.viewportTop < (noteOpen ? 320 : 110)
-  const top = placeBelow ? docRect.bottom + 10 : docRect.top - 10
+  const placeBelow = docRect.viewportTop < (noteOpen ? 320 : 72)
+  const top = placeBelow ? docRect.bottom + 8 : docRect.top - 8
 
   const handleQuickHighlight = async (color: LibAnnotationColor) => {
     if (saving) return
@@ -221,27 +238,38 @@ function SelectionToolbar() {
               position: 'absolute',
               top,
               left,
-              width: panelWidth,
+              width: noteOpen ? estimatedToolbarWidth : 'max-content',
               transform: placeBelow ? undefined : 'translateY(-100%)',
             }
       }
       className={cn(
-        'z-50 animate-in fade-in-0 zoom-in-[0.98] duration-150 border border-border/80 bg-background/95 text-card-foreground shadow-[0_10px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md dark:bg-card/95 dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.58)]',
-        isMobile
-          ? noteOpen
-            ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md rounded-2xl'
-            : 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit max-w-[calc(100vw-1.5rem)] rounded-full'
-          : 'rounded-xl',
+        'z-50',
+        isMobile &&
+          (noteOpen
+            ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md'
+            : 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit max-w-[calc(100vw-1.5rem)]'),
       )}
     >
+      <div
+        className={cn(
+          'animate-in fade-in-0 duration-100 border border-border/85 bg-background/95 text-card-foreground shadow-[0_6px_20px_-6px_rgba(0,0,0,0.12),0_1px_4px_rgba(0,0,0,0.05)] backdrop-blur-md dark:bg-card/95 dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.58)]',
+          isMobile
+            ? noteOpen
+              ? 'rounded-2xl'
+              : 'rounded-full'
+            : noteOpen
+              ? 'rounded-xl'
+              : 'rounded-[10px]',
+        )}
+      >
       {!noteOpen ? (
         <div
           className={cn(
             'flex items-center',
-            isMobile ? 'gap-1.5 py-1.5 pl-3 pr-1.5' : 'justify-between gap-1 px-2.5 py-1.5',
+            isMobile ? 'gap-1.5 py-1.5 pl-3 pr-1.5' : 'gap-1.5 px-2 py-1',
           )}
         >
-          <div className={cn('flex items-center', isMobile ? 'gap-2.5' : 'gap-2')}>
+          <div className={cn('flex items-center', isMobile ? 'gap-2' : 'gap-1.5 px-0.5')}>
             {ANNOTATION_COLORS.map((c) => {
               const isSavingThis = savingColor === c.id
               return (
@@ -254,15 +282,15 @@ function SelectionToolbar() {
                   aria-label={`使用${c.label}色划线`}
                   aria-busy={isSavingThis}
                   className={cn(
-                    'inline-flex items-center justify-center rounded-full border border-black/10 transition-transform hover:scale-110 active:scale-95 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:border-white/15',
-                    isMobile ? 'h-[22px] w-[22px]' : 'h-5 w-5',
+                    'inline-flex items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-all hover:scale-105 active:scale-95 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/15',
+                    isMobile ? 'h-5 w-5' : 'h-[18px] w-[18px]',
                     c.dotClass,
-                    saving && !isSavingThis && 'opacity-55',
+                    saving && !isSavingThis ? 'opacity-50' : 'opacity-90 hover:opacity-100',
                   )}
                 >
                   {isSavingThis && (
                     <Loader2
-                      className="h-3 w-3 animate-spin text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
+                      className="h-2.5 w-2.5 animate-spin text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
                       strokeWidth={2.75}
                     />
                   )}
@@ -271,64 +299,66 @@ function SelectionToolbar() {
             })}
           </div>
 
-          <span className={cn('h-4 w-px bg-border/80', isMobile && 'mx-0.5')} aria-hidden="true" />
+          <span className="h-3.5 w-px bg-border/75" aria-hidden="true" />
 
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => setNoteOpen(true)}
-            className={cn(
-              'inline-flex items-center gap-1 text-xs font-medium text-foreground/90 transition-colors hover:bg-muted/80 active:scale-95',
-              isMobile ? 'h-8 rounded-full px-2.5' : 'rounded-md px-2 py-1',
-            )}
-          >
-            <MessageSquarePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>批注</span>
-          </button>
-
-          {pinnedCtx && (
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               disabled={saving}
-              onClick={handlePinSelection}
-              title="钉住选中内容以便对照"
-              aria-label="钉住选中内容以便对照"
+              onClick={() => setNoteOpen(true)}
               className={cn(
-                'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-primary active:scale-95',
+                'inline-flex items-center gap-1 text-xs font-medium text-foreground/90 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95',
+                isMobile ? 'h-8 rounded-full px-2.5' : 'h-7 rounded-md px-2',
+              )}
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>批注</span>
+            </button>
+
+            {pinnedCtx && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handlePinSelection}
+                title="钉住选中内容以便对照"
+                aria-label="钉住选中内容以便对照"
+                className={cn(
+                  'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-primary active:scale-95',
+                  isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+                )}
+              >
+                <Pin className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              title={copied ? '已复制' : '复制选中文本'}
+              aria-label={copied ? '已复制' : '复制选中文本'}
+              className={cn(
+                'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95',
                 isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
               )}
             >
-              <Pin className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
+              ) : (
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+              )}
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => void handleCopy()}
-            title={copied ? '已复制' : '复制选中文本'}
-            aria-label={copied ? '已复制' : '复制选中文本'}
-            className={cn(
-              'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95',
-              isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+            {isMobile && (
+              <button
+                type="button"
+                onClick={clearPendingSelection}
+                aria-label="关闭划线工具条"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
             )}
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
-            ) : (
-              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-            )}
-          </button>
-
-          {isMobile && (
-            <button
-              type="button"
-              onClick={clearPendingSelection}
-              aria-label="关闭划线工具条"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
-            >
-              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </button>
-          )}
+          </div>
         </div>
       ) : (
         <form onSubmit={handleSaveWithNote} className={cn('space-y-2.5', isMobile ? 'p-3.5' : 'p-3')}>
@@ -403,10 +433,10 @@ function SelectionToolbar() {
           </p>
 
           <textarea
+            ref={textareaRef}
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             rows={6}
-            autoFocus
             maxLength={4000}
             placeholder="写下你的批注（支持 Markdown 与 $公式$）..."
             className="lib-scrollbar min-h-[140px] max-h-[40vh] w-full resize-y rounded-lg border border-border/80 bg-background px-3 py-2.5 text-[13.5px] leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none"
@@ -432,6 +462,7 @@ function SelectionToolbar() {
           </div>
         </form>
       )}
+      </div>
     </div>
   )
 
@@ -440,19 +471,20 @@ function SelectionToolbar() {
 
 function PopoverAnnotationItem({
   item,
+  editing,
   showExcerpt,
   showCloseButton,
   onClose,
   onEditingChange,
 }: {
   item: LibAnnotation
+  editing: boolean
   showExcerpt?: boolean
   showCloseButton?: boolean
   onClose?: () => void
-  onEditingChange?: (editing: boolean) => void
+  onEditingChange: (editing: boolean) => void
 }) {
   const { unlocked, role, updateAnnotation, deleteAnnotation } = useAnnotations()
-  const [editing, setEditing] = React.useState(false)
   const [noteDraft, setNoteDraft] = React.useState(item.note)
   const [busy, setBusy] = React.useState(false)
   const [savingColor, setSavingColor] = React.useState<LibAnnotationColor | null>(null)
@@ -460,6 +492,12 @@ function PopoverAnnotationItem({
   const [hasBottomFade, setHasBottomFade] = React.useState(false)
   const confirmTimerRef = React.useRef<number | null>(null)
   const noteScrollRef = React.useRef<HTMLDivElement | null>(null)
+  const editTextareaRef = React.useRef<HTMLTextAreaElement | null>(null)
+
+  React.useEffect(() => {
+    if (!editing) return
+    editTextareaRef.current?.focus({ preventScroll: true })
+  }, [editing])
 
   const updateBottomFade = React.useCallback(() => {
     const el = noteScrollRef.current
@@ -488,13 +526,6 @@ function PopoverAnnotationItem({
     }
   }, [])
 
-  React.useEffect(() => {
-    onEditingChange?.(editing)
-    return () => {
-      if (editing) onEditingChange?.(false)
-    }
-  }, [editing, onEditingChange])
-
   const colorMeta = getAnnotationColorMeta(item.color)
 
   const handleSaveNote = async (event: React.FormEvent) => {
@@ -503,7 +534,7 @@ function PopoverAnnotationItem({
     setBusy(true)
     const updated = await updateAnnotation(item.id, { note: noteDraft })
     setBusy(false)
-    if (updated) setEditing(false)
+    if (updated) onEditingChange(false)
   }
 
   const handleColorChange = async (color: LibAnnotationColor) => {
@@ -551,8 +582,8 @@ function PopoverAnnotationItem({
   // Compact single-row pill for a pure highlight (no note) in single-item unlocked mode
   if (!showExcerpt && !hasNote && !editing && unlocked) {
     return (
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 px-0.5">
           {ANNOTATION_COLORS.map((c) => {
             const isSavingThis = savingColor === c.id
             const isSelected = savingColor === null && item.color === c.id
@@ -567,9 +598,9 @@ function PopoverAnnotationItem({
                 aria-pressed={isSelected}
                 aria-busy={isSavingThis}
                 className={cn(
-                  'inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/10 transition-transform dark:border-white/15',
+                  'inline-flex h-[18px] w-[18px] items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-all hover:scale-105 active:scale-95 disabled:hover:scale-100 dark:ring-white/15',
                   c.dotClass,
-                  isSelected || isSavingThis ? 'scale-110' : 'opacity-65 hover:opacity-100',
+                  isSelected || isSavingThis ? 'opacity-100' : 'opacity-80 hover:opacity-100',
                 )}
               >
                 {isSavingThis ? (
@@ -588,15 +619,15 @@ function PopoverAnnotationItem({
           })}
         </div>
 
-        <span className="h-3.5 w-px bg-border/70" aria-hidden="true" />
+        <span className="h-3.5 w-px bg-border/75" aria-hidden="true" />
 
         <div className="flex items-center gap-0.5">
           <button
             type="button"
-            onClick={() => setEditing(true)}
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
+            onClick={() => onEditingChange(true)}
+            className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium text-foreground/90 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
           >
-            <MessageSquarePlus className="h-3 w-3" strokeWidth={1.75} />
+            <MessageSquarePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>批注</span>
           </button>
           {role === 'admin' && (
@@ -606,7 +637,7 @@ function PopoverAnnotationItem({
               onClick={() => void handleToggleVisibility()}
               title={item.visibility === 'public' ? '公开可见（点击切为私有）' : '私有（点击切为公开）'}
               aria-label={item.visibility === 'public' ? '切换为私有' : '切换为公开'}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
             >
               {item.visibility === 'public' ? (
                 <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -622,9 +653,9 @@ function PopoverAnnotationItem({
             title={confirmDelete ? '再次点击确认删除' : '删除划线'}
             aria-label={confirmDelete ? '确认删除划线' : '删除划线'}
             className={cn(
-              'inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full transition-colors',
+              'inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-colors active:scale-95',
               confirmDelete
-                ? 'bg-red-500/12 px-2.5 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
+                ? 'bg-red-500/12 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
                 : 'w-7 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
             )}
           >
@@ -683,10 +714,10 @@ function PopoverAnnotationItem({
       {editing ? (
         <form onSubmit={handleSaveNote} className="space-y-2">
           <textarea
+            ref={editTextareaRef}
             value={noteDraft}
             onChange={(e) => setNoteDraft(e.target.value)}
             rows={6}
-            autoFocus
             maxLength={4000}
             placeholder="写下你的批注（支持 Markdown 与 $公式$）..."
             className="lib-scrollbar min-h-[140px] max-h-[40vh] w-full resize-y rounded-lg border border-border/80 bg-background/80 px-3 py-2.5 text-[13.5px] leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus:border-primary/50 focus:outline-none"
@@ -696,7 +727,7 @@ function PopoverAnnotationItem({
               type="button"
               onClick={() => {
                 setNoteDraft(item.note)
-                setEditing(false)
+                onEditingChange(false)
               }}
               className="rounded-md px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
@@ -808,7 +839,7 @@ function PopoverAnnotationItem({
           <div className="flex items-center gap-0.5">
             <button
               type="button"
-              onClick={() => setEditing(true)}
+              onClick={() => onEditingChange(true)}
               className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Pencil className="h-3 w-3" strokeWidth={1.75} />
@@ -858,15 +889,24 @@ function PopoverAnnotationItem({
 
 function HighlightPopover() {
   const { activePopover, closePopover } = useAnnotations()
-  const [editingCount, setEditingCount] = React.useState(0)
+  const [editingIds, setEditingIds] = React.useState<Set<string>>(() => new Set())
 
-  const handleEditingChange = React.useCallback((isEditing: boolean) => {
-    setEditingCount((prev) => Math.max(0, prev + (isEditing ? 1 : -1)))
+  const setItemEditing = React.useCallback((id: string, isEditing: boolean) => {
+    setEditingIds((prev) => {
+      const has = prev.has(id)
+      if (has === isEditing) return prev
+      const next = new Set(prev)
+      if (isEditing) next.add(id)
+      else next.delete(id)
+      return next
+    })
   }, [])
 
   React.useEffect(() => {
-    setEditingCount(0)
+    setEditingIds(new Set())
   }, [activePopover])
+
+  const editingCount = editingIds.size
 
   const docRect = React.useMemo(() => {
     if (!activePopover || typeof window === 'undefined') return null
@@ -884,7 +924,9 @@ function HighlightPopover() {
   React.useEffect(() => {
     if (!activePopover) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closePopover()
+      if (event.key !== 'Escape' || event.isComposing) return
+      event.preventDefault()
+      closePopover()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -917,7 +959,7 @@ function HighlightPopover() {
   const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
   const isMobile = viewportWidth < 1024
   const estimatedWidth = isCompactPureHighlight
-    ? 280
+    ? 230
     : editingCount > 0
       ? Math.min(420, viewportWidth - 24)
       : hasLongNote
@@ -931,9 +973,13 @@ function HighlightPopover() {
   const placeBelow =
     activePopover.placement !== undefined && editingCount === 0
       ? activePopover.placement === 'below'
-      : docRect.viewportBottom + (editingCount > 0 ? 320 : 240) < viewportHeight ||
-        docRect.viewportTop < (editingCount > 0 ? 320 : 220)
-  const top = placeBelow ? docRect.bottom + 10 : docRect.top - 10
+      : isCompactPureHighlight
+        ? docRect.viewportTop < 72
+        : docRect.viewportBottom + (editingCount > 0 ? 320 : 240) < viewportHeight ||
+          docRect.viewportTop < (editingCount > 0 ? 320 : 220)
+  const top = placeBelow
+    ? docRect.bottom + (isCompactPureHighlight ? 8 : 10)
+    : docRect.top - (isCompactPureHighlight ? 8 : 10)
 
   const popover = (
     <div
@@ -952,41 +998,54 @@ function HighlightPopover() {
             }
       }
       className={cn(
-        'lib-scrollbar z-50 max-h-[70vh] overflow-y-auto animate-in fade-in-0 zoom-in-[0.98] duration-150 border border-border/80 bg-background/95 text-card-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md dark:bg-card/95 dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.58)]',
-        isMobile
-          ? isCompactPureHighlight
-            ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit max-w-[calc(100vw-1.5rem)] rounded-full py-1.5 pl-3 pr-1.5'
-            : 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md rounded-2xl p-4'
-          : cn('rounded-xl', isCompactPureHighlight ? 'px-3 py-2' : 'px-3.5 py-3'),
+        'z-50',
+        isMobile &&
+          (isCompactPureHighlight
+            ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit max-w-[calc(100vw-1.5rem)]'
+            : 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md'),
       )}
     >
-      {isMultiple && (
-        <div className="mb-2 flex items-center justify-between border-b border-border/50 pb-2">
-          <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
-            {annotations.length} 条重叠批注
-          </span>
-          <button
-            type="button"
-            onClick={closePopover}
-            aria-label="关闭批注"
-            className="-mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </button>
-        </div>
-      )}
+      <div
+        className={cn(
+          'lib-scrollbar max-h-[70vh] overflow-y-auto animate-in fade-in-0 duration-100 border border-border/85 bg-background/95 text-card-foreground shadow-[0_6px_20px_-6px_rgba(0,0,0,0.12),0_1px_4px_rgba(0,0,0,0.05)] backdrop-blur-md dark:bg-card/95 dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.58)]',
+          isMobile
+            ? isCompactPureHighlight
+              ? 'rounded-full py-1.5 pl-3 pr-1.5'
+              : 'rounded-2xl p-4'
+            : isCompactPureHighlight
+              ? 'rounded-[10px] px-2 py-1'
+              : 'rounded-xl px-3.5 py-3',
+        )}
+      >
+        {isMultiple && (
+          <div className="mb-2 flex items-center justify-between border-b border-border/50 pb-2">
+            <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+              {annotations.length} 条重叠批注
+            </span>
+            <button
+              type="button"
+              onClick={closePopover}
+              aria-label="关闭批注"
+              className="-mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          </div>
+        )}
 
-      <div className="divide-y divide-border/50">
-        {annotations.map((item) => (
-          <PopoverAnnotationItem
-            key={item.id}
-            item={item}
-            showExcerpt={isMultiple}
-            showCloseButton={!isMultiple}
-            onClose={closePopover}
-            onEditingChange={handleEditingChange}
-          />
-        ))}
+        <div className="divide-y divide-border/50">
+          {annotations.map((item) => (
+            <PopoverAnnotationItem
+              key={item.id}
+              item={item}
+              editing={editingIds.has(item.id)}
+              showExcerpt={isMultiple}
+              showCloseButton={!isMultiple && (!isCompactPureHighlight || isMobile)}
+              onClose={closePopover}
+              onEditingChange={(next) => setItemEditing(item.id, next)}
+            />
+          ))}
+        </div>
       </div>
     </div>
   )

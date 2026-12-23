@@ -177,6 +177,12 @@ html.dark .shiki-wrapper pre.shiki span {
   font-size: 1.03em;
 }
 
+/* Keep screen-reader MathML out of mouse drag selections & excerpt copies */
+.bi-article-content .katex-mathml {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .bi-prose > p:first-child {
   margin-top: 0;
 }
@@ -285,7 +291,7 @@ html.dark .shiki-wrapper pre.shiki span {
 }
 
 .dark .lib-ann-rect {
-  mix-blend-mode: normal;
+  mix-blend-mode: screen;
 }
 .dark .lib-ann-rect--amber {
   background-color: rgba(235, 180, 60, 0.24);

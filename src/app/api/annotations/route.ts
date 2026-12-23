@@ -6,13 +6,18 @@ import { getCmsBaseUrl } from '@/lib/cms'
 
 export async function GET(request: NextRequest) {
   const entrySlug = request.nextUrl.searchParams.get('entrySlug')?.trim()
-  if (!entrySlug) {
-    return NextResponse.json({ error: 'entrySlug is required' }, { status: 400 })
+  const seriesSlug = request.nextUrl.searchParams.get('seriesSlug')?.trim()
+  if (!entrySlug && !seriesSlug) {
+    return NextResponse.json({ error: 'entrySlug or seriesSlug is required' }, { status: 400 })
   }
 
   const actor = await getAnnotationActor(request)
   const upstreamUrl = new URL(`${getCmsBaseUrl()}/api/lib/annotations`)
-  upstreamUrl.searchParams.set('entrySlug', entrySlug)
+  if (entrySlug) {
+    upstreamUrl.searchParams.set('entrySlug', entrySlug)
+  } else if (seriesSlug) {
+    upstreamUrl.searchParams.set('seriesSlug', seriesSlug)
+  }
 
   try {
     const res = await fetch(upstreamUrl.toString(), {

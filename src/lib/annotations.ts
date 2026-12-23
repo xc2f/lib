@@ -162,11 +162,13 @@ function resolveBoundaryOffset(
 ): number | null {
   if (targetNode.nodeType === Node.TEXT_NODE) {
     const seg = segments.find((item) => item.node === targetNode)
-    if (!seg) return null
-    return seg.start + Math.max(0, Math.min(targetOffset, seg.end - seg.start))
+    if (seg) {
+      return seg.start + Math.max(0, Math.min(targetOffset, seg.end - seg.start))
+    }
+    // Text node inside an ignored subtree (e.g. .katex-mathml): fall through to DOM-order probe
   }
 
-  // Boundary is an Element node: measure length of all segments preceding the boundary point
+  // Measure length of all visible segments preceding the boundary point
   const probe = document.createRange()
   probe.setStart(container, 0)
   try {
@@ -422,6 +424,48 @@ export function formatAnnotationsAsMarkdown(
     const trimmedNote = item.note.trim()
     if (trimmedNote) {
       lines.push(trimmedNote, '')
+    }
+  }
+
+  return lines.join('\n').trim() + '\n'
+}
+
+export interface SeriesAnnotationExportChapter {
+  slug: string
+  title: string
+  url?: string
+  annotations: LibAnnotation[]
+}
+
+export function formatSeriesAnnotationsAsMarkdown(
+  seriesTitle: string,
+  seriesUrl: string,
+  chapters: SeriesAnnotationExportChapter[],
+): string {
+  const lines: string[] = [`# ${seriesTitle} — 专题笔记`, '']
+  if (seriesUrl) {
+    lines.push(`来源：${seriesUrl}`)
+  }
+  lines.push(`导出时间：${formatExportTimestamp(new Date())}`, '', '---', '')
+
+  for (const chapter of chapters) {
+    if (chapter.annotations.length === 0) continue
+    lines.push(`## ${chapter.title}`, '')
+    if (chapter.url) {
+      lines.push(`章节链接：${chapter.url}`, '')
+    }
+
+    for (const item of chapter.annotations) {
+      const quoteLines = item.anchor.exact
+        .split(/\r?\n/)
+        .map((l) => `> ${l}`)
+        .join('\n')
+      lines.push(quoteLines, '')
+
+      const trimmedNote = item.note.trim()
+      if (trimmedNote) {
+        lines.push(trimmedNote, '')
+      }
     }
   }
 
