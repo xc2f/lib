@@ -69,6 +69,40 @@ const themeInitScript = `
       document.documentElement.classList.add('series-sidebar-collapsed');
     }
   } catch (e) {}
+  try {
+    var reloadOnBrokenCss = function() {
+      if (navigator.onLine === false) return;
+      var key = 'lib-css-reload-ts';
+      var last = Number(sessionStorage.getItem(key) || '0');
+      var now = Date.now();
+      if (!last || now - last > 15000) {
+        sessionStorage.setItem(key, String(now));
+        window.location.reload();
+      }
+    };
+    window.addEventListener('error', function(e) {
+      var t = e && e.target;
+      if (
+        t &&
+        t.tagName === 'LINK' &&
+        t.rel === 'stylesheet' &&
+        typeof t.href === 'string' &&
+        t.href.indexOf('/_next/static/css/') !== -1
+      ) {
+        reloadOnBrokenCss();
+      }
+    }, true);
+    window.addEventListener('load', function() {
+      var links = document.querySelectorAll('link[rel="stylesheet"]');
+      for (var i = 0; i < links.length; i++) {
+        var href = links[i].getAttribute('href') || '';
+        if (href.indexOf('/_next/static/css/') !== -1 && !links[i].sheet) {
+          reloadOnBrokenCss();
+          break;
+        }
+      }
+    });
+  } catch (e) {}
 })();
 `
 

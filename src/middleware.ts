@@ -7,6 +7,14 @@ import {
   markdownSourceHeader,
 } from '@/lib/markdownNegotiation'
 
+const PAGE_VARY_HEADER =
+  'Accept, RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch'
+
+// Prevent browsers (notably iOS Safari / standalone Home Screen PWAs) from
+// serving stale HTML via Next.js's default `stale-while-revalidate` ISR header
+// after a new deployment replaces hashed `/_next/static/css/*` assets.
+const PAGE_CACHE_CONTROL = 'no-cache, max-age=0, must-revalidate'
+
 export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl
   if (!isMarkdownPage(pathname)) {
@@ -19,7 +27,10 @@ export function middleware(req: NextRequest) {
     !acceptsMarkdown(req.headers.get('Accept'))
   ) {
     const res = NextResponse.next()
-    res.headers.append('Vary', 'Accept')
+    res.headers.set('Vary', PAGE_VARY_HEADER)
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      res.headers.set('Cache-Control', PAGE_CACHE_CONTROL)
+    }
     if (pathname === '/') {
       res.headers.append('Link', HOMEPAGE_LINK_HEADER)
     }
