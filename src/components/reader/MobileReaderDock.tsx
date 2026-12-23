@@ -5,6 +5,7 @@ import * as React from 'react'
 
 import {
   BilingualModeSwitcher,
+  SCROLL_ANCHOR_ADJUSTED_EVENT,
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
@@ -124,8 +125,16 @@ export function MobileReaderDock({
       }
     }
 
+    const onAnchorAdjusted = () => {
+      lastY = window.scrollY
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    window.addEventListener(SCROLL_ANCHOR_ADJUSTED_EVENT, onAnchorAdjusted)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener(SCROLL_ANCHOR_ADJUSTED_EVENT, onAnchorAdjusted)
+    }
   }, [])
 
   // Track active heading so TOC sheet highlights current reading position

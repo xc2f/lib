@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import * as React from 'react'
 
+import { SCROLL_ANCHOR_ADJUSTED_EVENT } from '@/components/bilingual/BilingualProvider'
 import { ThemeToggle } from '@/components/layout/ThemeProvider'
 import { OPEN_SEARCH_EVENT } from '@/components/search/events'
 import { cn } from '@/lib/utils'
@@ -73,8 +74,16 @@ export function SiteHeader() {
       }
     }
 
+    const onAnchorAdjusted = () => {
+      lastY = getClampedScrollY()
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    window.addEventListener(SCROLL_ANCHOR_ADJUSTED_EVENT, onAnchorAdjusted)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener(SCROLL_ANCHOR_ADJUSTED_EVENT, onAnchorAdjusted)
+    }
   }, [])
 
   React.useEffect(() => {

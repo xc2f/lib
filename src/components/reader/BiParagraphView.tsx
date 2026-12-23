@@ -3,7 +3,10 @@
 import { Languages, Pin } from 'lucide-react'
 import * as React from 'react'
 
-import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import {
+  type BilingualMode,
+  useBilingualMode,
+} from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
 import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
@@ -37,20 +40,26 @@ export function BiParagraphView({
   const annotationCtx = useOptionalAnnotations()
   const glossaryCtx = useOptionalGlossary()
   const pinnedCtx = useOptionalPinnedBlocks()
-  const [expanded, setExpanded] = React.useState(false)
+  const [expandedForMode, setExpandedForMode] = React.useState<BilingualMode | null>(null)
+  if (expandedForMode !== null && expandedForMode !== mode) {
+    setExpandedForMode(null)
+  }
+  const expanded = expandedForMode === mode
+  const modeRef = React.useRef(mode)
+  modeRef.current = mode
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
   const canPin = Boolean(blockId && pinnedCtx && pinContent)
 
-  React.useEffect(() => {
-    setExpanded(false)
-  }, [mode])
+  const toggleExpanded = React.useCallback(() => {
+    setExpandedForMode((prev) => (prev === modeRef.current ? null : modeRef.current))
+  }, [])
 
   React.useEffect(() => {
     if (!blockId) return
     const onExpand = (event: Event) => {
       const detail = (event as CustomEvent<{ blockId?: string }>).detail
       if (detail?.blockId === blockId) {
-        setExpanded(true)
+        setExpandedForMode(modeRef.current)
       }
     }
     window.addEventListener('lib:expand-block', onExpand)
@@ -89,7 +98,7 @@ export function BiParagraphView({
     if (glossaryCtx?.hasGlossaryTermAtPoint(event.clientX, event.clientY)) {
       return
     }
-    setExpanded((prev) => !prev)
+    toggleExpanded()
   }
 
   const chineseBlock = (
@@ -141,7 +150,7 @@ export function BiParagraphView({
             {canToggle && (
               <button
                 type="button"
-                onClick={() => setExpanded((prev) => !prev)}
+                onClick={toggleExpanded}
                 aria-expanded={expanded}
                 aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
                 title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
@@ -194,7 +203,7 @@ export function BiParagraphView({
           onClick={handleMobileTap}
           data-ann-collapsed={showSecondary ? undefined : 'true'}
           className={cn(
-            'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+            'bi-collapse-transition grid transition-[grid-template-rows,opacity] duration-200 ease-out',
             canToggle && showSecondary && 'max-lg:cursor-pointer',
             showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
           )}

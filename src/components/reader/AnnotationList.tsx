@@ -252,7 +252,7 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
               type="password"
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
-              placeholder="输入站长编辑口令"
+              placeholder="输入编辑口令"
               autoFocus
               className="w-full rounded-md border border-border/80 bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none"
             />

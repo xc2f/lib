@@ -2,7 +2,11 @@
 
 import * as React from 'react'
 
-import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import {
+  BEFORE_BILINGUAL_MODE_CHANGE_EVENT,
+  SCROLL_ANCHOR_ADJUSTED_EVENT,
+  useBilingualMode,
+} from '@/components/bilingual/BilingualProvider'
 import { BiCalloutView } from '@/components/reader/BiCalloutView'
 import { BiHeadingView } from '@/components/reader/BiHeadingView'
 import { BiParagraphView } from '@/components/reader/BiParagraphView'
@@ -30,6 +34,130 @@ import type { ContentBlock } from '@/types/cms'
  * Remaining blocks mount immediately on client hydration.
  */
 const INITIAL_SSR_BLOCKS = 12
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
+
+type ReadingScrollAnchor =
+  | {
+      kind: 'block'
+      blockId: string
+      top: number
+      height: number
+      safeTop: number
+      readingLineY: number
+    }
+  | {
+      kind: 'container-bottom'
+      bottom: number
+    }
+
+const SCROLL_CANCEL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' ',
+])
+
+function getHeaderBottom(): number {
+  const header = document.querySelector<HTMLElement>('header')
+  if (!header) return 0
+  const rect = header.getBoundingClientRect()
+  return rect.bottom > 0 && rect.height > 0 ? rect.bottom : 0
+}
+
+function captureReadingAnchor(container: HTMLElement): ReadingScrollAnchor | null {
+  if (window.scrollY <= 16) return null
+
+  const headerBottom = getHeaderBottom()
+  const safeTop = headerBottom + 20
+  const readingLineY = Math.min(window.innerHeight * 0.4, safeTop + 16)
+
+  const candidates = container.querySelectorAll<HTMLElement>('[data-block-id]')
+  for (let i = 0; i < candidates.length; i++) {
+    const el = candidates[i]!
+    const blockId = el.dataset.blockId
+    if (!blockId) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.height <= 0 || rect.width <= 0) continue
+    if (rect.bottom <= readingLineY) continue
+    if (rect.top >= window.innerHeight) break
+    return {
+      kind: 'block',
+      blockId,
+      top: rect.top,
+      height: rect.height,
+      safeTop,
+      readingLineY,
+    }
+  }
+
+  const containerRect = container.getBoundingClientRect()
+  if (containerRect.bottom <= readingLineY) {
+    return {
+      kind: 'container-bottom',
+      bottom: containerRect.bottom,
+    }
+  }
+
+  return null
+}
+
+function scrollInstantlyTo(top: number) {
+  const html = document.documentElement
+  const prevScrollBehavior = html.style.scrollBehavior
+  html.style.scrollBehavior = 'auto'
+  try {
+    window.scrollTo({ top, behavior: 'instant' as ScrollBehavior })
+  } catch {
+    window.scrollTo(0, top)
+  }
+  html.style.scrollBehavior = prevScrollBehavior
+}
+
+function alignToReadingAnchor(
+  container: HTMLElement,
+  anchor: ReadingScrollAnchor,
+  thresholdPx = 0.5,
+): boolean {
+  let delta = 0
+  if (anchor.kind === 'container-bottom') {
+    const rect = container.getBoundingClientRect()
+    delta = rect.bottom - anchor.bottom
+  } else {
+    const targetEl = container.querySelector<HTMLElement>(
+      `[data-block-id="${CSS.escape(anchor.blockId)}"]`,
+    )
+    if (!targetEl) return false
+    const rect = targetEl.getBoundingClientRect()
+    if (rect.height <= 0 && rect.width <= 0) return false
+
+    let desiredTop = anchor.top
+    if (anchor.top < anchor.safeTop && anchor.top + rect.height < anchor.readingLineY) {
+      const ratio =
+        anchor.height > 0
+          ? Math.min(1, Math.max(0, (anchor.readingLineY - anchor.top) / anchor.height))
+          : 0
+      desiredTop = Math.min(anchor.safeTop, anchor.readingLineY - ratio * rect.height)
+    }
+    delta = rect.top - desiredTop
+  }
+
+  if (Math.abs(delta) < thresholdPx) return false
+  const maxScrollY = Math.max(
+    0,
+    document.documentElement.scrollHeight - window.innerHeight,
+  )
+  const nextY = Math.min(maxScrollY, Math.max(0, window.scrollY + delta))
+  if (Math.abs(nextY - window.scrollY) < thresholdPx) return false
+
+  scrollInstantlyTo(nextY)
+  window.dispatchEvent(new Event(SCROLL_ANCHOR_ADJUSTED_EVENT))
+  return true
+}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -189,6 +317,7 @@ interface BiRendererClientProps {
 }
 
 interface FootnoteBlockViewProps {
+  blockId?: string
   id: string
   number: number
   isFirstInGroup: boolean
@@ -197,6 +326,7 @@ interface FootnoteBlockViewProps {
 }
 
 function FootnoteBlockView({
+  blockId,
   id,
   number,
   isFirstInGroup,
@@ -213,6 +343,7 @@ function FootnoteBlockView({
   return (
     <aside
       id={`fn-${id}`}
+      data-block-id={blockId}
       className={
         isFirstInGroup
           ? 'mt-12 scroll-mt-24 border-t border-border/70 pt-5'
@@ -253,10 +384,114 @@ export function BiRendererClient({
 
   const [mounted, setMounted] = React.useState(false)
   const containerRef = React.useRef<HTMLDivElement>(null)
+  const pendingAnchorRef = React.useRef<ReadingScrollAnchor | null>(null)
+  const activeSwitchCleanupRef = React.useRef<(() => void) | null>(null)
 
   React.useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Capture the currently viewed block synchronously right before a global view switch
+  React.useEffect(() => {
+    const onBeforeModeChange = () => {
+      const container = containerRef.current
+      if (!container) return
+
+      activeSwitchCleanupRef.current?.()
+      activeSwitchCleanupRef.current = null
+
+      if (!pendingAnchorRef.current) {
+        pendingAnchorRef.current = captureReadingAnchor(container)
+      }
+      container.dataset.bilingualSwitching = 'true'
+    }
+
+    window.addEventListener(BEFORE_BILINGUAL_MODE_CHANGE_EVENT, onBeforeModeChange)
+    return () => {
+      window.removeEventListener(BEFORE_BILINGUAL_MODE_CHANGE_EVENT, onBeforeModeChange)
+      activeSwitchCleanupRef.current?.()
+      activeSwitchCleanupRef.current = null
+      if (containerRef.current) {
+        delete containerRef.current.dataset.bilingualSwitching
+      }
+    }
+  }, [])
+
+  // Restore scroll position synchronously before paint when bilingual mode changes
+  useIsomorphicLayoutEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const anchor = pendingAnchorRef.current
+    pendingAnchorRef.current = null
+
+    if (!anchor) {
+      if (container.dataset.bilingualSwitching) {
+        delete container.dataset.bilingualSwitching
+      }
+      return
+    }
+
+    alignToReadingAnchor(container, anchor, 0.5)
+
+    let cleanedUp = false
+    let reenableRafId: number | undefined
+    let stopGuardTimerId: number | undefined
+    let observer: ResizeObserver | null = null
+
+    const stopGuard = () => {
+      if (stopGuardTimerId !== undefined) {
+        window.clearTimeout(stopGuardTimerId)
+        stopGuardTimerId = undefined
+      }
+      observer?.disconnect()
+      observer = null
+      window.removeEventListener('wheel', stopGuard)
+      window.removeEventListener('touchstart', stopGuard)
+      window.removeEventListener('pointerdown', stopGuard)
+      window.removeEventListener('keydown', onScrollKeyDown)
+    }
+
+    const onScrollKeyDown = (event: KeyboardEvent) => {
+      if (SCROLL_CANCEL_KEYS.has(event.key)) {
+        stopGuard()
+      }
+    }
+
+    const cleanupAll = () => {
+      if (cleanedUp) return
+      cleanedUp = true
+      if (reenableRafId !== undefined) {
+        window.cancelAnimationFrame(reenableRafId)
+        reenableRafId = undefined
+      }
+      stopGuard()
+      delete container.dataset.bilingualSwitching
+    }
+
+    activeSwitchCleanupRef.current = cleanupAll
+
+    // Re-enable smooth collapse transitions after the switched layout has painted
+    reenableRafId = window.requestAnimationFrame(() => {
+      reenableRafId = undefined
+      delete container.dataset.bilingualSwitching
+    })
+
+    // Guard briefly against async layout shifts (e.g., first-time KaTeX/markdown runtime load)
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        alignToReadingAnchor(container, anchor, 1.5)
+      })
+      observer.observe(container)
+      window.addEventListener('wheel', stopGuard, { passive: true, once: true })
+      window.addEventListener('touchstart', stopGuard, { passive: true, once: true })
+      window.addEventListener('pointerdown', stopGuard, { passive: true, once: true })
+      window.addEventListener('keydown', onScrollKeyDown)
+      stopGuardTimerId = window.setTimeout(stopGuard, 360)
+    }
+
+    return cleanupAll
+  }, [mode])
 
   // Register structured block metadata so marquee box-selection can package any combination of blocks
   React.useEffect(() => {
@@ -550,6 +785,7 @@ export function BiRendererClient({
               return (
                 <FootnoteBlockView
                   key={key}
+                  blockId={key}
                   id={fnId}
                   number={fnNum}
                   isFirstInGroup={!prevIsFootnote}

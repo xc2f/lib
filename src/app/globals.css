@@ -194,6 +194,16 @@ html.dark .shiki-wrapper pre.shiki span {
   font-weight: inherit;
 }
 
+/* Disable secondary-language collapse transitions and native scroll anchoring
+   during global bilingual view switches so block-level scroll anchoring stays locked. */
+.bi-article-content[data-bilingual-switching='true'] {
+  overflow-anchor: none;
+}
+
+.bi-article-content[data-bilingual-switching='true'] .bi-collapse-transition {
+  transition: none !important;
+}
+
 /* CSS Custom Highlight API — low-saturation academic highlighter palette */
 ::highlight(lib-hl-amber) {
   background-color: rgba(242, 194, 72, 0.28);

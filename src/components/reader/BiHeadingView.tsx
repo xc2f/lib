@@ -3,7 +3,10 @@
 import { Check, Hash, Languages } from 'lucide-react'
 import * as React from 'react'
 
-import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import {
+  type BilingualMode,
+  useBilingualMode,
+} from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
@@ -32,8 +35,18 @@ export function BiHeadingView({
 }: BiHeadingViewProps) {
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
-  const [expanded, setExpanded] = React.useState(false)
+  const [expandedForMode, setExpandedForMode] = React.useState<BilingualMode | null>(null)
+  if (expandedForMode !== null && expandedForMode !== mode) {
+    setExpandedForMode(null)
+  }
+  const expanded = expandedForMode === mode
+  const modeRef = React.useRef(mode)
+  modeRef.current = mode
   const [copied, setCopied] = React.useState(false)
+
+  const toggleExpanded = React.useCallback(() => {
+    setExpandedForMode((prev) => (prev === modeRef.current ? null : modeRef.current))
+  }, [])
 
   const handleCopyAnchor = () => {
     try {
@@ -47,15 +60,11 @@ export function BiHeadingView({
   }
 
   React.useEffect(() => {
-    setExpanded(false)
-  }, [mode])
-
-  React.useEffect(() => {
     if (!blockId) return
     const onExpand = (event: Event) => {
       const detail = (event as CustomEvent<{ blockId?: string }>).detail
       if (detail?.blockId === blockId) {
-        setExpanded(true)
+        setExpandedForMode(modeRef.current)
       }
     }
     window.addEventListener('lib:expand-block', onExpand)
@@ -113,7 +122,7 @@ export function BiHeadingView({
     if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
       return
     }
-    setExpanded((v) => !v)
+    toggleExpanded()
   }
 
   return (
@@ -156,7 +165,7 @@ export function BiHeadingView({
         {canToggle && (
           <button
             type="button"
-            onClick={() => setExpanded((v) => !v)}
+            onClick={toggleExpanded}
             aria-expanded={expanded}
             aria-label={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
             title={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
@@ -176,7 +185,7 @@ export function BiHeadingView({
         <div
           data-ann-collapsed={showSecondary ? undefined : 'true'}
           className={cn(
-            'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+            'bi-collapse-transition grid transition-[grid-template-rows,opacity] duration-200 ease-out',
             showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
           )}
         >

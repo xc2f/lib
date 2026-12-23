@@ -30,6 +30,15 @@ type LoadedMarkdownRuntime = BaseMarkdownRuntime & Partial<MathMarkdownRuntime>
 
 let baseRuntimePromise: Promise<BaseMarkdownRuntime> | null = null
 let mathRuntimePromise: Promise<MathMarkdownRuntime> | null = null
+let cachedBaseRuntime: BaseMarkdownRuntime | null = null
+let cachedMathRuntime: MathMarkdownRuntime | null = null
+
+function getCachedMarkdownRuntime(needsMath: boolean): LoadedMarkdownRuntime | null {
+  if (typeof window === 'undefined' || !cachedBaseRuntime) return null
+  if (!needsMath) return cachedBaseRuntime
+  if (!cachedMathRuntime) return null
+  return { ...cachedBaseRuntime, ...cachedMathRuntime }
+}
 
 function loadBaseRuntime(): Promise<BaseMarkdownRuntime> {
   if (!baseRuntimePromise) {
@@ -38,12 +47,15 @@ function loadBaseRuntime(): Promise<BaseMarkdownRuntime> {
       import('remark-gfm'),
       import('remark-cjk-friendly'),
       import('remark-cjk-friendly-gfm-strikethrough'),
-    ]).then(([rm, gfm, cjk, cjkStrike]) => ({
-      ReactMarkdown: rm.default,
-      remarkGfm: gfm.default,
-      remarkCjkFriendly: cjk.default,
-      remarkCjkFriendlyGfmStrikethrough: cjkStrike.default,
-    }))
+    ]).then(([rm, gfm, cjk, cjkStrike]) => {
+      cachedBaseRuntime = {
+        ReactMarkdown: rm.default,
+        remarkGfm: gfm.default,
+        remarkCjkFriendly: cjk.default,
+        remarkCjkFriendlyGfmStrikethrough: cjkStrike.default,
+      }
+      return cachedBaseRuntime
+    })
   }
   return baseRuntimePromise
 }
@@ -54,10 +66,13 @@ function loadMathRuntime(): Promise<MathMarkdownRuntime> {
       import('remark-math'),
       import('rehype-katex'),
       import('@/lib/katex-css'),
-    ]).then(([math, katex]) => ({
-      remarkMath: math.default,
-      rehypeKatex: katex.default,
-    }))
+    ]).then(([math, katex]) => {
+      cachedMathRuntime = {
+        remarkMath: math.default,
+        rehypeKatex: katex.default,
+      }
+      return cachedMathRuntime
+    })
   }
   return mathRuntimePromise
 }
@@ -171,11 +186,17 @@ export function ClientRichMarkdown({
   inline = false,
   fallback,
 }: ClientRichMarkdownProps) {
-  const [runtime, setRuntime] = React.useState<LoadedMarkdownRuntime | null>(null)
-
   const hasMath = content.includes('$')
+  const [runtime, setRuntime] = React.useState<LoadedMarkdownRuntime | null>(() =>
+    getCachedMarkdownRuntime(hasMath),
+  )
 
   React.useEffect(() => {
+    const cached = getCachedMarkdownRuntime(hasMath)
+    if (cached) {
+      setRuntime((prev) => (prev ? prev : cached))
+      return
+    }
     let cancelled = false
     void loadMarkdownRuntime(hasMath)
       .then((loaded) => {

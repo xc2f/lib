@@ -6,6 +6,9 @@ import { cn } from '@/lib/utils'
 
 export type BilingualMode = 'zh' | 'en' | 'en-zh' | 'zh-en'
 
+export const BEFORE_BILINGUAL_MODE_CHANGE_EVENT = 'lib:before-bilingual-mode-change'
+export const SCROLL_ANCHOR_ADJUSTED_EVENT = 'lib:scroll-anchor-adjusted'
+
 const STORAGE_KEY = 'lib-bilingual-mode'
 
 export const BILINGUAL_MODES: Array<{
@@ -81,24 +84,36 @@ function getBrowserDefaultBilingualMode(): BilingualMode {
 export function BilingualProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = React.useState<BilingualMode>('zh')
   const [hydrated, setHydrated] = React.useState(false)
+  const modeRef = React.useRef<BilingualMode>(mode)
+  modeRef.current = mode
 
   React.useEffect(() => {
     const browserDefault = getBrowserDefaultMode()
+    let resolved: BilingualMode = browserDefault
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY)
-      if (isValidMode(saved)) setModeState(saved)
+      if (isValidMode(saved)) resolved = saved
       else if (saved === 'interlinear') {
-        setModeState(getBrowserDefaultBilingualMode())
+        resolved = getBrowserDefaultBilingualMode()
       }
-      else setModeState(browserDefault)
     } catch {
       // Ignore storage access errors
-      setModeState(browserDefault)
+      resolved = browserDefault
     }
+    modeRef.current = resolved
+    setModeState(resolved)
     setHydrated(true)
   }, [])
 
   const setMode = React.useCallback((next: BilingualMode) => {
+    const prev = modeRef.current
+    if (prev === next) return
+    modeRef.current = next
+    window.dispatchEvent(
+      new CustomEvent(BEFORE_BILINGUAL_MODE_CHANGE_EVENT, {
+        detail: { from: prev, to: next },
+      }),
+    )
     setModeState(next)
     try {
       window.localStorage.setItem(STORAGE_KEY, next)
@@ -108,17 +123,11 @@ export function BilingualProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const cycleMode = React.useCallback(() => {
-    setModeState((prev) => {
-      const modes: BilingualMode[] = ['en', 'zh', 'en-zh', 'zh-en']
-      const next = modes[(modes.indexOf(prev) + 1) % modes.length]
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next)
-      } catch {
-        // Ignore
-      }
-      return next
-    })
-  }, [])
+    const modes: BilingualMode[] = ['en', 'zh', 'en-zh', 'zh-en']
+    const prev = modeRef.current
+    const next = modes[(modes.indexOf(prev) + 1) % modes.length]
+    setMode(next)
+  }, [setMode])
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
