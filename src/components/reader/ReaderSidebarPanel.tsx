@@ -177,11 +177,11 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
         <BilingualModeSwitcher variant="panel" />
       </div>
 
-      <div className="mt-5 flex min-h-0 flex-1 flex-col border-t border-border/60 pt-4">
+      <div className="mt-4 flex min-h-0 flex-1 flex-col">
         <div
           role="tablist"
           aria-label="侧栏视图切换"
-          className="mb-3 flex shrink-0 items-center border-b border-border/60 text-xs"
+          className="mb-3 flex shrink-0 items-center gap-4 border-b border-border/60 text-xs"
         >
           {hasToc && (
             <button
@@ -190,7 +190,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
               aria-selected={activeTab === 'toc'}
               onClick={() => setActiveTab('toc')}
               className={cn(
-                '-mb-px inline-flex flex-1 items-center justify-center border-b-[1.5px] py-2 font-medium transition-colors',
+                '-mb-px inline-flex items-center border-b-[1.5px] pb-2 pt-0.5 font-medium transition-colors',
                 activeTab === 'toc'
                   ? 'border-foreground text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -207,7 +207,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
               aria-selected={activeTab === 'notes'}
               onClick={() => setActiveTab('notes')}
               className={cn(
-                '-mb-px inline-flex flex-1 items-center justify-center gap-1 border-b-[1.5px] py-2 font-medium transition-colors',
+                '-mb-px inline-flex items-center gap-1 border-b-[1.5px] pb-2 pt-0.5 font-medium transition-colors',
                 activeTab === 'notes'
                   ? 'border-foreground text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -215,7 +215,14 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
             >
               <span>笔记</span>
               {noteCount > 0 && (
-                <span className="tabular-nums text-[11px] font-normal text-muted-foreground/75">
+                <span
+                  className={cn(
+                    'tabular-nums text-[10.5px] font-normal',
+                    activeTab === 'notes'
+                      ? 'text-foreground/65'
+                      : 'text-muted-foreground/70',
+                  )}
+                >
                   {noteCount}
                 </span>
               )}
@@ -229,7 +236,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
               aria-selected={activeTab === 'pins'}
               onClick={() => setActiveTab('pins')}
               className={cn(
-                '-mb-px inline-flex flex-1 items-center justify-center gap-1 border-b-[1.5px] py-2 font-medium transition-colors',
+                '-mb-px inline-flex items-center gap-1 border-b-[1.5px] pb-2 pt-0.5 font-medium transition-colors',
                 activeTab === 'pins'
                   ? 'border-foreground text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -237,7 +244,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
             >
               <span>钉住</span>
               {pinCount > 0 && (
-                <span className="tabular-nums text-[11px] font-normal text-primary">
+                <span className="tabular-nums text-[10.5px] font-normal text-primary">
                   {pinCount}
                 </span>
               )}

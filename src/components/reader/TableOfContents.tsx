@@ -190,7 +190,7 @@ export function TableOfContents({
   }
 
   const listElement = (
-    <ul className="space-y-1 border-l border-border/70 text-[13px]">
+    <ul className="space-y-0.5 border-l border-border/65 text-[12.5px]">
       {items.map((item) => {
         const isActive = activeId === item.id
         const chineseTitle = stripInlineMarkdown(item.zh)
@@ -219,10 +219,10 @@ export function TableOfContents({
                 setActiveId(item.id)
               }}
               className={cn(
-                '-ml-px block border-l-2 py-1 transition-colors',
+                '-ml-px block border-l-[1.5px] py-1 leading-snug transition-colors',
                 item.level === 'h2' && 'pl-3',
-                item.level === 'h3' && 'pl-5 text-[12.5px]',
-                item.level === 'h4' && 'pl-7 text-[12px]',
+                item.level === 'h3' && 'pl-5 text-[12px]',
+                item.level === 'h4' && 'pl-7 text-[11.5px]',
                 isActive
                   ? 'border-foreground font-medium text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
