@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  ArrowUpRight,
+  ArrowRight,
   Download,
   EyeOff,
   Lock,
@@ -724,7 +724,7 @@ export function SeriesDirectoryWorkspace({
                               aria-label="定位原文"
                               className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-primary"
                             >
-                              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                             </Link>
                           </div>
                         </div>

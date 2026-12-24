@@ -17,6 +17,15 @@
 - **双语展开方式**：`BiParagraphView` / `BiHeadingView` / `BiCalloutView` 采用**纯点击展开**（`grid-rows` 平滑过渡），禁止改回 hover 弹出或文档流硬插导致页面跳动；注意 `overflow-hidden` 内不要对内容加负上边距（会裁切文字或导致动画首帧跳动）。
 - **粘性侧栏对齐**：顶栏高 `60px`，页面容器 `py-10`（`40px`），桌面端粘性侧栏统一使用 `sticky top-[100px] max-h-[calc(100vh-7.5rem)]`，且父容器需保持 `h-full` 确保 sticky 生效。
 - **主题切换**：`ThemeProvider` 支持 `system | light | dark` 三态并实时监听 `prefers-color-scheme`，与 `layout.tsx` 同步初始化脚本保持一致。
+- **方向图标规范（`lucide-react`）**：
+  - `ArrowRight`（向右带尾箭头）：用于**站内跨处跳转 / 引用定位**（前置知识站内链接、定位原文、已钉住跨章节定位、跳至术语页等）；
+  - `ArrowUpRight`（右上带尾箭头）：**严格仅用于离开本站的外部链接**（原著溯源外链、维基百科 / Google 延伸检索、外链前置知识等）；
+  - `ChevronLeft` / `ChevronRight` / `ChevronDown`（无尾尖括号）：用于**展开折叠、前后翻页/上下章、返回上级、查看全部与进入阅读引导**。
+- **弹层与笔记/钉住交互约定**：
+  - 划线工具条、划选钉住、单条笔记弹层在桌面端通过点击外部 / `Esc` / 滚出视口关闭，不额外放 `×` 按钮（仅移动端显示 `×`）；多条重叠笔记弹层保留顶部 `N 条重叠笔记` 与 `×`；
+  - 右侧栏「笔记」列表保持轻量行内格式预览（保留行内 `$公式$`、`` `代码` `` 与加粗，`line-clamp-3`），点击带批注条目在滚动到位后自动打开正文旁的 `HighlightPopover` 查看完整 Markdown；
+  - 站内大幅跳转（目录、钉住、笔记、回到顶部）统一在滚动前派发 `lib:record-jump-origin`（位移 `≥ 240px`）触发底部「返回刚才位置」胶囊（URL 深链首次落地除外）。
+- **React 19 `dangerouslySetInnerHTML` 约束**：在 `CodeBlockView`、`MathBlockView`、`PinnedReferenceList` 等组件中使用 `dangerouslySetInnerHTML` 时，必须用 `useMemo` 缓存 `{ __html }` 对象，禁止内联对象字面量，避免上下文更新或重渲染触发 `innerHTML` 重写导致用户选区被清空。
 
 ## CMS 数据与缓存约定
 

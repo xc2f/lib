@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUpRight, X } from 'lucide-react'
+import { ArrowRight, X } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
@@ -626,7 +626,7 @@ function GlossaryPopover({ popover, onClose }: GlossaryPopoverProps) {
             title="在术语库中查看"
             className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/70 hover:text-foreground"
           >
-            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </Link>
           {isMobile && (
             <button

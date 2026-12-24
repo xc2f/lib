@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   FileText,
@@ -334,7 +335,7 @@ export function CommandSearch({
                     className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
                   >
                     <span>在术语中查看</span>
-                    <ArrowUpRight className="h-3 w-3 opacity-65" />
+                    <ArrowRight className="h-3 w-3 opacity-65" />
                   </button>
                   <a
                     href={`https://zh.wikipedia.org/w/index.php?search=${encodedQuery}`}
@@ -489,7 +490,7 @@ export function CommandSearch({
                 className="inline-flex items-center gap-0.5 transition-colors hover:text-foreground"
               >
                 <span>术语</span>
-                <ArrowUpRight className="h-3 w-3 opacity-60" />
+                <ArrowRight className="h-3 w-3 opacity-60" />
               </button>
               <a
                 href={`https://zh.wikipedia.org/w/index.php?search=${encodedQuery}`}

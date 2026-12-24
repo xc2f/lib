@@ -2,7 +2,7 @@
 
 import {
   AlertTriangle,
-  ArrowUpRight,
+  ArrowRight,
   ArrowUpToLine,
   Check,
   Copy,
@@ -532,7 +532,7 @@ function PinnedBlockCard({
                   className="group/locate -mx-1 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] text-muted-foreground/85 transition-colors hover:bg-background/75 hover:text-foreground"
                 >
                   {isCrossEntry ? (
-                    <ArrowUpRight
+                    <ArrowRight
                       className="h-3 w-3 shrink-0 opacity-75 transition-opacity group-hover/locate:opacity-100"
                       strokeWidth={1.75}
                     />
@@ -620,7 +620,7 @@ function PinnedBlockCard({
               className="group/locate -mx-1 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] text-muted-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground"
             >
               {isCrossEntry ? (
-                <ArrowUpRight
+                <ArrowRight
                   className="h-3 w-3 shrink-0 opacity-75 transition-opacity group-hover/locate:opacity-100"
                   strokeWidth={1.75}
                 />
