@@ -291,7 +291,7 @@ function SelectionToolbar() {
                   className={cn(
                     'inline-flex items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-all hover:scale-105 active:scale-95 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/15',
                     isMobile ? 'h-5 w-5' : 'h-[18px] w-[18px]',
-                    c.dotClass,
+                    isPrivateQuick ? c.privateDotClass : c.dotClass,
                     saving && !isSavingThis ? 'opacity-50' : 'opacity-90 hover:opacity-100',
                   )}
                 >
@@ -388,7 +388,7 @@ function SelectionToolbar() {
                     style={isPrivateDraft ? PRIVATE_DOT_STRIPE_STYLE : undefined}
                     className={cn(
                       'inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/10 transition-transform dark:border-white/15',
-                      c.dotClass,
+                      isPrivateDraft ? c.privateDotClass : c.dotClass,
                       isSelected ? 'scale-110' : 'opacity-70 hover:opacity-100',
                     )}
                   >
@@ -606,7 +606,7 @@ function PopoverAnnotationItem({
                 style={isPrivate ? PRIVATE_DOT_STRIPE_STYLE : undefined}
                 className={cn(
                   'inline-flex h-[18px] w-[18px] items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-all hover:scale-105 active:scale-95 disabled:hover:scale-100 dark:ring-white/15',
-                  c.dotClass,
+                  isPrivate ? c.privateDotClass : c.dotClass,
                   isSelected || isSavingThis ? 'opacity-100' : 'opacity-80 hover:opacity-100',
                 )}
               >
@@ -820,7 +820,7 @@ function PopoverAnnotationItem({
                   style={isPrivate ? PRIVATE_DOT_STRIPE_STYLE : undefined}
                   className={cn(
                     'inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/10 transition-transform dark:border-white/15',
-                    c.dotClass,
+                    isPrivate ? c.privateDotClass : c.dotClass,
                     isSelected || isSavingThis ? 'scale-110' : 'opacity-65 hover:opacity-100',
                   )}
                 >
