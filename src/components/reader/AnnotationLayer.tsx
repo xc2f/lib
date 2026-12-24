@@ -23,6 +23,8 @@ import {
   ANNOTATION_COLORS,
   ANNOTATION_LANG_LABELS,
   getAnnotationColorMeta,
+  PRIVATE_BAR_STRIPE_STYLE,
+  PRIVATE_DOT_STRIPE_STYLE,
 } from '@/lib/annotations'
 import { cn } from '@/lib/utils'
 import type { LibAnnotation, LibAnnotationColor, LibAnnotationVisibility } from '@/types/cms'
@@ -275,6 +277,7 @@ function SelectionToolbar() {
           <div className={cn('flex items-center', isMobile ? 'gap-2' : 'gap-1.5 px-0.5')}>
             {ANNOTATION_COLORS.map((c) => {
               const isSavingThis = savingColor === c.id
+              const isPrivateQuick = role === 'member'
               return (
                 <button
                   key={c.id}
@@ -284,10 +287,11 @@ function SelectionToolbar() {
                   title={`使用${c.label}色划线`}
                   aria-label={`使用${c.label}色划线`}
                   aria-busy={isSavingThis}
+                  style={isPrivateQuick ? PRIVATE_DOT_STRIPE_STYLE : undefined}
                   className={cn(
                     'inline-flex items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-all hover:scale-105 active:scale-95 disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:ring-white/15',
                     isMobile ? 'h-5 w-5' : 'h-[18px] w-[18px]',
-                    c.dotClass,
+                    isPrivateQuick ? cn(c.softBgClass, c.barTextClass) : c.dotClass,
                     saving && !isSavingThis ? 'opacity-50' : 'opacity-90 hover:opacity-100',
                   )}
                 >
@@ -369,6 +373,7 @@ function SelectionToolbar() {
             <div className="flex items-center gap-2">
               {ANNOTATION_COLORS.map((c) => {
                 const isSelected = selectedColor === c.id
+                const isPrivateDraft = role === 'member' || visibility === 'private'
                 return (
                   <button
                     key={c.id}
@@ -380,9 +385,10 @@ function SelectionToolbar() {
                     title={c.label}
                     aria-label={`选择${c.label}色`}
                     aria-pressed={isSelected}
+                    style={isPrivateDraft ? PRIVATE_DOT_STRIPE_STYLE : undefined}
                     className={cn(
                       'inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/10 transition-transform dark:border-white/15',
-                      c.dotClass,
+                      isPrivateDraft ? cn(c.softBgClass, c.barTextClass) : c.dotClass,
                       isSelected ? 'scale-110' : 'opacity-70 hover:opacity-100',
                     )}
                   >
@@ -481,6 +487,8 @@ function PopoverAnnotationItem({
   const [noteDraft, setNoteDraft] = React.useState(item.note)
   const [busy, setBusy] = React.useState(false)
   const [savingColor, setSavingColor] = React.useState<LibAnnotationColor | null>(null)
+  const [savingVisibility, setSavingVisibility] = React.useState(false)
+  const [deleting, setDeleting] = React.useState(false)
   const [confirmDelete, setConfirmDelete] = React.useState(false)
   const [hasBottomFade, setHasBottomFade] = React.useState(false)
   const confirmTimerRef = React.useRef<number | null>(null)
@@ -542,9 +550,11 @@ function PopoverAnnotationItem({
   const handleToggleVisibility = async () => {
     if (busy || role !== 'admin') return
     setBusy(true)
+    setSavingVisibility(true)
     await updateAnnotation(item.id, {
       visibility: item.visibility === 'public' ? 'private' : 'public',
     })
+    setSavingVisibility(false)
     setBusy(false)
   }
 
@@ -566,11 +576,14 @@ function PopoverAnnotationItem({
       confirmTimerRef.current = null
     }
     setBusy(true)
+    setDeleting(true)
     await deleteAnnotation(item.id)
+    setDeleting(false)
     setBusy(false)
   }
 
   const hasNote = item.note.trim().length > 0
+  const isPrivate = item.visibility === 'private'
 
   // Compact single-row pill for a pure highlight (no note) in single-item unlocked mode
   if (!showExcerpt && !hasNote && !editing && unlocked) {
@@ -590,9 +603,10 @@ function PopoverAnnotationItem({
                 aria-label={`切换为${c.label}色`}
                 aria-pressed={isSelected}
                 aria-busy={isSavingThis}
+                style={isPrivate ? PRIVATE_DOT_STRIPE_STYLE : undefined}
                 className={cn(
                   'inline-flex h-[18px] w-[18px] items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-all hover:scale-105 active:scale-95 disabled:hover:scale-100 dark:ring-white/15',
-                  c.dotClass,
+                  isPrivate ? cn(c.softBgClass, c.barTextClass) : c.dotClass,
                   isSelected || isSavingThis ? 'opacity-100' : 'opacity-80 hover:opacity-100',
                 )}
               >
@@ -630,9 +644,12 @@ function PopoverAnnotationItem({
               onClick={() => void handleToggleVisibility()}
               title={item.visibility === 'public' ? '公开可见（点击切为私有）' : '私有（点击切为公开）'}
               aria-label={item.visibility === 'public' ? '切换为私有' : '切换为公开'}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+              aria-busy={savingVisibility}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95 disabled:opacity-60"
             >
-              {item.visibility === 'public' ? (
+              {savingVisibility ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+              ) : item.visibility === 'public' ? (
                 <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
               ) : (
                 <EyeOff className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -645,14 +662,20 @@ function PopoverAnnotationItem({
             onClick={() => void handleDeleteClick()}
             title={confirmDelete ? '再次点击确认删除' : '删除划线'}
             aria-label={confirmDelete ? '确认删除划线' : '删除划线'}
+            aria-busy={deleting}
             className={cn(
-              'inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-colors active:scale-95',
-              confirmDelete
+              'inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md transition-colors active:scale-95 disabled:opacity-60',
+              confirmDelete || deleting
                 ? 'bg-red-500/15 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
                 : 'w-7 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
             )}
           >
-            {confirmDelete ? (
+            {deleting ? (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2.2} />
+                <span>删除中</span>
+              </>
+            ) : confirmDelete ? (
               <span>确认删除</span>
             ) : (
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -680,7 +703,13 @@ function PopoverAnnotationItem({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span
-              className={cn('h-3 w-[2.5px] shrink-0 rounded-full', colorMeta.barClass)}
+              className={cn(
+                'h-3 shrink-0 rounded-full',
+                isPrivate
+                  ? cn('w-[3px]', colorMeta.softBgClass, colorMeta.barTextClass)
+                  : cn('w-[2.5px]', colorMeta.barClass),
+              )}
+              style={isPrivate ? PRIVATE_BAR_STRIPE_STYLE : undefined}
               aria-hidden="true"
             />
             <p className="truncate text-[11.5px] text-muted-foreground/85">
@@ -788,9 +817,10 @@ function PopoverAnnotationItem({
                   aria-label={`切换为${c.label}色`}
                   aria-pressed={isSelected}
                   aria-busy={isSavingThis}
+                  style={isPrivate ? PRIVATE_DOT_STRIPE_STYLE : undefined}
                   className={cn(
                     'inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/10 transition-transform dark:border-white/15',
-                    c.dotClass,
+                    isPrivate ? cn(c.softBgClass, c.barTextClass) : c.dotClass,
                     isSelected || isSavingThis ? 'scale-110' : 'opacity-65 hover:opacity-100',
                   )}
                 >
@@ -826,9 +856,12 @@ function PopoverAnnotationItem({
                 onClick={() => void handleToggleVisibility()}
                 title={item.visibility === 'public' ? '公开可见（点击切为私有）' : '私有（点击切为公开）'}
                 aria-label={item.visibility === 'public' ? '切换为私有' : '切换为公开'}
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                aria-busy={savingVisibility}
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
               >
-                {item.visibility === 'public' ? (
+                {savingVisibility ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+                ) : item.visibility === 'public' ? (
                   <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
                 ) : (
                   <EyeOff className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -841,14 +874,20 @@ function PopoverAnnotationItem({
               onClick={() => void handleDeleteClick()}
               title={confirmDelete ? '再次点击确认删除' : '删除划线'}
               aria-label={confirmDelete ? '确认删除划线' : '删除划线'}
+              aria-busy={deleting}
               className={cn(
-                'inline-flex h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-colors',
-                confirmDelete
+                'inline-flex h-6 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md transition-colors disabled:opacity-60',
+                confirmDelete || deleting
                   ? 'bg-red-500/15 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
                   : 'w-6 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
               )}
             >
-              {confirmDelete ? (
+              {deleting ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2.2} />
+                  <span>删除中</span>
+                </>
+              ) : confirmDelete ? (
                 <span>确认删除</span>
               ) : (
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />

@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   Download,
+  Loader2,
   Lock,
   LockOpen,
   Trash2,
@@ -62,7 +63,9 @@ export function SeriesDirectoryWorkspace({
   const [passcode, setPasscode] = React.useState('')
   const [unlockError, setUnlockError] = React.useState<string | null>(null)
   const [unlocking, setUnlocking] = React.useState(false)
+  const [locking, setLocking] = React.useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null)
+  const [deletingId, setDeletingId] = React.useState<string | null>(null)
   const confirmTimerRef = React.useRef<number | null>(null)
 
   React.useEffect(() => {
@@ -169,15 +172,19 @@ export function SeriesDirectoryWorkspace({
   }
 
   const handleLock = async () => {
+    if (locking) return
+    setLocking(true)
     try {
       await fetch('/api/annotations/auth', { method: 'DELETE' })
     } finally {
       setUnlocked(false)
       setAnnotations((prev) => prev.filter((item) => item.visibility === 'public'))
+      setLocking(false)
     }
   }
 
-  const handleDeleteClick = (id: string) => {
+  const handleDeleteClick = async (id: string) => {
+    if (deletingId) return
     if (confirmDeleteId !== id) {
       setConfirmDeleteId(id)
       if (confirmTimerRef.current !== null) {
@@ -194,13 +201,17 @@ export function SeriesDirectoryWorkspace({
       confirmTimerRef.current = null
     }
     setConfirmDeleteId(null)
-    void fetch(`/api/annotations/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    }).then((res) => {
+    setDeletingId(id)
+    try {
+      const res = await fetch(`/api/annotations/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      })
       if (res.ok) {
         setAnnotations((prev) => prev.filter((item) => item.id !== id))
       }
-    })
+    } finally {
+      setDeletingId((prev) => (prev === id ? null : prev))
+    }
   }
 
   const flatChapters = React.useMemo(
@@ -460,12 +471,23 @@ export function SeriesDirectoryWorkspace({
                     unlocked ? (
                       <button
                         type="button"
+                        disabled={locking}
                         onClick={() => void handleLock()}
                         title="当前处于编辑态，点击锁定"
-                        className="inline-flex items-center gap-1 text-emerald-700 transition-colors hover:text-foreground dark:text-emerald-400"
+                        aria-busy={locking}
+                        className="inline-flex items-center gap-1 text-emerald-700 transition-colors hover:text-foreground disabled:opacity-60 dark:text-emerald-400"
                       >
-                        <LockOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        <span>已解锁</span>
+                        {locking ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+                            <span>锁定中</span>
+                          </>
+                        ) : (
+                          <>
+                            <LockOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            <span>已解锁</span>
+                          </>
+                        )}
                       </button>
                     ) : (
                       <button
@@ -676,7 +698,7 @@ export function SeriesDirectoryWorkspace({
                           <div
                             className={cn(
                               'flex shrink-0 items-center gap-0.5 transition-opacity duration-150',
-                              confirmDeleteId === item.id
+                              confirmDeleteId === item.id || deletingId === item.id
                                 ? 'opacity-100'
                                 : 'opacity-75 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100',
                             )}
@@ -684,7 +706,8 @@ export function SeriesDirectoryWorkspace({
                             {unlocked && (
                               <button
                                 type="button"
-                                onClick={() => handleDeleteClick(item.id)}
+                                disabled={deletingId !== null}
+                                onClick={() => void handleDeleteClick(item.id)}
                                 title={
                                   confirmDeleteId === item.id
                                     ? '再次点击确认删除'
@@ -695,14 +718,20 @@ export function SeriesDirectoryWorkspace({
                                     ? '确认删除笔记'
                                     : '删除笔记'
                                 }
+                                aria-busy={deletingId === item.id}
                                 className={cn(
-                                  'inline-flex h-6 items-center justify-center rounded-md transition-colors',
-                                  confirmDeleteId === item.id
+                                  'inline-flex h-6 items-center justify-center gap-1 whitespace-nowrap rounded-md transition-colors disabled:opacity-60',
+                                  confirmDeleteId === item.id || deletingId === item.id
                                     ? 'bg-red-500/15 px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/25 dark:text-red-400'
                                     : 'w-6 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
                                 )}
                               >
-                                {confirmDeleteId === item.id ? (
+                                {deletingId === item.id ? (
+                                  <>
+                                    <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2.2} />
+                                    <span>删除中</span>
+                                  </>
+                                ) : confirmDeleteId === item.id ? (
                                   <span>确认删除</span>
                                 ) : (
                                   <Trash2 className="h-3.5 w-3.5" strokeWidth={1.7} />

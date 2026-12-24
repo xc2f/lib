@@ -1,6 +1,6 @@
 'use client'
 
-import { Download, Lock, LockOpen, Trash2 } from 'lucide-react'
+import { Download, Loader2, Lock, LockOpen, Trash2 } from 'lucide-react'
 import * as React from 'react'
 
 import { useAnnotations } from '@/components/reader/AnnotationProvider'
@@ -111,7 +111,9 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
   const [passcode, setPasscode] = React.useState('')
   const [unlockError, setUnlockError] = React.useState<string | null>(null)
   const [unlocking, setUnlocking] = React.useState(false)
+  const [locking, setLocking] = React.useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null)
+  const [deletingId, setDeletingId] = React.useState<string | null>(null)
   const confirmTimerRef = React.useRef<number | null>(null)
 
   React.useEffect(() => {
@@ -122,7 +124,8 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
     }
   }, [])
 
-  const handleDeleteClick = (id: string) => {
+  const handleDeleteClick = async (id: string) => {
+    if (deletingId) return
     if (confirmDeleteId !== id) {
       setConfirmDeleteId(id)
       if (confirmTimerRef.current !== null) {
@@ -139,7 +142,12 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
       confirmTimerRef.current = null
     }
     setConfirmDeleteId(null)
-    void deleteAnnotation(id)
+    setDeletingId(id)
+    try {
+      await deleteAnnotation(id)
+    } finally {
+      setDeletingId((prev) => (prev === id ? null : prev))
+    }
   }
 
   const activeItems = React.useMemo(
@@ -163,6 +171,16 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
       setUnlockOpen(false)
     } else {
       setUnlockError(result.error || '口令错误')
+    }
+  }
+
+  const handleLock = async () => {
+    if (locking) return
+    setLocking(true)
+    try {
+      await lock()
+    } finally {
+      setLocking(false)
     }
   }
 
@@ -244,20 +262,27 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
                 {unlocked && (
                   <button
                     type="button"
+                    disabled={deletingId !== null}
                     onClick={(e) => {
                       e.stopPropagation()
-                      handleDeleteClick(item.id)
+                      void handleDeleteClick(item.id)
                     }}
                     title={confirmDeleteId === item.id ? '再次点击确认删除' : '删除笔记'}
                     aria-label={confirmDeleteId === item.id ? '确认删除笔记' : '删除笔记'}
+                    aria-busy={deletingId === item.id}
                     className={cn(
-                      '-mr-0.5 mt-px inline-flex h-5 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-all',
-                      confirmDeleteId === item.id
+                      '-mr-0.5 mt-px inline-flex h-5 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md transition-all disabled:opacity-60',
+                      confirmDeleteId === item.id || deletingId === item.id
                         ? 'bg-red-500/15 px-1.5 text-[10.5px] font-medium text-red-600 opacity-100 hover:bg-red-500/25 dark:text-red-400'
                         : 'w-5 text-muted-foreground/70 opacity-75 hover:bg-red-500/10 hover:text-red-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 dark:hover:text-red-400',
                     )}
                   >
-                    {confirmDeleteId === item.id ? (
+                    {deletingId === item.id ? (
+                      <>
+                        <Loader2 className="h-2.5 w-2.5 animate-spin" strokeWidth={2.2} />
+                        <span>删除中</span>
+                      </>
+                    ) : confirmDeleteId === item.id ? (
                       <span>确认删除</span>
                     ) : (
                       <Trash2 className="h-3 w-3" strokeWidth={1.75} />
@@ -375,12 +400,23 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
             unlocked ? (
               <button
                 type="button"
-                onClick={() => void lock()}
+                disabled={locking}
+                onClick={() => void handleLock()}
                 title="当前处于编辑态，点击锁定"
-                className="inline-flex items-center gap-1 text-emerald-700 transition-colors hover:text-foreground dark:text-emerald-400"
+                aria-busy={locking}
+                className="inline-flex items-center gap-1 text-emerald-700 transition-colors hover:text-foreground disabled:opacity-60 dark:text-emerald-400"
               >
-                <LockOpen className="h-3 w-3" strokeWidth={1.75} />
-                <span>已解锁</span>
+                {locking ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} />
+                    <span>锁定中</span>
+                  </>
+                ) : (
+                  <>
+                    <LockOpen className="h-3 w-3" strokeWidth={1.75} />
+                    <span>已解锁</span>
+                  </>
+                )}
               </button>
             ) : (
               <button
