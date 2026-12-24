@@ -743,42 +743,8 @@ function PopoverAnnotationItem({
           </div>
         </form>
       ) : hasNote ? (
-        <div className="space-y-1.5">
-          {!showExcerpt && (
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground/80">
-                <span
-                  className={cn('h-2 w-2 shrink-0 rounded-full', colorMeta.dotClass)}
-                  aria-hidden="true"
-                />
-                <span className="font-medium">批注</span>
-                {item.anchor.lang === 'note' && (
-                  <span className="lib-meta-tag">{ANNOTATION_LANG_LABELS[item.anchor.lang]}</span>
-                )}
-                {item.visibility === 'private' && (
-                  <span
-                    title="私有"
-                    className="inline-flex items-center gap-0.5 rounded-full bg-muted/75 px-1.5 py-0.5 text-[10px] text-muted-foreground"
-                  >
-                    <EyeOff className="h-2.5 w-2.5" />
-                    <span>私有</span>
-                  </span>
-                )}
-              </div>
-              {showCloseButton && onClose && (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="关闭批注"
-                  className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
-                >
-                  <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className="relative">
+        <div className="flex items-start gap-2">
+          <div className="relative min-w-0 flex-1">
             <div
               ref={noteScrollRef}
               onScroll={updateBottomFade}
@@ -796,6 +762,17 @@ function PopoverAnnotationItem({
               />
             )}
           </div>
+
+          {!showExcerpt && showCloseButton && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="关闭笔记"
+              className="-mr-1 -mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          )}
         </div>
       ) : null}
 
@@ -1022,12 +999,12 @@ function HighlightPopover() {
         {isMultiple && (
           <div className="mb-2 flex items-center justify-between border-b border-border/50 pb-2">
             <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
-              {annotations.length} 条重叠批注
+              {annotations.length} 条重叠笔记
             </span>
             <button
               type="button"
               onClick={closePopover}
-              aria-label="关闭批注"
+              aria-label="关闭笔记"
               className="-mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.75} />
