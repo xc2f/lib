@@ -3,7 +3,6 @@
 import {
   ArrowRight,
   Download,
-  EyeOff,
   Lock,
   LockOpen,
   Trash2,
@@ -18,6 +17,7 @@ import {
   ANNOTATION_LANG_LABELS,
   formatSeriesAnnotationsAsMarkdown,
   getAnnotationColorMeta,
+  PRIVATE_BAR_STRIPE_STYLE,
 } from '@/lib/annotations'
 import { cn } from '@/lib/utils'
 import type { LibAnnotation } from '@/types/cms'
@@ -635,9 +635,13 @@ export function SeriesDirectoryWorkspace({
                           <div className="flex min-w-0 flex-1 items-stretch gap-3">
                             <span
                               className={cn(
-                                'my-[3px] w-[2.5px] shrink-0 rounded-full',
-                                colorMeta.barClass,
+                                'my-[3px] shrink-0 rounded-full',
+                                isPrivate
+                                  ? cn('w-[3px]', colorMeta.softBgClass, colorMeta.barTextClass)
+                                  : cn('w-[2.5px]', colorMeta.barClass),
                               )}
+                              style={isPrivate ? PRIVATE_BAR_STRIPE_STYLE : undefined}
+                              title={isPrivate ? '私有笔记' : undefined}
                               aria-hidden="true"
                             />
                             <div className="min-w-0 flex-1 space-y-1.5">
@@ -659,22 +663,11 @@ export function SeriesDirectoryWorkspace({
                                 />
                               )}
 
-                              {(showLangBadge || isPrivate) && (
+                              {showLangBadge && (
                                 <div className="flex items-center gap-2 pt-0.5">
-                                  {showLangBadge && (
-                                    <span className="lib-meta-tag">
-                                      {ANNOTATION_LANG_LABELS[item.anchor.lang]}
-                                    </span>
-                                  )}
-                                  {isPrivate && (
-                                    <span
-                                      className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/75"
-                                      title="私有"
-                                    >
-                                      <EyeOff className="h-3 w-3" strokeWidth={1.7} />
-                                      <span>私有</span>
-                                    </span>
-                                  )}
+                                  <span className="lib-meta-tag">
+                                    {ANNOTATION_LANG_LABELS[item.anchor.lang]}
+                                  </span>
                                 </div>
                               )}
                             </div>

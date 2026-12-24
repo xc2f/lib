@@ -56,6 +56,7 @@ export interface AnnotationColorMeta {
   label: string
   dotClass: string
   barClass: string
+  barTextClass: string
   softBgClass: string
 }
 
@@ -65,6 +66,7 @@ export const ANNOTATION_COLORS: AnnotationColorMeta[] = [
     label: '琥珀',
     dotClass: 'bg-amber-400/90 dark:bg-amber-400/80',
     barClass: 'bg-amber-400/85 dark:bg-amber-400/75',
+    barTextClass: 'text-amber-400/90 dark:text-amber-400/80',
     softBgClass: 'bg-amber-500/12',
   },
   {
@@ -72,6 +74,7 @@ export const ANNOTATION_COLORS: AnnotationColorMeta[] = [
     label: '鼠尾草',
     dotClass: 'bg-emerald-500/80 dark:bg-emerald-400/75',
     barClass: 'bg-emerald-500/75 dark:bg-emerald-400/70',
+    barTextClass: 'text-emerald-500/85 dark:text-emerald-400/75',
     softBgClass: 'bg-emerald-500/12',
   },
   {
@@ -79,6 +82,7 @@ export const ANNOTATION_COLORS: AnnotationColorMeta[] = [
     label: '柔雾蓝',
     dotClass: 'bg-sky-500/80 dark:bg-sky-400/75',
     barClass: 'bg-sky-500/75 dark:bg-sky-400/70',
+    barTextClass: 'text-sky-500/85 dark:text-sky-400/75',
     softBgClass: 'bg-sky-500/12',
   },
   {
@@ -86,9 +90,15 @@ export const ANNOTATION_COLORS: AnnotationColorMeta[] = [
     label: '浅玫瑰',
     dotClass: 'bg-rose-400/85 dark:bg-rose-400/75',
     barClass: 'bg-rose-400/80 dark:bg-rose-400/70',
+    barTextClass: 'text-rose-400/90 dark:text-rose-400/80',
     softBgClass: 'bg-rose-500/12',
   },
 ]
+
+export const PRIVATE_BAR_STRIPE_STYLE = {
+  backgroundImage:
+    'repeating-linear-gradient(-45deg, currentColor 0 2.5px, transparent 2.5px 5px)',
+} as const
 
 export function getAnnotationColorMeta(color: LibAnnotationColor): AnnotationColorMeta {
   return ANNOTATION_COLORS.find((item) => item.id === color) ?? ANNOTATION_COLORS[0]

@@ -397,38 +397,28 @@ function SelectionToolbar() {
               })}
             </div>
 
-            <div className="flex items-center gap-1.5">
-              {role === 'admin' && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setVisibility((prev) => (prev === 'public' ? 'private' : 'public'))
-                  }
-                  title={visibility === 'public' ? '当前公开可见，点击切换私有' : '当前私有，点击切换公开'}
-                  className="inline-flex items-center gap-1 rounded-md border border-border/70 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {visibility === 'public' ? (
-                    <>
-                      <Eye className="h-3 w-3" />
-                      <span>公开</span>
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="h-3 w-3" />
-                      <span>私有</span>
-                    </>
-                  )}
-                </button>
-              )}
+            {role === 'admin' && (
               <button
                 type="button"
-                onClick={clearPendingSelection}
-                aria-label="关闭"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                onClick={() =>
+                  setVisibility((prev) => (prev === 'public' ? 'private' : 'public'))
+                }
+                title={visibility === 'public' ? '当前公开可见，点击切换私有' : '当前私有，点击切换公开'}
+                className="inline-flex items-center gap-1 rounded-md border border-border/70 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
               >
-                <X className="h-3.5 w-3.5" />
+                {visibility === 'public' ? (
+                  <>
+                    <Eye className="h-3 w-3" />
+                    <span>公开</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="h-3 w-3" />
+                    <span>私有</span>
+                  </>
+                )}
               </button>
-            </div>
+            )}
           </div>
 
           <p className="line-clamp-2 border-l-2 border-border pl-2 text-xs text-muted-foreground">

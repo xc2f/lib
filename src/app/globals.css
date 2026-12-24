@@ -271,15 +271,31 @@ html.dark .shiki-wrapper pre.shiki span {
 
 .lib-ann-rect--amber {
   background-color: rgba(242, 194, 72, 0.3);
+  --lib-ann-private-bg: rgba(242, 194, 72, 0.14);
+  --lib-ann-private-stripe: rgba(242, 194, 72, 0.34);
 }
 .lib-ann-rect--sage {
   background-color: rgba(108, 178, 132, 0.27);
+  --lib-ann-private-bg: rgba(108, 178, 132, 0.12);
+  --lib-ann-private-stripe: rgba(108, 178, 132, 0.31);
 }
 .lib-ann-rect--sky {
   background-color: rgba(98, 160, 218, 0.26);
+  --lib-ann-private-bg: rgba(98, 160, 218, 0.12);
+  --lib-ann-private-stripe: rgba(98, 160, 218, 0.3);
 }
 .lib-ann-rect--rose {
   background-color: rgba(224, 128, 142, 0.26);
+  --lib-ann-private-bg: rgba(224, 128, 142, 0.12);
+  --lib-ann-private-stripe: rgba(224, 128, 142, 0.3);
+}
+.lib-ann-rect--private {
+  background-color: var(--lib-ann-private-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--lib-ann-private-stripe) 0 3px,
+    transparent 3px 7px
+  );
 }
 .lib-ann-rect--flash {
   background-color: rgba(242, 176, 56, 0.48);
@@ -295,15 +311,23 @@ html.dark .shiki-wrapper pre.shiki span {
 }
 .dark .lib-ann-rect--amber {
   background-color: rgba(235, 180, 60, 0.24);
+  --lib-ann-private-bg: rgba(235, 180, 60, 0.1);
+  --lib-ann-private-stripe: rgba(235, 180, 60, 0.28);
 }
 .dark .lib-ann-rect--sage {
   background-color: rgba(92, 178, 124, 0.23);
+  --lib-ann-private-bg: rgba(92, 178, 124, 0.1);
+  --lib-ann-private-stripe: rgba(92, 178, 124, 0.27);
 }
 .dark .lib-ann-rect--sky {
   background-color: rgba(90, 158, 224, 0.24);
+  --lib-ann-private-bg: rgba(90, 158, 224, 0.1);
+  --lib-ann-private-stripe: rgba(90, 158, 224, 0.28);
 }
 .dark .lib-ann-rect--rose {
   background-color: rgba(220, 114, 134, 0.24);
+  --lib-ann-private-bg: rgba(220, 114, 134, 0.1);
+  --lib-ann-private-stripe: rgba(220, 114, 134, 0.28);
 }
 .dark .lib-ann-rect--flash {
   background-color: rgba(242, 184, 72, 0.42);

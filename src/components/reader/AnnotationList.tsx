@@ -1,6 +1,6 @@
 'use client'
 
-import { Download, EyeOff, Lock, LockOpen, Trash2 } from 'lucide-react'
+import { Download, Lock, LockOpen, Trash2 } from 'lucide-react'
 import * as React from 'react'
 
 import { useAnnotations } from '@/components/reader/AnnotationProvider'
@@ -9,6 +9,7 @@ import {
   ANNOTATION_LANG_LABELS,
   formatAnnotationsAsMarkdown,
   getAnnotationColorMeta,
+  PRIVATE_BAR_STRIPE_STYLE,
 } from '@/lib/annotations'
 import { cn } from '@/lib/utils'
 import type { LibAnnotation } from '@/types/cms'
@@ -219,7 +220,14 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
         >
           <div className="flex items-stretch gap-2.5">
             <span
-              className={cn('my-0.5 w-[2.5px] shrink-0 rounded-full', colorMeta.barClass)}
+              className={cn(
+                'my-0.5 shrink-0 rounded-full',
+                item.visibility === 'private'
+                  ? cn('w-[3px]', colorMeta.softBgClass, colorMeta.barTextClass)
+                  : cn('w-[2.5px]', colorMeta.barClass),
+              )}
+              style={item.visibility === 'private' ? PRIVATE_BAR_STRIPE_STYLE : undefined}
+              title={item.visibility === 'private' ? '私有笔记' : undefined}
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -268,20 +276,9 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
                 </div>
               )}
 
-              {(showLangBadge || item.visibility === 'private') && (
+              {showLangBadge && (
                 <div className="flex items-center gap-1.5 pt-0.5">
-                  {showLangBadge && (
-                    <span className="lib-meta-tag">{ANNOTATION_LANG_LABELS[item.anchor.lang]}</span>
-                  )}
-                  {item.visibility === 'private' && (
-                    <span
-                      className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground/75"
-                      title="私有"
-                    >
-                      <EyeOff className="h-2.5 w-2.5" />
-                      <span>私有</span>
-                    </span>
-                  )}
+                  <span className="lib-meta-tag">{ANNOTATION_LANG_LABELS[item.anchor.lang]}</span>
                 </div>
               )}
             </div>

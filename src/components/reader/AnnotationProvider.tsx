@@ -493,11 +493,12 @@ export function AnnotationProvider({
       const range = nextRangeMap.get(item.id)
       if (!range) continue
       const hasNote = item.note.trim().length > 0
+      const isPrivate = item.visibility === 'private'
       const rects = collectNormalizedRects(range, rootRect)
       nextRectsMap.set(item.id, rects)
       for (const r of rects) {
         const el = document.createElement('div')
-        el.className = `lib-ann-rect lib-ann-rect--${item.color}${hasNote ? ' lib-ann-rect--noted' : ''}`
+        el.className = `lib-ann-rect lib-ann-rect--${item.color}${hasNote ? ' lib-ann-rect--noted' : ''}${isPrivate ? ' lib-ann-rect--private' : ''}`
         el.style.top = `${r.top}px`
         el.style.left = `${r.left}px`
         el.style.width = `${r.width}px`
