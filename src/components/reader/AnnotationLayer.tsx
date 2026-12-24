@@ -743,8 +743,25 @@ function PopoverAnnotationItem({
           </div>
         </form>
       ) : hasNote ? (
-        <div className="flex items-start gap-2">
-          <div className="relative min-w-0 flex-1">
+        <div>
+          {!showExcerpt && showCloseButton && onClose && (
+            <div className="-mr-1.5 -mt-1.5 mb-0.5 flex items-center justify-between">
+              <span
+                className={cn('h-2 w-2 rounded-full', colorMeta.dotClass)}
+                aria-hidden="true"
+              />
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="关闭笔记"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground/65 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+          )}
+
+          <div className="relative">
             <div
               ref={noteScrollRef}
               onScroll={updateBottomFade}
@@ -762,17 +779,6 @@ function PopoverAnnotationItem({
               />
             )}
           </div>
-
-          {!showExcerpt && showCloseButton && onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="关闭笔记"
-              className="-mr-1 -mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
-            >
-              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </button>
-          )}
         </div>
       ) : null}
 

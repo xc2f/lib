@@ -305,7 +305,7 @@ interface AnnotationContextValue {
   deleteAnnotation: (id: string) => Promise<boolean>
   scrollToAnnotation: (
     annotation: LibAnnotation,
-    options?: { openPopover?: boolean },
+    options?: { openPopover?: boolean; recordJumpOrigin?: boolean },
   ) => void
   openPopoverForAnnotation: (annotation: LibAnnotation) => void
   hasClickableHighlightAtPoint: (x: number, y: number) => boolean
@@ -912,7 +912,10 @@ export function AnnotationProvider({
   }, [])
 
   const scrollToAnnotation = React.useCallback(
-    (annotation: LibAnnotation, options?: { openPopover?: boolean }) => {
+    (
+      annotation: LibAnnotation,
+      options?: { openPopover?: boolean; recordJumpOrigin?: boolean },
+    ) => {
       const contentRoot = document.querySelector('.bi-article-content')
       if (!contentRoot) return
 
@@ -922,6 +925,8 @@ export function AnnotationProvider({
       const shouldOpenPopover = Boolean(
         options?.openPopover && annotation.note.trim().length > 0,
       )
+      const shouldRecordOrigin = options?.recordJumpOrigin !== false
+      let recordedOrigin = false
       if (shouldOpenPopover) {
         setActivePopover(null)
       }
@@ -1019,6 +1024,14 @@ export function AnnotationProvider({
         )
         const clampedY = Math.min(maxScrollY, Math.max(0, rawTargetY))
         const distance = Math.abs(window.scrollY - clampedY)
+        if (shouldRecordOrigin && !recordedOrigin) {
+          recordedOrigin = true
+          window.dispatchEvent(
+            new CustomEvent('lib:record-jump-origin', {
+              detail: { expectedNextY: Math.round(clampedY) },
+            }),
+          )
+        }
         if (distance > 1) {
           window.scrollTo({
             top: clampedY,
@@ -1134,7 +1147,7 @@ export function AnnotationProvider({
       locateRafRef.current = window.requestAnimationFrame(() => {
         locateRafRef.current = window.requestAnimationFrame(() => {
           locateRafRef.current = null
-          scrollToAnnotation(matched)
+          scrollToAnnotation(matched, { recordJumpOrigin: false })
         })
       })
       return
