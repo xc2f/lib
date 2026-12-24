@@ -34,6 +34,10 @@ function PinnedMathPreview({
   caption?: string | null
 }) {
   const [mathHtml, setMathHtml] = React.useState<string | null>(null)
+  const mathMarkup = React.useMemo(
+    () => (mathHtml ? { __html: mathHtml } : null),
+    [mathHtml],
+  )
 
   React.useEffect(() => {
     let cancelled = false
@@ -51,10 +55,10 @@ function PinnedMathPreview({
 
   return (
     <div className="space-y-1.5">
-      {mathHtml ? (
+      {mathMarkup ? (
         <div
           className="lib-scrollbar overflow-x-auto py-1 text-center text-[0.92em]"
-          dangerouslySetInnerHTML={{ __html: mathHtml }}
+          dangerouslySetInnerHTML={mathMarkup}
         />
       ) : (
         <div className="lib-scrollbar overflow-x-auto py-1 text-center font-mono text-xs text-muted-foreground">
@@ -85,6 +89,10 @@ function PinnedCodePreview({
 }) {
   const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
+  const highlightedMarkup = React.useMemo(
+    () => (highlightedHtml ? { __html: highlightedHtml } : null),
+    [highlightedHtml],
+  )
 
   React.useEffect(() => {
     let cancelled = false
@@ -139,10 +147,10 @@ function PinnedCodePreview({
         </div>
 
         <div className="lib-scrollbar overflow-x-auto">
-          {highlightedHtml ? (
+          {highlightedMarkup ? (
             <div
               className="shiki-wrapper [&_.shiki]:!px-3 [&_.shiki]:!py-2.5 [&_.shiki]:!text-[11.5px] [&_.shiki]:!leading-[1.6]"
-              dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+              dangerouslySetInnerHTML={highlightedMarkup}
             />
           ) : (
             <pre className="m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-[1.6] text-foreground/90">

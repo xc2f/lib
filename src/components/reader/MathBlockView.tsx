@@ -19,6 +19,10 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
   const figureRef = React.useRef<HTMLElement | null>(null)
 
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
+  const mathMarkup = React.useMemo(
+    () => (mathHtml ? { __html: mathHtml } : null),
+    [mathHtml],
+  )
 
   const handleTogglePin = () => {
     if (!blockId || !pinnedCtx) return
@@ -97,10 +101,10 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
           <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
         </button>
       )}
-      {mathHtml ? (
+      {mathMarkup ? (
         <div
           className="overflow-x-auto text-center"
-          dangerouslySetInnerHTML={{ __html: mathHtml }}
+          dangerouslySetInnerHTML={mathMarkup}
         />
       ) : (
         <div className="overflow-x-auto py-1 text-center font-mono text-sm text-muted-foreground">

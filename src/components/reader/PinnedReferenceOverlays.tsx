@@ -14,7 +14,10 @@ import * as React from 'react'
 import { createPortal } from 'react-dom'
 
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
-import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import {
+  useOptionalPinnedBlocks,
+  useSelectionPinActive,
+} from '@/components/reader/PinnedBlocksProvider'
 import { PinnedReferenceList } from '@/components/reader/PinnedReferenceList'
 import { PinnedStorageManagerModal } from '@/components/reader/PinnedStorageManagerModal'
 import { captureSelectionAnchor } from '@/lib/annotations'
@@ -220,6 +223,7 @@ function SelectionPinPopover() {
     const handleSelectionEnd = (event: MouseEvent | TouchEvent) => {
       if (event.type === 'mouseup') {
         mouseDownRef.current = false
+        if ((event as MouseEvent).button !== 0) return
       }
       if (isInsideAnnotationUi(event.target)) return
       // Run slightly after AnnotationProvider (10ms) so unlocked single-block selections use the full toolbar
@@ -227,7 +231,9 @@ function SelectionPinPopover() {
     }
 
     const handleMouseDown = (event: MouseEvent) => {
-      mouseDownRef.current = true
+      if (event.button === 0) {
+        mouseDownRef.current = true
+      }
       if (isInsideAnnotationUi(event.target)) return
       setDraft(null)
     }
@@ -1581,6 +1587,7 @@ export function PinnedReferenceOverlays({
   sidebarBreakpoint = 'lg',
 }: PinnedReferenceOverlaysProps) {
   const pinnedCtx = useOptionalPinnedBlocks()
+  const selectionPinActive = useSelectionPinActive()
   const annotationCtx = useOptionalAnnotations()
   const jumpBackCenterX = useArticleCenterX(Boolean(pinnedCtx?.jumpBackTarget))
 
@@ -1613,7 +1620,6 @@ export function PinnedReferenceOverlays({
   if (!pinnedCtx) return null
 
   const {
-    selectionPinActive,
     jumpBackTarget,
     jumpBack,
     dismissJumpBack,

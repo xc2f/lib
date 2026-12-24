@@ -4,22 +4,87 @@ import { Download, EyeOff, Lock, LockOpen, Trash2 } from 'lucide-react'
 import * as React from 'react'
 
 import { useAnnotations } from '@/components/reader/AnnotationProvider'
+import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import {
   ANNOTATION_LANG_LABELS,
   formatAnnotationsAsMarkdown,
   getAnnotationColorMeta,
 } from '@/lib/annotations'
-import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { LibAnnotation } from '@/types/cms'
 
-function toPlainNotePreview(raw: string): string {
-  const cleaned = raw
-    .replace(/```[^\n]*\n?([\s\S]*?)```/g, '$1')
-    .replace(/^\s{0,3}(?:>+\s?|#{1,6}\s+|[-*+]\s+|\d+[.)]\s+)/gm, '')
-    .replace(/\$\$([\s\S]*?)\$\$/g, ' $1 ')
-    .replace(/\$([^$\n]+?)\$/g, '$1')
-  return stripInlineMarkdown(cleaned).replace(/\s+/g, ' ').trim()
+function wrapInlineCode(code: string): string {
+  const compact = code.replace(/\s+/g, ' ').trim()
+  if (!compact) return ''
+  const truncated = compact.length > 48 ? `${compact.slice(0, 48)}…` : compact
+  const ticks = truncated.match(/`+/g)
+  const maxTicks = ticks ? Math.max(...ticks.map((m) => m.length)) : 0
+  const fence = '`'.repeat(maxTicks + 1)
+  const needsPad = truncated.startsWith('`') || truncated.endsWith('`')
+  return needsPad ? `${fence} ${truncated} ${fence}` : `${fence}${truncated}${fence}`
+}
+
+/**
+ * Flatten block-level Markdown into a compact single-paragraph inline preview
+ * while preserving inline code, emphasis, and KaTeX math ($...$ / $$...$$).
+ */
+function toInlineNotePreview(raw: string): string {
+  const codePlaceholders: string[] = []
+  let text = raw.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_match, body: string) => {
+    const inlineCode = wrapInlineCode(body)
+    if (!inlineCode) return ' '
+    const token = `\uE000CODE${codePlaceholders.length}\uE001`
+    codePlaceholders.push(inlineCode)
+    return ` ${token} `
+  })
+
+  text = text.replace(/(`+)([^`\n]+?)\1/g, (match) => {
+    const token = `\uE000CODE${codePlaceholders.length}\uE001`
+    codePlaceholders.push(match)
+    return token
+  })
+
+  const mathPlaceholders: string[] = []
+  text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_match, expr: string) => {
+    const compact = expr.replace(/\s+/g, ' ').trim()
+    if (!compact) return ' '
+    const token = `\uE000MATH${mathPlaceholders.length}\uE001`
+    mathPlaceholders.push(`$${compact}$`)
+    return ` ${token} `
+  })
+
+  text = text.replace(/\$([^$\n]+?)\$/g, (match) => {
+    const token = `\uE000MATH${mathPlaceholders.length}\uE001`
+    mathPlaceholders.push(match)
+    return token
+  })
+
+  text = text
+    .replace(/^\s*[-*_]{3,}\s*$/gm, '')
+    .replace(/^\s*\|?[\s:-]+(?:\|[\s:-]+)+\|?\s*$/gm, '')
+    .replace(/^\s*\|(.*)\|\s*$/gm, (_m, cells: string) =>
+      cells
+        .split('|')
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .join(' · '),
+    )
+    .replace(/^\s{0,3}(?:>+\s?|#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)/gm, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, (_m, alt: string) => alt.trim() || '[图片]')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  text = text.replace(
+    /\uE000MATH(\d+)\uE001/g,
+    (_m, idx: string) => mathPlaceholders[Number(idx)] ?? '',
+  )
+  text = text.replace(
+    /\uE000CODE(\d+)\uE001/g,
+    (_m, idx: string) => codePlaceholders[Number(idx)] ?? '',
+  )
+
+  return text
 }
 
 interface AnnotationListProps {
@@ -115,9 +180,23 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
     URL.revokeObjectURL(url)
   }
 
+  const handleSelectItem = (item: LibAnnotation, isOrphaned: boolean) => {
+    if (isOrphaned) return
+    const openPopover = item.note.trim().length > 0
+    if (onNavigate) {
+      onNavigate()
+      window.requestAnimationFrame(() => {
+        scrollToAnnotation(item, { openPopover })
+      })
+      return
+    }
+    scrollToAnnotation(item, { openPopover })
+  }
+
   const renderItem = (item: LibAnnotation, isOrphaned: boolean) => {
     const colorMeta = getAnnotationColorMeta(item.color)
     const hasNote = item.note.trim().length > 0
+    const notePreview = hasNote ? toInlineNotePreview(item.note) : ''
     const showLangBadge = item.anchor.lang === 'note'
 
     return (
@@ -125,17 +204,12 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
         <div
           role={isOrphaned ? undefined : 'button'}
           tabIndex={isOrphaned ? undefined : 0}
-          onClick={() => {
-            if (isOrphaned) return
-            scrollToAnnotation(item)
-            onNavigate?.()
-          }}
+          onClick={() => handleSelectItem(item, isOrphaned)}
           onKeyDown={(e) => {
             if (isOrphaned) return
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault()
-              scrollToAnnotation(item)
-              onNavigate?.()
+              handleSelectItem(item, isOrphaned)
             }
           }}
           className={cn(
@@ -149,19 +223,49 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1 space-y-1.5">
-              <p
-                className={cn(
-                  'line-clamp-2 break-words [overflow-wrap:anywhere] text-[12px] leading-[1.6]',
-                  hasNote ? 'text-muted-foreground/85' : 'text-foreground/80',
-                )}
-              >
-                {item.anchor.exact}
-              </p>
-
-              {hasNote && (
-                <p className="line-clamp-3 break-words [overflow-wrap:anywhere] text-[12.5px] leading-[1.65] text-foreground/95">
-                  {toPlainNotePreview(item.note)}
+              <div className="flex items-start gap-1.5">
+                <p
+                  className={cn(
+                    'min-w-0 flex-1 line-clamp-2 break-words [overflow-wrap:anywhere] text-[12px] leading-[1.6]',
+                    hasNote ? 'text-muted-foreground/85' : 'text-foreground/80',
+                  )}
+                >
+                  {item.anchor.exact}
                 </p>
+
+                {unlocked && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleDeleteClick(item.id)
+                    }}
+                    title={confirmDeleteId === item.id ? '再次点击确认删除' : '删除笔记'}
+                    aria-label={confirmDeleteId === item.id ? '确认删除笔记' : '删除笔记'}
+                    className={cn(
+                      '-mr-0.5 mt-px inline-flex h-5 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-all',
+                      confirmDeleteId === item.id
+                        ? 'bg-red-500/15 px-1.5 text-[10.5px] font-medium text-red-600 opacity-100 hover:bg-red-500/25 dark:text-red-400'
+                        : 'w-5 text-muted-foreground/70 opacity-75 hover:bg-red-500/10 hover:text-red-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 dark:hover:text-red-400',
+                    )}
+                  >
+                    {confirmDeleteId === item.id ? (
+                      <span>确认删除</span>
+                    ) : (
+                      <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                    )}
+                  </button>
+                )}
+              </div>
+
+              {notePreview && (
+                <div className="line-clamp-3 break-words [overflow-wrap:anywhere] text-[12.5px] leading-[1.65] text-foreground/95">
+                  <InlineMarkdown
+                    content={notePreview}
+                    inline
+                    className="[&_a]:pointer-events-none [&_code]:bg-muted/80 [&_code]:px-1 [&_code]:py-px [&_code]:text-[0.86em] [&_code]:font-normal [&_.katex]:text-[1.04em]"
+                  />
+                </div>
               )}
 
               {(showLangBadge || item.visibility === 'private') && (
@@ -182,30 +286,6 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
               )}
             </div>
           </div>
-
-          {unlocked && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleDeleteClick(item.id)
-              }}
-              title={confirmDeleteId === item.id ? '再次点击确认删除' : '删除笔记'}
-              aria-label={confirmDeleteId === item.id ? '确认删除笔记' : '删除笔记'}
-              className={cn(
-                'absolute right-1.5 top-1.5 inline-flex h-5 items-center justify-center rounded-md transition-all',
-                confirmDeleteId === item.id
-                  ? 'bg-red-500/15 px-1.5 text-[10.5px] font-medium text-red-600 opacity-100 backdrop-blur-sm hover:bg-red-500/25 dark:text-red-400'
-                  : 'w-5 text-muted-foreground/70 opacity-75 hover:bg-red-500/10 hover:text-red-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 dark:hover:text-red-400',
-              )}
-            >
-              {confirmDeleteId === item.id ? (
-                <span>确认删除</span>
-              ) : (
-                <Trash2 className="h-3 w-3" strokeWidth={1.75} />
-              )}
-            </button>
-          )}
         </div>
       </li>
     )

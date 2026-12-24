@@ -743,23 +743,34 @@ function PopoverAnnotationItem({
           </div>
         </form>
       ) : hasNote ? (
-        <div className="relative">
-          {!showExcerpt && (item.visibility === 'private' || (showCloseButton && onClose)) && (
-            <div className="absolute -right-1 top-0 z-10 flex items-center gap-1">
-              {item.visibility === 'private' && (
+        <div className="space-y-1.5">
+          {!showExcerpt && (
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground/80">
                 <span
-                  title="私有"
-                  className="inline-flex h-5 items-center rounded-full bg-muted/75 px-1.5 text-[10px] text-muted-foreground"
-                >
-                  <EyeOff className="h-2.5 w-2.5" />
-                </span>
-              )}
+                  className={cn('h-2 w-2 shrink-0 rounded-full', colorMeta.dotClass)}
+                  aria-hidden="true"
+                />
+                <span className="font-medium">批注</span>
+                {item.anchor.lang === 'note' && (
+                  <span className="lib-meta-tag">{ANNOTATION_LANG_LABELS[item.anchor.lang]}</span>
+                )}
+                {item.visibility === 'private' && (
+                  <span
+                    title="私有"
+                    className="inline-flex items-center gap-0.5 rounded-full bg-muted/75 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                  >
+                    <EyeOff className="h-2.5 w-2.5" />
+                    <span>私有</span>
+                  </span>
+                )}
+              </div>
               {showCloseButton && onClose && (
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="关闭批注"
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+                  className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
@@ -773,18 +784,9 @@ function PopoverAnnotationItem({
               onScroll={updateBottomFade}
               className="lib-scrollbar max-h-[220px] overflow-y-auto pr-1"
             >
-              {!showExcerpt && (item.visibility === 'private' || (showCloseButton && onClose)) && (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'float-right ml-1.5 h-6',
-                    item.visibility === 'private' && showCloseButton ? 'w-12' : 'w-6',
-                  )}
-                />
-              )}
               <InlineMarkdown
                 content={item.note}
-                className="break-words [overflow-wrap:anywhere] text-[13.5px] leading-[1.7] text-foreground/95 prose-p:my-1.5 prose-p:text-[13.5px] prose-p:leading-[1.7] prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-blockquote:my-1.5 prose-pre:my-1.5 prose-pre:overflow-x-auto prose-pre:text-xs"
+                className="break-words [overflow-wrap:anywhere] text-[13.5px] leading-[1.7] text-foreground/95 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-p:my-1.5 prose-p:text-[13.5px] prose-p:leading-[1.7] prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-blockquote:my-1.5 prose-pre:my-1.5 prose-pre:overflow-x-auto prose-pre:text-xs"
               />
             </div>
             {hasBottomFade && (

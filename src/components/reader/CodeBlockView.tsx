@@ -77,6 +77,10 @@ export function CodeBlockView({
   const [shouldHighlight, setShouldHighlight] = React.useState(Boolean(html))
   const figureRef = React.useRef<HTMLElement | null>(null)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
+  const highlightedMarkup = React.useMemo(
+    () => (highlightedHtml ? { __html: highlightedHtml } : null),
+    [highlightedHtml],
+  )
 
   const handleTogglePin = () => {
     if (!blockId || !pinnedCtx) return
@@ -217,10 +221,10 @@ export function CodeBlockView({
         </div>
       </div>
 
-      {highlightedHtml ? (
+      {highlightedMarkup ? (
         <div
           className="shiki-wrapper"
-          dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+          dangerouslySetInnerHTML={highlightedMarkup}
         />
       ) : (
         <div className="shiki-wrapper">

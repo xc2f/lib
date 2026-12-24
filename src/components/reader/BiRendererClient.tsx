@@ -494,8 +494,9 @@ export function BiRendererClient({
   }, [mode])
 
   // Register structured block metadata so marquee box-selection can package any combination of blocks
+  const registerBlockCatalog = pinnedCtx?.registerBlockCatalog
   React.useEffect(() => {
-    if (!pinnedCtx) return
+    if (!registerBlockCatalog) return
     const catalog = new Map<string, PinnedBlockDraft>()
     const calloutLabels: Record<string, string> = {
       note: '提示',
@@ -626,8 +627,8 @@ export function BiRendererClient({
       }
     })
 
-    pinnedCtx.registerBlockCatalog(catalog)
-  }, [pinnedCtx, blocks, figures])
+    registerBlockCatalog(catalog)
+  }, [registerBlockCatalog, blocks, figures])
 
   // Notify TableOfContents and handle direct hash / glossary term navigation once all blocks mount
   React.useEffect(() => {

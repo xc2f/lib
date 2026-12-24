@@ -161,7 +161,6 @@ interface PinnedBlocksContextValue {
   setFloatingOpen: React.Dispatch<React.SetStateAction<boolean>>
   mobileExpanded: boolean
   setMobileExpanded: React.Dispatch<React.SetStateAction<boolean>>
-  selectionPinActive: boolean
   setSelectionPinActive: React.Dispatch<React.SetStateAction<boolean>>
   jumpBackTarget: JumpBackTarget | null
   recordJumpOrigin: (customLabel?: string, expectedNextY?: number) => void
@@ -177,6 +176,7 @@ interface PinnedBlocksContextValue {
 }
 
 const PinnedBlocksContext = React.createContext<PinnedBlocksContextValue | null>(null)
+const SelectionPinActiveContext = React.createContext<boolean>(false)
 
 function getItemsStorageKey(scopeKey: string): string {
   return `${PINNED_STORAGE_PREFIX}${scopeKey}`
@@ -980,7 +980,6 @@ export function PinnedBlocksProvider({
       setFloatingOpen,
       mobileExpanded,
       setMobileExpanded,
-      selectionPinActive,
       setSelectionPinActive,
       jumpBackTarget,
       recordJumpOrigin,
@@ -1014,7 +1013,6 @@ export function PinnedBlocksProvider({
       floatingRestored,
       setFloatingOpen,
       mobileExpanded,
-      selectionPinActive,
       jumpBackTarget,
       recordJumpOrigin,
       jumpBack,
@@ -1030,11 +1028,17 @@ export function PinnedBlocksProvider({
 
   return (
     <PinnedBlocksContext.Provider value={value}>
-      {children}
+      <SelectionPinActiveContext.Provider value={selectionPinActive}>
+        {children}
+      </SelectionPinActiveContext.Provider>
     </PinnedBlocksContext.Provider>
   )
 }
 
 export function useOptionalPinnedBlocks(): PinnedBlocksContextValue | null {
   return React.useContext(PinnedBlocksContext)
+}
+
+export function useSelectionPinActive(): boolean {
+  return React.useContext(SelectionPinActiveContext)
 }

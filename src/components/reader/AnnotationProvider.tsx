@@ -303,7 +303,10 @@ interface AnnotationContextValue {
     },
   ) => Promise<LibAnnotation | null>
   deleteAnnotation: (id: string) => Promise<boolean>
-  scrollToAnnotation: (annotation: LibAnnotation) => void
+  scrollToAnnotation: (
+    annotation: LibAnnotation,
+    options?: { openPopover?: boolean },
+  ) => void
   openPopoverForAnnotation: (annotation: LibAnnotation) => void
   hasClickableHighlightAtPoint: (x: number, y: number) => boolean
 }
@@ -370,6 +373,7 @@ export function AnnotationProvider({
   const rangeMapRef = React.useRef<Map<string, Range>>(new Map())
   const rectsMapRef = React.useRef<Map<string, OverlayRect[]>>(new Map())
   const flashTimerRef = React.useRef<number | null>(null)
+  const scrollActionCleanupRef = React.useRef<(() => void) | null>(null)
   const pendingLocateIdRef = React.useRef<string | null>(null)
   const locateRafRef = React.useRef<number | null>(null)
 
@@ -554,6 +558,8 @@ export function AnnotationProvider({
   // Cleanup overlay on unmount
   React.useEffect(() => {
     return () => {
+      scrollActionCleanupRef.current?.()
+      scrollActionCleanupRef.current = null
       if (flashTimerRef.current !== null) {
         window.clearTimeout(flashTimerRef.current)
       }
@@ -906,56 +912,203 @@ export function AnnotationProvider({
   }, [])
 
   const scrollToAnnotation = React.useCallback(
-    (annotation: LibAnnotation) => {
+    (annotation: LibAnnotation, options?: { openPopover?: boolean }) => {
       const contentRoot = document.querySelector('.bi-article-content')
       if (!contentRoot) return
+
+      scrollActionCleanupRef.current?.()
+      scrollActionCleanupRef.current = null
+
+      const shouldOpenPopover = Boolean(
+        options?.openPopover && annotation.note.trim().length > 0,
+      )
+      if (shouldOpenPopover) {
+        setActivePopover(null)
+      }
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+      const openPopoverIfVisible = () => {
+        if (!shouldOpenPopover) return
+        const resolved = resolveAnchorToRange(contentRoot, annotation.anchor)
+        if (!resolved) return
+        const r = resolved.getBoundingClientRect()
+        if (r.width === 0 && r.height === 0) return
+        if (r.bottom < 60 || r.top > window.innerHeight) return
+        setActivePopover({
+          annotations: [annotation],
+          rect: {
+            top: r.top,
+            left: r.left,
+            bottom: r.bottom,
+            width: r.width,
+          },
+        })
+      }
+
+      const scheduleAfterScrollSettle = (distance: number, onSettled: () => void) => {
+        if (distance <= 4 || reducedMotion) {
+          let rafId: number | null = window.requestAnimationFrame(() => {
+            rafId = null
+            scrollActionCleanupRef.current = null
+            onSettled()
+          })
+          scrollActionCleanupRef.current = () => {
+            if (rafId !== null) {
+              window.cancelAnimationFrame(rafId)
+              rafId = null
+            }
+          }
+          return
+        }
+
+        let done = false
+        let idleTimer: number | null = null
+        let maxTimer: number | null = null
+
+        const cleanup = () => {
+          if (idleTimer !== null) {
+            window.clearTimeout(idleTimer)
+            idleTimer = null
+          }
+          if (maxTimer !== null) {
+            window.clearTimeout(maxTimer)
+            maxTimer = null
+          }
+          window.removeEventListener('scroll', onScroll)
+          window.removeEventListener('scrollend', finish)
+          window.removeEventListener('wheel', cancel)
+          window.removeEventListener('touchstart', cancel)
+          window.removeEventListener('pointerdown', cancel)
+          if (scrollActionCleanupRef.current === cancel) {
+            scrollActionCleanupRef.current = null
+          }
+        }
+
+        const cancel = () => {
+          if (done) return
+          done = true
+          cleanup()
+        }
+
+        const finish = () => {
+          if (done) return
+          done = true
+          cleanup()
+          onSettled()
+        }
+
+        const onScroll = () => {
+          if (idleTimer !== null) window.clearTimeout(idleTimer)
+          idleTimer = window.setTimeout(finish, 90)
+        }
+
+        window.addEventListener('scroll', onScroll, { passive: true })
+        window.addEventListener('scrollend', finish, { once: true })
+        window.addEventListener('wheel', cancel, { passive: true, once: true })
+        window.addEventListener('touchstart', cancel, { passive: true, once: true })
+        window.addEventListener('pointerdown', cancel, { passive: true, once: true })
+        maxTimer = window.setTimeout(finish, 650)
+        scrollActionCleanupRef.current = cancel
+      }
+
+      const scrollToYClamped = (rawTargetY: number): number => {
+        const maxScrollY = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight,
+        )
+        const clampedY = Math.min(maxScrollY, Math.max(0, rawTargetY))
+        const distance = Math.abs(window.scrollY - clampedY)
+        if (distance > 1) {
+          window.scrollTo({
+            top: clampedY,
+            behavior: reducedMotion ? 'auto' : 'smooth',
+          })
+        }
+        return distance
+      }
 
       const highlightTarget = () => {
         const range = resolveAnchorToRange(contentRoot, annotation.anchor)
         if (!range) return
         flashRange(range)
         syncHighlights()
+        if (!shouldOpenPopover) return
+
+        const r = range.getBoundingClientRect()
+        if (r.top < 76 || r.bottom > window.innerHeight - 60) {
+          const distance = scrollToYClamped(window.scrollY + r.top - window.innerHeight * 0.34)
+          scheduleAfterScrollSettle(distance, openPopoverIfVisible)
+        } else {
+          openPopoverIfVisible()
+        }
       }
 
       if (isAnchorCollapsedInDom(contentRoot, annotation.anchor)) {
+        let stepTimer: number | null = null
+        let expandTimer: number | null = null
+        const cancelCollapsed = () => {
+          if (stepTimer !== null) {
+            window.clearTimeout(stepTimer)
+            stepTimer = null
+          }
+          if (expandTimer !== null) {
+            window.clearTimeout(expandTimer)
+            expandTimer = null
+          }
+          if (scrollActionCleanupRef.current === cancelCollapsed) {
+            scrollActionCleanupRef.current = null
+          }
+        }
+        scrollActionCleanupRef.current = cancelCollapsed
+
+        const triggerExpand = () => {
+          window.dispatchEvent(
+            new CustomEvent('lib:expand-block', {
+              detail: { blockId: annotation.anchor.blockId },
+            }),
+          )
+          expandTimer = window.setTimeout(() => {
+            expandTimer = null
+            if (scrollActionCleanupRef.current === cancelCollapsed) {
+              scrollActionCleanupRef.current = null
+            }
+            highlightTarget()
+          }, 240)
+        }
+
         // 1. Scroll to the visible parent block first
         const selector = `[data-ann-block="${CSS.escape(annotation.anchor.blockId)}"]`
         const blockEl = contentRoot.querySelector<HTMLElement>(selector)
         if (blockEl) {
           const rect = blockEl.getBoundingClientRect()
-          const targetY = window.scrollY + rect.top - window.innerHeight * 0.32
-          const distance = Math.abs(window.scrollY - Math.max(0, targetY))
-          window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' })
+          const distance = scrollToYClamped(window.scrollY + rect.top - window.innerHeight * 0.32)
 
           // 2. Expand after scroll settles, then flash highlight once transition ends
-          const scrollWait = distance < 80 ? 80 : Math.min(480, Math.max(260, distance * 0.25))
-          window.setTimeout(() => {
-            window.dispatchEvent(
-              new CustomEvent('lib:expand-block', {
-                detail: { blockId: annotation.anchor.blockId },
-              }),
-            )
-            window.setTimeout(highlightTarget, 240)
+          const scrollWait =
+            distance < 80 || reducedMotion
+              ? 80
+              : Math.min(480, Math.max(260, distance * 0.25))
+          stepTimer = window.setTimeout(() => {
+            stepTimer = null
+            triggerExpand()
           }, scrollWait)
           return
         }
 
-        window.dispatchEvent(
-          new CustomEvent('lib:expand-block', {
-            detail: { blockId: annotation.anchor.blockId },
-          }),
-        )
-        window.setTimeout(highlightTarget, 240)
+        triggerExpand()
         return
       }
 
       const range = resolveAnchorToRange(contentRoot, annotation.anchor)
       if (!range) return
       const rect = range.getBoundingClientRect()
-      const targetY = window.scrollY + rect.top - window.innerHeight * 0.34
-      window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' })
+      const distance = scrollToYClamped(window.scrollY + rect.top - window.innerHeight * 0.34)
       flashRange(range)
       syncHighlights()
+      if (shouldOpenPopover) {
+        scheduleAfterScrollSettle(distance, openPopoverIfVisible)
+      }
     },
     [flashRange, syncHighlights],
   )

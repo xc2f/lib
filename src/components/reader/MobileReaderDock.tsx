@@ -9,7 +9,10 @@ import {
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
-import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import {
+  useOptionalPinnedBlocks,
+  useSelectionPinActive,
+} from '@/components/reader/PinnedBlocksProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { TocItem } from '@/types/cms'
@@ -36,6 +39,7 @@ export function MobileReaderDock({
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
   const pinnedCtx = useOptionalPinnedBlocks()
+  const selectionPinActive = useSelectionPinActive()
 
   const [dockVisible, setDockVisible] = React.useState(true)
   const [activeSheet, setActiveSheet] = React.useState<ActiveSheet>(null)
@@ -55,7 +59,7 @@ export function MobileReaderDock({
     activeSheet ||
       annotationCtx?.activePopover ||
       annotationCtx?.pendingSelection ||
-      pinnedCtx?.selectionPinActive,
+      selectionPinActive,
   )
   const shouldShowDock = dockVisible && !suppressedByOverlay
 
