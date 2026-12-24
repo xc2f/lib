@@ -102,7 +102,7 @@ export const PRIVATE_BAR_STRIPE_STYLE = {
 
 export const PRIVATE_DOT_STRIPE_STYLE = {
   backgroundImage:
-    'repeating-linear-gradient(-45deg, currentColor 0 2.5px, transparent 2.5px 4.5px)',
+    'repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.24) 0 2px, transparent 2px 4.5px)',
 } as const
 
 export function getAnnotationColorMeta(color: LibAnnotationColor): AnnotationColorMeta {
