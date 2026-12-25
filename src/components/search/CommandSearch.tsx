@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Clock,
   FileText,
   Languages,
   Layers,
@@ -18,6 +19,10 @@ import type { SearchResultItem } from '@/app/api/search/route'
 import { startNavigationProgress } from '@/components/layout/NavigationProgress'
 import { OPEN_SEARCH_EVENT, openGlobalSearch } from '@/components/search/events'
 import { getDomainMeta } from '@/lib/domains'
+import {
+  getReadingHistory,
+  type ReadingHistoryItem,
+} from '@/lib/reading-progress'
 import { cn } from '@/lib/utils'
 
 export { OPEN_SEARCH_EVENT, openGlobalSearch }
@@ -62,6 +67,13 @@ export function CommandSearch({
   const [loading, setLoading] = React.useState(false)
   const [activeKind, setActiveKind] = React.useState<FilterKind>('all')
   const [activeIndex, setActiveIndex] = React.useState(0)
+  const [recentHistory, setRecentHistory] = React.useState<ReadingHistoryItem[]>([])
+
+  React.useEffect(() => {
+    if (open) {
+      setRecentHistory(getReadingHistory(3))
+    }
+  }, [open])
 
   React.useEffect(() => {
     if (!open) return
@@ -360,6 +372,44 @@ export function CommandSearch({
             </div>
           ) : (
             <div className="space-y-2.5">
+              {!trimmedQuery && recentHistory.length > 0 && (
+                <section className="border-b border-border/60 pb-2.5">
+                  <div className="flex items-center justify-between px-2.5 pb-1">
+                    <span className="text-[11.5px] font-medium text-muted-foreground/85">
+                      最近阅读
+                    </span>
+                  </div>
+                  <ul className="space-y-0.5">
+                    {recentHistory.map((item) => {
+                      const domain = getDomainMeta(item.domain)
+                      return (
+                        <li key={item.href}>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`${item.href}?resume=1`)}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-muted/70"
+                          >
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[13.5px] font-medium text-foreground">
+                                {item.title}
+                              </div>
+                              {item.seriesTitle && (
+                                <div className="truncate text-[11.5px] text-muted-foreground">
+                                  {item.seriesTitle}
+                                </div>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/75">
+                              {item.progress > 0 ? `${item.progress}%` : domain.label}
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              )}
               {groups.map((group, groupIdx) => (
                 <section
                   key={group.kind}

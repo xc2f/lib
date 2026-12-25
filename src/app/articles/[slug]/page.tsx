@@ -7,11 +7,13 @@ import { ArticleCard } from '@/components/cards/ArticleCard'
 import { AiSummaryCard } from '@/components/reader/AiSummaryCard'
 import { AnnotationLayer } from '@/components/reader/AnnotationLayer'
 import { AnnotationProvider } from '@/components/reader/AnnotationProvider'
+import { ArticleFooterActions } from '@/components/reader/ArticleFooterActions'
 import { BiRenderer } from '@/components/reader/BiRenderer'
 import { MobileReaderDock } from '@/components/reader/MobileReaderDock'
 import { PinnedBlocksProvider } from '@/components/reader/PinnedBlocksProvider'
 import { PinnedReferenceOverlays } from '@/components/reader/PinnedReferenceOverlays'
 import { ReaderSidebarPanel } from '@/components/reader/ReaderSidebarPanel'
+import { ReadingHistoryTracker } from '@/components/reader/ReadingHistoryTracker'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
 import { extractBlockOrder } from '@/lib/annotations'
@@ -35,9 +37,31 @@ export async function generateMetadata({
   const { slug } = await params
   const entry = await getEntryBySlug(slug)
   if (!entry) return { title: '文章未找到' }
+  const domain = getDomainMeta(entry.domain)
+  const description =
+    entry.aiSummary?.tldr || entry.sourceMeta?.originalTitle || undefined
+  const ogParams = new URLSearchParams({
+    title: entry.title,
+    eyebrow: `${domain.label} · 文章`,
+  })
+  if (description) ogParams.set('subtitle', description)
+  const ogImage = `/api/og?${ogParams.toString()}`
+
   return {
     title: entry.title,
-    description: entry.aiSummary?.tldr || entry.sourceMeta?.originalTitle || undefined,
+    description,
+    openGraph: {
+      title: entry.title,
+      description,
+      type: 'article',
+      images: [{ url: ogImage, width: 1200, height: 630, alt: entry.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: entry.title,
+      description,
+      images: [ogImage],
+    },
   }
 }
 
@@ -75,8 +99,14 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         entryHref={`/articles/${entry.slug}`}
         toc={toc}
       >
+      <ReadingHistoryTracker
+        href={`/articles/${entry.slug}`}
+        kind="article"
+        title={entry.title}
+        domain={entry.domain}
+      />
       <div className="lib-container pb-24 pt-6 lg:pb-10">
-      <div className="mx-auto mb-4 max-w-[760px] sm:mb-5 lg:mx-0 lg:max-w-none">
+      <div className="lib-print-hidden mx-auto mb-4 max-w-[760px] sm:mb-5 lg:mx-0 lg:max-w-none">
         <Link
           href="/articles"
           prefetch={false}
@@ -146,8 +176,14 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
             </div>
           )}
 
+          <ArticleFooterActions
+            title={entry.title}
+            slug={entry.slug}
+            originalAuthor={entry.sourceMeta?.author}
+          />
+
           {relatedArticles.length > 0 && (
-            <section className="mt-16 space-y-2 border-t border-border pt-10">
+            <section className="lib-print-hidden mt-16 space-y-2 border-t border-border pt-10">
               <div className="flex items-baseline justify-between pb-2">
                 <h2 className="text-base font-semibold tracking-[-0.015em] text-foreground">
                   同领域延伸阅读 · {domain.label}

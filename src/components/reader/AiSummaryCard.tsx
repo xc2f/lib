@@ -47,7 +47,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
 
         <ChevronDown
           className={cn(
-            'h-3.5 w-3.5 shrink-0 text-muted-foreground/75 transition-transform duration-200 group-hover:text-foreground',
+            'lib-print-hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/75 transition-transform duration-200 group-hover:text-foreground',
             open && 'rotate-180',
           )}
           strokeWidth={1.75}
@@ -57,7 +57,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
       {/* Smooth collapsible body */}
       <div
         className={cn(
-          'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+          'lib-ai-summary-body grid transition-[grid-template-rows,opacity] duration-200 ease-out',
           open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
         )}
       >

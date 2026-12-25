@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArticleCard } from '@/components/cards/ArticleCard'
 import { EmptyState } from '@/components/cards/EmptyState'
 import { SeriesCard } from '@/components/cards/SeriesCard'
+import { ContinueReadingStrip } from '@/components/home/ContinueReadingStrip'
 import { DomainIcon } from '@/components/ui/domain-icon'
 import {
   getAllSeries,
@@ -57,6 +58,9 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* Continue Reading */}
+      <ContinueReadingStrip />
 
       {/* Series */}
       <section className="space-y-5">

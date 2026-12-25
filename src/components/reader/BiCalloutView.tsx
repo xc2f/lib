@@ -216,6 +216,7 @@ export function BiCalloutView({
         <div
           data-ann-block={blockId}
           data-ann-lang={blockId ? 'en' : undefined}
+          data-reader-prose="callout-primary"
           className={cn(
             'mb-1',
             'text-[15px] leading-[1.85] text-foreground/90 [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
@@ -229,6 +230,7 @@ export function BiCalloutView({
         <div
           data-ann-block={blockId}
           data-ann-lang={blockId ? 'zh' : undefined}
+          data-reader-prose="callout-primary"
           className={cn(
             englishFirst
               ? 'mt-3 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
@@ -251,6 +253,7 @@ export function BiCalloutView({
             <div
               data-ann-block={blockId}
               data-ann-lang={blockId ? (englishFirst ? 'zh' : 'en') : undefined}
+              data-reader-prose="callout-secondary"
               className={cn(
                 'mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
                 englishFirst

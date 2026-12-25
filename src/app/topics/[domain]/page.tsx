@@ -35,6 +35,16 @@ export async function generateMetadata({
   return {
     title: `${meta.label} (${meta.enLabel})`,
     description: meta.description,
+    alternates: {
+      types: {
+        'application/rss+xml': [
+          {
+            url: `/topics/${meta.value}/rss.xml`,
+            title: `Lib 文库 · ${meta.label} RSS`,
+          },
+        ],
+      },
+    },
   }
 }
 

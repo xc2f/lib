@@ -5,16 +5,21 @@ import Link from 'next/link'
 import * as React from 'react'
 
 import {
+  getReadingHistoryItem,
   getSeriesProgress,
+  READING_HISTORY_CHANGED_EVENT,
+  READING_HISTORY_STORAGE_KEY,
   SERIES_PROGRESS_STORAGE_KEY,
 } from '@/lib/reading-progress'
 
 interface SeriesProgressContextValue {
   lastChapterSlug: string | null
+  lastChapterProgress: number
 }
 
 const SeriesProgressContext = React.createContext<SeriesProgressContextValue>({
   lastChapterSlug: null,
+  lastChapterProgress: 0,
 })
 
 interface SeriesProgressProviderProps {
@@ -27,31 +32,48 @@ export function SeriesProgressProvider({
   children,
 }: SeriesProgressProviderProps) {
   const [lastChapterSlug, setLastChapterSlug] = React.useState<string | null>(null)
+  const [lastChapterProgress, setLastChapterProgress] = React.useState(0)
 
   React.useEffect(() => {
     const sync = () => {
       const progress = getSeriesProgress(seriesSlug)
-      setLastChapterSlug(progress?.chapterSlug ?? null)
+      const slug = progress?.chapterSlug ?? null
+      setLastChapterSlug(slug)
+      if (slug) {
+        const historyItem = getReadingHistoryItem(`/series/${seriesSlug}/${slug}`)
+        setLastChapterProgress(historyItem?.progress ?? 0)
+      } else {
+        setLastChapterProgress(0)
+      }
     }
 
     sync()
 
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === SERIES_PROGRESS_STORAGE_KEY) {
+      if (
+        event.key === null ||
+        event.key === SERIES_PROGRESS_STORAGE_KEY ||
+        event.key === READING_HISTORY_STORAGE_KEY
+      ) {
         sync()
       }
     }
 
     window.addEventListener('pageshow', sync)
     window.addEventListener('storage', handleStorage)
+    window.addEventListener(READING_HISTORY_CHANGED_EVENT, sync)
 
     return () => {
       window.removeEventListener('pageshow', sync)
       window.removeEventListener('storage', handleStorage)
+      window.removeEventListener(READING_HISTORY_CHANGED_EVENT, sync)
     }
   }, [seriesSlug])
 
-  const value = React.useMemo(() => ({ lastChapterSlug }), [lastChapterSlug])
+  const value = React.useMemo(
+    () => ({ lastChapterSlug, lastChapterProgress }),
+    [lastChapterSlug, lastChapterProgress],
+  )
 
   return (
     <SeriesProgressContext.Provider value={value}>
@@ -83,7 +105,11 @@ export function SeriesReadingCta({ seriesSlug, chapters }: SeriesReadingCtaProps
   return (
     <div>
       <Link
-        href={`/series/${seriesSlug}/${targetChapter.slug}`}
+        href={
+          resumedChapter
+            ? `/series/${seriesSlug}/${targetChapter.slug}?resume=1`
+            : `/series/${seriesSlug}/${targetChapter.slug}`
+        }
         prefetch={false}
         className="group inline-flex h-9 max-w-full items-center gap-1 rounded-md bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
       >
@@ -110,15 +136,21 @@ interface ChapterLastReadBadgeProps {
 }
 
 export function ChapterLastReadBadge({ chapterSlug }: ChapterLastReadBadgeProps) {
-  const { lastChapterSlug } = React.useContext(SeriesProgressContext)
+  const { lastChapterSlug, lastChapterProgress } = React.useContext(
+    SeriesProgressContext,
+  )
 
   if (!lastChapterSlug || lastChapterSlug !== chapterSlug) {
     return null
   }
 
   return (
-    <span className="inline-flex shrink-0 items-center rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-primary">
-      上次读到
+    <span className="inline-flex shrink-0 items-center rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums text-primary">
+      {lastChapterProgress >= 95
+        ? '上次已读完'
+        : lastChapterProgress > 0
+          ? `上次读到 ${lastChapterProgress}%`
+          : '上次读到'}
     </span>
   )
 }

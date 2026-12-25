@@ -4,10 +4,12 @@ import * as React from 'react'
 
 import { BilingualProvider } from '@/components/bilingual/BilingualProvider'
 import { BackToTop } from '@/components/layout/BackToTop'
+import { KeyboardShortcutsModal } from '@/components/layout/KeyboardShortcutsModal'
 import { NavigationProgress } from '@/components/layout/NavigationProgress'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
+import { ReaderPreferencesProvider } from '@/components/reader/ReaderPreferencesProvider'
 
 import './globals.css'
 
@@ -46,6 +48,13 @@ export const metadata: Metadata = {
   },
   description: '计算机、人工智能、图形学、数学与物理的中英双语技术文库。',
   manifest: '/manifest.webmanifest',
+  alternates: {
+    types: {
+      'application/rss+xml': [
+        { url: '/rss.xml', title: 'Lib 文库 · 全站订阅' },
+      ],
+    },
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '32x32' },
@@ -119,11 +128,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col">
         <ThemeProvider>
           <BilingualProvider>
-            <NavigationProgress />
-            <SiteHeader />
-            <main className="flex-1">{children}</main>
-            <SiteFooter />
-            <BackToTop />
+            <ReaderPreferencesProvider>
+              <NavigationProgress />
+              <SiteHeader />
+              <main className="flex-1">{children}</main>
+              <SiteFooter />
+              <BackToTop />
+              <KeyboardShortcutsModal />
+            </ReaderPreferencesProvider>
           </BilingualProvider>
         </ThemeProvider>
       </body>

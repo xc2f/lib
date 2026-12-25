@@ -9,6 +9,7 @@ import {
   MessageSquarePlus,
   Pencil,
   Pin,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react'
@@ -39,7 +40,8 @@ const useIsomorphicLayoutEffect =
 let lastUsedColor: LibAnnotationColor = 'amber'
 
 function SelectionToolbar() {
-  const { pendingSelection, clearPendingSelection, createAnnotation, role } = useAnnotations()
+  const { pendingSelection, clearPendingSelection, createAnnotation, role, entryTitle } =
+    useAnnotations()
   const pinnedCtx = useOptionalPinnedBlocks()
   const [noteOpen, setNoteOpen] = React.useState(false)
   const [selectedColor, setSelectedColor] = React.useState<LibAnnotationColor>(lastUsedColor)
@@ -48,6 +50,7 @@ function SelectionToolbar() {
   const [visibility, setVisibility] = React.useState<LibAnnotationVisibility>('public')
   const [saving, setSaving] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
+  const [copiedPrompt, setCopiedPrompt] = React.useState(false)
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
   const copyTimerRef = React.useRef<number | null>(null)
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
@@ -68,6 +71,7 @@ function SelectionToolbar() {
     setNoteText('')
     setErrorMsg(null)
     setCopied(false)
+    setCopiedPrompt(false)
     setVisibility(role === 'member' ? 'private' : 'public')
   }, [pendingSelection, role])
 
@@ -231,6 +235,52 @@ function SelectionToolbar() {
     }, 700)
   }
 
+  const handleCopyAiPrompt = async () => {
+    if (copiedPrompt) return
+    const pageUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}`
+        : ''
+    const prompt = [
+      `我正在阅读《${entryTitle}》${pageUrl ? `（${pageUrl}）` : ''}，请结合上下文帮我深入解释下面这段内容：`,
+      '',
+      `> ${anchor.exact.replace(/\n/g, '\n> ')}`,
+      '',
+      '请说明核心概念、背后的直觉以及容易忽略的细节。',
+    ].join('\n')
+
+    let ok = false
+    try {
+      await navigator.clipboard.writeText(prompt)
+      ok = true
+    } catch {
+      try {
+        const textarea = document.createElement('textarea')
+        textarea.value = prompt
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        ok = document.execCommand('copy')
+        document.body.removeChild(textarea)
+      } catch {
+        ok = false
+      }
+    }
+
+    if (!ok) {
+      setErrorMsg('复制失败，请手动复制')
+      return
+    }
+
+    setCopiedPrompt(true)
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null
+      setCopiedPrompt(false)
+      clearPendingSelection()
+    }, 800)
+  }
+
   const toolbar = (
     <div
       data-annotation-ui="true"
@@ -352,6 +402,23 @@ function SelectionToolbar() {
                 <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
               ) : (
                 <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCopyAiPrompt()}
+              title={copiedPrompt ? '已复制 AI 提问模板' : '复制为带上下文的 AI 提问'}
+              aria-label={copiedPrompt ? '已复制 AI 提问模板' : '复制为带上下文的 AI 提问'}
+              className={cn(
+                'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-primary active:scale-95',
+                isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+              )}
+            >
+              {copiedPrompt ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
               )}
             </button>
 

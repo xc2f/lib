@@ -10,6 +10,7 @@ import {
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
 import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { useReaderPreferences } from '@/components/reader/ReaderPreferencesProvider'
 import { cn } from '@/lib/utils'
 
 const EMPHASIS_CLASS =
@@ -37,6 +38,7 @@ export function BiParagraphView({
   pinContent,
 }: BiParagraphViewProps) {
   const { mode } = useBilingualMode()
+  const { bilingualLayout } = useReaderPreferences()
   const annotationCtx = useOptionalAnnotations()
   const glossaryCtx = useOptionalGlossary()
   const pinnedCtx = useOptionalPinnedBlocks()
@@ -77,6 +79,11 @@ export function BiParagraphView({
   const showSecondary = englishFirst
     ? mode === 'en-zh' || (mode === 'en' && expanded)
     : mode === 'zh-en' || (mode === 'zh' && expanded)
+  const isSplitBilingual =
+    bilingualLayout === 'split' &&
+    hasEn &&
+    Boolean(enNode) &&
+    (mode === 'zh-en' || mode === 'en-zh')
 
   const handleMobileTap = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!canToggle) return
@@ -105,9 +112,14 @@ export function BiParagraphView({
     <div
       data-ann-block={blockId}
       data-ann-lang={blockId ? 'zh' : undefined}
+      data-reader-prose={
+        englishFirst ? (isSplitBilingual ? 'split-secondary' : 'secondary') : 'primary'
+      }
       className={cn(
         englishFirst
-          ? 'text-sm leading-[1.8] text-muted-foreground [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
+          ? isSplitBilingual
+            ? 'text-[15px] leading-[1.92] tracking-[0.005em] text-foreground/80 sm:text-[15.5px] [&_.bi-prose]:text-[15px] [&_.bi-prose]:leading-[1.92] [&_.bi-prose]:text-foreground/80 sm:[&_.bi-prose]:text-[15.5px] [&_.bi-prose_p]:leading-[1.92] [&_.bi-prose_p]:text-foreground/80 [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
+            : 'text-sm leading-[1.8] text-muted-foreground [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
           : 'text-[15.5px] leading-[1.95] tracking-[0.005em] text-foreground/95 sm:text-[16px]',
         EMPHASIS_CLASS,
       )}
@@ -119,10 +131,15 @@ export function BiParagraphView({
     <div
       data-ann-block={blockId}
       data-ann-lang={blockId ? 'en' : undefined}
+      data-reader-prose={
+        englishFirst ? 'primary' : isSplitBilingual ? 'split-secondary' : 'secondary'
+      }
       className={cn(
         englishFirst
           ? 'font-sans text-[15.5px] leading-[1.82] tracking-[-0.012em] text-foreground/95 sm:text-[16px] [&_.bi-prose]:text-foreground [&_.bi-prose_p]:leading-[1.82] [&_.bi-prose_p]:text-foreground'
-          : 'font-sans text-sm leading-[1.75] tracking-[-0.01em] text-muted-foreground [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:leading-[1.75] [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
+          : isSplitBilingual
+            ? 'font-sans text-[15px] leading-[1.88] tracking-[-0.01em] text-foreground/80 sm:text-[15.5px] [&_.bi-prose]:text-[15px] [&_.bi-prose]:leading-[1.88] [&_.bi-prose]:text-foreground/80 sm:[&_.bi-prose]:text-[15.5px] [&_.bi-prose_p]:leading-[1.88] [&_.bi-prose_p]:text-foreground/80 [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
+            : 'font-sans text-sm leading-[1.75] tracking-[-0.01em] text-muted-foreground [&_.bi-prose]:text-sm [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:my-1 [&_.bi-prose_p]:leading-[1.75] [&_.bi-prose_p]:text-sm [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
         EMPHASIS_CLASS,
       )}
     >
@@ -140,10 +157,31 @@ export function BiParagraphView({
     >
       <div
         onClick={handleMobileTap}
-        className={cn('relative', canToggle && 'max-lg:cursor-pointer')}
+        data-bilingual-split={isSplitBilingual ? 'true' : undefined}
+        className={cn(
+          'relative',
+          canToggle && 'max-lg:cursor-pointer',
+          isSplitBilingual && 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-7',
+        )}
       >
-        {englishFirst && showEn && enNode ? <div className="mb-1">{englishBlock}</div> : null}
-        {!englishFirst && showZh ? chineseBlock : null}
+        {isSplitBilingual ? (
+          <>
+            <div className="min-w-0">
+              {englishFirst ? englishBlock : chineseBlock}
+            </div>
+            <div
+              data-bilingual-split-right="true"
+              className="mt-1 min-w-0 lg:mt-0 lg:border-l lg:border-border/55 lg:pl-6"
+            >
+              {englishFirst ? chineseBlock : englishBlock}
+            </div>
+          </>
+        ) : (
+          <>
+            {englishFirst && showEn && enNode ? <div className="mb-1">{englishBlock}</div> : null}
+            {!englishFirst && showZh ? chineseBlock : null}
+          </>
+        )}
 
         {(canToggle || canPin) && (
           <div className="absolute right-full top-0.5 hidden flex-col gap-0.5 pr-2 lg:inline-flex">
@@ -198,7 +236,7 @@ export function BiParagraphView({
         )}
       </div>
 
-      {enNode && (
+      {enNode && !isSplitBilingual && (
         <div
           onClick={handleMobileTap}
           data-ann-collapsed={showSecondary ? undefined : 'true'}
@@ -217,7 +255,10 @@ export function BiParagraphView({
       )}
 
       {translatorNoteNode && (
-        <aside className="mt-2.5 rounded-r-md border-l border-foreground/25 bg-muted/25 px-3.5 py-2 text-[13.5px] leading-[1.75] text-muted-foreground dark:border-foreground/30 dark:bg-muted/20">
+        <aside
+          data-reader-prose="note"
+          className="mt-2.5 rounded-r-md border-l border-foreground/25 bg-muted/25 px-3.5 py-2 text-[13.5px] leading-[1.75] text-muted-foreground dark:border-foreground/30 dark:bg-muted/20"
+        >
           <span className="mr-1.5 text-xs font-medium text-foreground/80">
             译者注：
           </span>

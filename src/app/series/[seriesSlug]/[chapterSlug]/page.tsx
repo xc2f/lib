@@ -6,11 +6,13 @@ import { notFound } from 'next/navigation'
 import { AiSummaryCard } from '@/components/reader/AiSummaryCard'
 import { AnnotationLayer } from '@/components/reader/AnnotationLayer'
 import { AnnotationProvider } from '@/components/reader/AnnotationProvider'
+import { ArticleFooterActions } from '@/components/reader/ArticleFooterActions'
 import { BiRenderer } from '@/components/reader/BiRenderer'
 import { MobileReaderDock } from '@/components/reader/MobileReaderDock'
 import { PinnedBlocksProvider } from '@/components/reader/PinnedBlocksProvider'
 import { PinnedReferenceOverlays } from '@/components/reader/PinnedReferenceOverlays'
 import { ReaderSidebarPanel } from '@/components/reader/ReaderSidebarPanel'
+import { ReadingHistoryTracker } from '@/components/reader/ReadingHistoryTracker'
 import {
   SeriesChapterShell,
   SeriesInlineOnly,
@@ -47,9 +49,30 @@ export async function generateMetadata({
     getEntryBySlug(chapterSlug),
   ])
   if (!series || !entry) return { title: '章节未找到' }
+  const domain = getDomainMeta(entry.domain)
+  const description = entry.aiSummary?.tldr || series.description || undefined
+  const ogParams = new URLSearchParams({
+    title: entry.title,
+    eyebrow: `${domain.label} · ${series.title}`,
+  })
+  if (description) ogParams.set('subtitle', description)
+  const ogImage = `/api/og?${ogParams.toString()}`
+
   return {
     title: `${entry.title} · ${series.title}`,
-    description: entry.aiSummary?.tldr || series.description || undefined,
+    description,
+    openGraph: {
+      title: `${entry.title} · ${series.title}`,
+      description,
+      type: 'article',
+      images: [{ url: ogImage, width: 1200, height: 630, alt: entry.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${entry.title} · ${series.title}`,
+      description,
+      images: [ogImage],
+    },
   }
 }
 
@@ -112,6 +135,13 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
         seriesTitle={series.title}
         toc={toc}
       >
+      <ReadingHistoryTracker
+        href={`/series/${series.slug}/${entry.slug}`}
+        kind="chapter"
+        title={entry.title}
+        seriesTitle={series.title}
+        domain={entry.domain}
+      />
       <div className="lib-container pb-24 pt-6 xl:pb-10">
         <SeriesChapterShell
           series={sidebarSeries}
@@ -181,6 +211,13 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               ))}
             </div>
           )}
+
+          <ArticleFooterActions
+            title={entry.title}
+            slug={entry.slug}
+            seriesTitle={series.title}
+            originalAuthor={entry.sourceMeta?.author}
+          />
 
           {/* Mandatory Prev / Next Chapter Navigation */}
           <nav

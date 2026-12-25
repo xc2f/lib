@@ -1,10 +1,13 @@
 'use client'
 
 import {
+  Check,
+  Copy,
   GripVertical,
   HardDrive,
   Minimize2,
   Pin,
+  Sparkles,
   SquareDashedMousePointer,
   Trash2,
   Undo2,
@@ -104,6 +107,9 @@ function SelectionPinPopover() {
   const pinnedCtx = useOptionalPinnedBlocks()
   const annotationCtx = useOptionalAnnotations()
   const [draft, setDraft] = React.useState<SelectionDraft | null>(null)
+  const [copied, setCopied] = React.useState(false)
+  const [copiedPrompt, setCopiedPrompt] = React.useState(false)
+  const copyTimerRef = React.useRef<number | null>(null)
   const pendingSelectionRef = React.useRef(Boolean(annotationCtx?.pendingSelection))
   pendingSelectionRef.current = Boolean(annotationCtx?.pendingSelection)
   const unlockedRef = React.useRef(Boolean(annotationCtx?.unlocked))
@@ -133,6 +139,23 @@ function SelectionPinPopover() {
       setDraft(null)
     }
   }, [annotationCtx?.pendingSelection, pinnedCtx?.marqueeActive])
+
+  React.useEffect(() => {
+    setCopied(false)
+    setCopiedPrompt(false)
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = null
+    }
+  }, [draft])
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const hasPinnedCtx = Boolean(pinnedCtx)
   const marqueeActive = Boolean(pinnedCtx?.marqueeActive)
@@ -299,7 +322,7 @@ function SelectionPinPopover() {
 
   const viewportWidth = window.innerWidth
   const isMobile = viewportWidth < 1024
-  const pillWidth = 104
+  const pillWidth = 168
   const left = clamp(
     draft.rect.left + draft.rect.width / 2 - pillWidth / 2,
     12,
@@ -307,6 +330,27 @@ function SelectionPinPopover() {
   )
   const placeBelow = draft.rect.viewportTop < 110
   const top = placeBelow ? draft.rect.bottom + 8 : draft.rect.top - 8
+
+  const copyPlainText = async (content: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(content)
+      return true
+    } catch {
+      try {
+        const textarea = document.createElement('textarea')
+        textarea.value = content
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        const ok = document.execCommand('copy')
+        document.body.removeChild(textarea)
+        return ok
+      } catch {
+        return false
+      }
+    }
+  }
 
   const handlePin = () => {
     pinnedCtx.togglePin({
@@ -322,11 +366,44 @@ function SelectionPinPopover() {
     setDraft(null)
   }
 
+  const handleCopy = async () => {
+    if (copied) return
+    if (await copyPlainText(draft.text)) {
+      setCopied(true)
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null
+        setCopied(false)
+        setDraft(null)
+      }, 700)
+    }
+  }
+
+  const handleCopyAiPrompt = async () => {
+    if (copiedPrompt) return
+    const title = annotationCtx?.entryTitle || document.title || '本文'
+    const pageUrl = `${window.location.origin}${window.location.pathname}`
+    const prompt = [
+      `我正在阅读《${title}》（${pageUrl}），请结合上下文帮我深入解释下面这段内容：`,
+      '',
+      `> ${draft.text.replace(/\n/g, '\n> ')}`,
+      '',
+      '请说明核心概念、背后的直觉以及容易忽略的细节。',
+    ].join('\n')
+    if (await copyPlainText(prompt)) {
+      setCopiedPrompt(true)
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null
+        setCopiedPrompt(false)
+        setDraft(null)
+      }, 800)
+    }
+  }
+
   const popover = (
     <div
       data-annotation-ui="true"
       role="dialog"
-      aria-label="划选钉住对照"
+      aria-label="划选快捷操作"
       style={
         isMobile
           ? undefined
@@ -354,6 +431,42 @@ function SelectionPinPopover() {
       >
         <Pin className="h-3.5 w-3.5 text-primary" strokeWidth={1.8} />
         <span>钉住</span>
+      </button>
+
+      <span className="h-3.5 w-px bg-border/75" aria-hidden="true" />
+
+      <button
+        type="button"
+        onClick={() => void handleCopy()}
+        title={copied ? '已复制' : '复制选中文本'}
+        aria-label={copied ? '已复制' : '复制选中文本'}
+        className={cn(
+          'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95',
+          isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+        )}
+      >
+        {copied ? (
+          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
+        ) : (
+          <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => void handleCopyAiPrompt()}
+        title={copiedPrompt ? '已复制 AI 提问模板' : '复制为带上下文的 AI 提问'}
+        aria-label={copiedPrompt ? '已复制 AI 提问模板' : '复制为带上下文的 AI 提问'}
+        className={cn(
+          'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-primary active:scale-95',
+          isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+        )}
+      >
+        {copiedPrompt ? (
+          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
+        ) : (
+          <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+        )}
       </button>
 
       {isMobile && (

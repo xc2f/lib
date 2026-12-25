@@ -427,29 +427,69 @@ function formatExportTimestamp(date: Date): string {
   return `${yyyy}-${mm}-${dd} ${hh}:${min}`
 }
 
+function formatAnnotationItemMarkdown(
+  item: LibAnnotation,
+  index: number,
+  headingPrefix: '###' | '####',
+): string[] {
+  const colorMeta = getAnnotationColorMeta(item.color)
+  const langLabel =
+    item.anchor.lang === 'zh'
+      ? '中文'
+      : item.anchor.lang === 'en'
+        ? '原文'
+        : ANNOTATION_LANG_LABELS[item.anchor.lang]
+  const metaParts = [langLabel, colorMeta.label]
+  if (item.visibility === 'private') {
+    metaParts.push('私密')
+  }
+
+  const lines: string[] = [
+    `${headingPrefix} ${index}. ${metaParts.join(' · ')}`,
+    '',
+  ]
+
+  const quoteLines = item.anchor.exact
+    .trim()
+    .split(/\r?\n/)
+    .map((l) => `> ${l}`)
+    .join('\n')
+  lines.push(quoteLines, '')
+
+  const trimmedNote = item.note.trim()
+  if (trimmedNote) {
+    const isMultiline = trimmedNote.includes('\n')
+    if (isMultiline) {
+      lines.push('**批注**', '', trimmedNote, '')
+    } else {
+      lines.push(`**批注**：${trimmedNote}`, '')
+    }
+  }
+
+  return lines
+}
+
 export function formatAnnotationsAsMarkdown(
   title: string,
   pageUrl: string,
   annotations: LibAnnotation[],
 ): string {
+  const notedCount = annotations.filter((item) => item.note.trim().length > 0).length
   const lines: string[] = [`# ${title} — 划线笔记`, '']
   if (pageUrl) {
-    lines.push(`来源：${pageUrl}`)
+    lines.push(`- 来源：[${title}](${pageUrl})`)
   }
-  lines.push(`导出时间：${formatExportTimestamp(new Date())}`, '', '---', '')
+  lines.push(
+    `- 统计：共 ${annotations.length} 条划线${notedCount > 0 ? `（含 ${notedCount} 条批注）` : ''}`,
+    `- 导出时间：${formatExportTimestamp(new Date())}`,
+    '',
+    '---',
+    '',
+  )
 
-  for (const item of annotations) {
-    const quoteLines = item.anchor.exact
-      .split(/\r?\n/)
-      .map((l) => `> ${l}`)
-      .join('\n')
-    lines.push(quoteLines, '')
-
-    const trimmedNote = item.note.trim()
-    if (trimmedNote) {
-      lines.push(trimmedNote, '')
-    }
-  }
+  annotations.forEach((item, idx) => {
+    lines.push(...formatAnnotationItemMarkdown(item, idx + 1, '###'))
+  })
 
   return lines.join('\n').trim() + '\n'
 }
@@ -466,32 +506,40 @@ export function formatSeriesAnnotationsAsMarkdown(
   seriesUrl: string,
   chapters: SeriesAnnotationExportChapter[],
 ): string {
+  const nonEmptyChapters = chapters.filter((c) => c.annotations.length > 0)
+  const totalCount = nonEmptyChapters.reduce((sum, c) => sum + c.annotations.length, 0)
+  const notedCount = nonEmptyChapters.reduce(
+    (sum, c) => sum + c.annotations.filter((a) => a.note.trim().length > 0).length,
+    0,
+  )
+
   const lines: string[] = [`# ${seriesTitle} — 专题笔记`, '']
   if (seriesUrl) {
-    lines.push(`来源：${seriesUrl}`)
+    lines.push(`- 专题链接：[${seriesTitle}](${seriesUrl})`)
   }
-  lines.push(`导出时间：${formatExportTimestamp(new Date())}`, '', '---', '')
+  lines.push(
+    `- 统计：${nonEmptyChapters.length} 个章节，共 ${totalCount} 条划线${notedCount > 0 ? `（含 ${notedCount} 条批注）` : ''}`,
+    `- 导出时间：${formatExportTimestamp(new Date())}`,
+    '',
+    '---',
+    '',
+  )
 
-  for (const chapter of chapters) {
-    if (chapter.annotations.length === 0) continue
-    lines.push(`## ${chapter.title}`, '')
-    if (chapter.url) {
-      lines.push(`章节链接：${chapter.url}`, '')
+  nonEmptyChapters.forEach((chapter, chapterIdx) => {
+    if (chapterIdx > 0) {
+      lines.push('---', '')
     }
+    lines.push(
+      chapter.url
+        ? `## [${chapter.title}](${chapter.url})`
+        : `## ${chapter.title}`,
+      '',
+    )
 
-    for (const item of chapter.annotations) {
-      const quoteLines = item.anchor.exact
-        .split(/\r?\n/)
-        .map((l) => `> ${l}`)
-        .join('\n')
-      lines.push(quoteLines, '')
-
-      const trimmedNote = item.note.trim()
-      if (trimmedNote) {
-        lines.push(trimmedNote, '')
-      }
-    }
-  }
+    chapter.annotations.forEach((item, idx) => {
+      lines.push(...formatAnnotationItemMarkdown(item, idx + 1, '####'))
+    })
+  })
 
   return lines.join('\n').trim() + '\n'
 }

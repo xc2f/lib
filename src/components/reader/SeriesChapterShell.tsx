@@ -1,7 +1,9 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
+import { startNavigationProgress } from '@/components/layout/NavigationProgress'
 import {
   SeriesCollapsedBar,
   SeriesMobileNavBar,
@@ -46,6 +48,8 @@ export function SeriesChapterShell({
   toc,
   children,
 }: SeriesChapterShellProps) {
+  const router = useRouter()
+
   React.useEffect(() => {
     try {
       const isCollapsed = window.localStorage.getItem(STORAGE_KEY) === '1'
@@ -58,6 +62,37 @@ export function SeriesChapterShell({
   React.useEffect(() => {
     saveSeriesProgress(series.slug, currentChapterSlug)
   }, [series.slug, currentChapterSlug])
+
+  React.useEffect(() => {
+    const flat = groups.flatMap((g) => g.chapters)
+    const idx = flat.findIndex((c) => c.slug === currentChapterSlug)
+    if (idx < 0) return
+    const prevChapter = idx > 0 ? flat[idx - 1] : null
+    const nextChapter = idx < flat.length - 1 ? flat[idx + 1] : null
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+      if (e.key !== '[' && e.key !== ']') return
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      const targetChapter = e.key === '[' ? prevChapter : nextChapter
+      if (!targetChapter) return
+      e.preventDefault()
+      startNavigationProgress()
+      router.push(`/series/${series.slug}/${targetChapter.slug}`)
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [groups, currentChapterSlug, series.slug, router])
 
   const toggleCollapsed = React.useCallback((next: boolean) => {
     document.documentElement.classList.toggle(COLLAPSED_HTML_CLASS, next)

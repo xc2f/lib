@@ -137,7 +137,10 @@ export function BiHeadingView({
         'first:mt-0 sm:first:mt-0',
       )}
     >
-      <Tag className={cn('relative flex items-baseline gap-2 text-foreground', sizeClass)}>
+      <Tag
+        data-reader-heading={level}
+        className={cn('relative flex items-baseline gap-2 text-foreground', sizeClass)}
+      >
         <span
           data-ann-block={blockId}
           data-ann-lang={blockId ? (englishFirst ? 'en' : 'zh') : undefined}

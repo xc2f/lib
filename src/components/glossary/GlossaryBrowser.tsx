@@ -11,8 +11,34 @@ import { getEntryInternalPath } from '@/lib/internalLinks'
 import { cn } from '@/lib/utils'
 import type { LibDomain, LibGlossary } from '@/types/cms'
 
+export interface GlossaryBacklinkEntry {
+  href: string
+  label: string
+  domain: LibDomain
+  titleText: string
+  tags: string[]
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function isStrictAcronym(term: string): boolean {
+  return /^[A-Z][A-Z0-9-]{1,7}$/.test(term)
+}
+
+function matchesAsciiWord(haystack: string, term: string, caseSensitive: boolean): boolean {
+  const flags = caseSensitive ? '' : 'i'
+  const pattern = new RegExp(
+    `(?:^|[^a-zA-Z0-9])${escapeRegExp(term)}(?:$|[^a-zA-Z0-9])`,
+    flags,
+  )
+  return pattern.test(haystack)
+}
+
 interface GlossaryBrowserProps {
   terms: LibGlossary[]
+  entries?: GlossaryBacklinkEntry[]
   initialDomain?: string
   initialQuery?: string
 }
@@ -88,6 +114,7 @@ function resolveGlossarySource(
 
 export function GlossaryBrowser({
   terms,
+  entries = [],
   initialDomain,
   initialQuery = '',
 }: GlossaryBrowserProps) {
@@ -121,6 +148,69 @@ export function GlossaryBrowser({
     }
     return counts
   }, [terms])
+
+  const entriesByDomain = React.useMemo(() => {
+    const map = new Map<LibDomain, GlossaryBacklinkEntry[]>()
+    for (const entry of entries) {
+      const list = map.get(entry.domain) ?? []
+      list.push(entry)
+      map.set(entry.domain, list)
+    }
+    return map
+  }, [entries])
+
+  const findRelatedEntries = React.useCallback(
+    (item: LibGlossary, excludeHref?: string): Array<{ href: string; label: string }> => {
+      const candidates = entriesByDomain.get(item.domain)
+      if (!candidates || candidates.length === 0) return []
+
+      const enTerm = stripInlineMarkdown(item.enTerm)
+      const zhTerm = stripInlineMarkdown(item.zhTerm)
+      const enLower = enTerm.toLowerCase()
+      const zhLower = zhTerm.toLowerCase()
+      const isAcronym = isStrictAcronym(enTerm)
+      const canMatchEn = isAcronym || enTerm.length >= 4
+      const canMatchZh = zhTerm.length >= 2 && zhLower !== enLower
+
+      if (!canMatchEn && !canMatchZh) return []
+
+      const params = new URLSearchParams()
+      if (enTerm) params.set('term', enTerm)
+      if (zhTerm.length >= 2 && zhLower !== enLower) {
+        params.set('termZh', zhTerm)
+      }
+      const queryString = params.toString()
+
+      const matched: Array<{ href: string; label: string }> = []
+      for (const candidate of candidates) {
+        if (excludeHref && excludeHref.startsWith(candidate.href)) continue
+
+        // 1. Exact tag match (highest precision)
+        const tagHit = candidate.tags.some((tag) => {
+          const tagLower = tag.toLowerCase()
+          return (
+            (canMatchEn && (isAcronym ? tag === enTerm : tagLower === enLower)) ||
+            (canMatchZh && tagLower === zhLower)
+          )
+        })
+
+        // 2. Strict word-boundary match in title / originalTitle (no TL;DR noise)
+        const titleHit =
+          (canMatchEn && matchesAsciiWord(candidate.titleText, enTerm, isAcronym)) ||
+          (canMatchZh && candidate.titleText.toLowerCase().includes(zhLower))
+
+        if (tagHit || titleHit) {
+          matched.push({
+            href: `${candidate.href}${queryString ? `?${queryString}` : ''}`,
+            label: candidate.label,
+          })
+          if (matched.length >= 3) break
+        }
+      }
+      return matched
+    },
+    [entriesByDomain],
+  )
 
   // Filter and group identical English terms into dictionary entries with multiple senses
   const grouped = React.useMemo<GroupedTerm[]>(() => {
@@ -283,6 +373,7 @@ export function GlossaryBrowser({
                     {group.entries.map((item, senseIndex) => {
                       const domain = getDomainMeta(item.domain)
                       const source = resolveGlossarySource(item)
+                      const related = findRelatedEntries(item, source?.href)
                       return (
                         <div
                           key={item.id}
@@ -331,6 +422,28 @@ export function GlossaryBrowser({
                                     </>
                                   )}
                                 </Link>
+                              </p>
+                            )}
+
+                            {related.length > 0 && (
+                              <p className="text-xs leading-relaxed text-muted-foreground/75">
+                                <span className="text-muted-foreground/65">相关：</span>
+                                {related.map((entry, idx) => (
+                                  <React.Fragment key={entry.href}>
+                                    {idx > 0 && (
+                                      <span className="mx-1.5 text-muted-foreground/45">
+                                        ·
+                                      </span>
+                                    )}
+                                    <Link
+                                      href={entry.href}
+                                      prefetch={false}
+                                      className="underline decoration-border/80 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground/60"
+                                    >
+                                      {entry.label}
+                                    </Link>
+                                  </React.Fragment>
+                                ))}
                               </p>
                             )}
 

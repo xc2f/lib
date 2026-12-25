@@ -30,6 +30,12 @@ export function SiteFooter() {
             >
               术语
             </Link>
+            <a
+              href="/rss.xml"
+              className="transition-colors hover:text-foreground"
+            >
+              RSS
+            </a>
           </div>
         </div>
 

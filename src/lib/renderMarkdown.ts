@@ -37,6 +37,16 @@ export interface RenderedMarkdownPage {
   markdown: string
 }
 
+export type MarkdownBilingualMode = 'zh' | 'en' | 'zh-en' | 'en-zh'
+
+function parseMarkdownMode(searchParams: URLSearchParams): MarkdownBilingualMode {
+  const raw = searchParams.get('mode')
+  if (raw === 'en' || raw === 'zh-en' || raw === 'en-zh') {
+    return raw
+  }
+  return 'zh'
+}
+
 const SITE_NAME = 'Lib 文库'
 const SITE_DESCRIPTION =
   '计算机、人工智能、图形学、数学与物理的中英双语技术文库。'
@@ -140,7 +150,10 @@ function renderBlockquote(text: string): string {
     .join('\n')
 }
 
-function renderContentBlocks(blocks: ContentBlock[] | null | undefined): string {
+function renderContentBlocks(
+  blocks: ContentBlock[] | null | undefined,
+  mode: MarkdownBilingualMode = 'zh',
+): string {
   if (!blocks || blocks.length === 0) return ''
 
   const parts: string[] = []
@@ -149,16 +162,50 @@ function renderContentBlocks(blocks: ContentBlock[] | null | undefined): string 
       case 'biHeading': {
         const hashes =
           block.level === 'h4' ? '####' : block.level === 'h3' ? '###' : '##'
-        const title = block.zh?.trim() || block.en?.trim() || ''
-        if (title) {
-          parts.push(`${hashes} ${title}`)
+        const zh = block.zh?.trim() || ''
+        const en = block.en?.trim() || ''
+        if (mode === 'en') {
+          const title = en || zh
+          if (title) parts.push(`${hashes} ${title}`)
+        } else if (mode === 'zh-en') {
+          const primary = zh || en
+          if (primary) {
+            parts.push(
+              zh && en && zh !== en
+                ? `${hashes} ${zh}\n\n*${en}*`
+                : `${hashes} ${primary}`,
+            )
+          }
+        } else if (mode === 'en-zh') {
+          const primary = en || zh
+          if (primary) {
+            parts.push(
+              zh && en && zh !== en
+                ? `${hashes} ${en}\n\n*${zh}*`
+                : `${hashes} ${primary}`,
+            )
+          }
+        } else {
+          const title = zh || en
+          if (title) parts.push(`${hashes} ${title}`)
         }
         break
       }
       case 'biParagraph': {
-        const text = block.zh?.trim() || block.en?.trim() || ''
-        if (text) {
-          parts.push(text)
+        const zh = block.zh?.trim() || ''
+        const en = block.en?.trim() || ''
+        if (mode === 'en') {
+          const text = en || zh
+          if (text) parts.push(text)
+        } else if (mode === 'zh-en') {
+          if (zh) parts.push(zh)
+          if (en && en !== zh) parts.push(en)
+        } else if (mode === 'en-zh') {
+          if (en) parts.push(en)
+          if (zh && zh !== en) parts.push(zh)
+        } else {
+          const text = zh || en
+          if (text) parts.push(text)
         }
         if (block.translatorNote?.trim()) {
           parts.push(renderBlockquote(`**译者按**：${block.translatorNote.trim()}`))
@@ -187,7 +234,18 @@ function renderContentBlocks(blocks: ContentBlock[] | null | undefined): string 
       }
       case 'callout': {
         const label = CALLOUT_LABELS[block.variant] ?? '提示'
-        const content = block.zh?.trim() || block.en?.trim() || ''
+        const zh = block.zh?.trim() || ''
+        const en = block.en?.trim() || ''
+        let content = ''
+        if (mode === 'en') {
+          content = en || zh
+        } else if (mode === 'zh-en') {
+          content = [zh, en && en !== zh ? en : ''].filter(Boolean).join('\n\n')
+        } else if (mode === 'en-zh') {
+          content = [en, zh && zh !== en ? zh : ''].filter(Boolean).join('\n\n')
+        } else {
+          content = zh || en
+        }
         if (content) {
           parts.push(renderBlockquote(`**${label}**\n\n${content}`))
         }
@@ -225,6 +283,7 @@ function renderEntryMarkdown(
     series?: LibSeries
     prevChapter?: LibEntry | null
     nextChapter?: LibEntry | null
+    mode?: MarkdownBilingualMode
   },
 ): string {
   const domain = getDomainMeta(entry.domain)
@@ -288,7 +347,7 @@ function renderEntryMarkdown(
     sections.push(aiParts.join('\n\n'))
   }
 
-  const body = renderContentBlocks(entry.contentBlocks)
+  const body = renderContentBlocks(entry.contentBlocks, extra?.mode ?? 'zh')
   if (body) {
     sections.push(body)
   }
@@ -530,6 +589,7 @@ async function renderSeriesChapter(
   seriesSlug: string,
   chapterSlug: string,
   siteUrl: string,
+  mode: MarkdownBilingualMode = 'zh',
 ): Promise<RenderedMarkdownPage> {
   const [series, entry] = await Promise.all([
     getSeriesBySlug(seriesSlug),
@@ -565,7 +625,7 @@ async function renderSeriesChapter(
       entry,
       `${siteUrl}/series/${series.slug}/${entry.slug}`,
       siteUrl,
-      { series, prevChapter, nextChapter },
+      { series, prevChapter, nextChapter, mode },
     ),
   }
 }
@@ -619,6 +679,7 @@ async function renderArticlesIndex(
 async function renderArticleDetail(
   slug: string,
   siteUrl: string,
+  mode: MarkdownBilingualMode = 'zh',
 ): Promise<RenderedMarkdownPage> {
   const entry = await getEntryBySlug(slug)
   if (!entry || entry.entryType !== 'article') {
@@ -627,7 +688,9 @@ async function renderArticleDetail(
 
   return {
     status: 200,
-    markdown: renderEntryMarkdown(entry, `${siteUrl}/articles/${entry.slug}`, siteUrl),
+    markdown: renderEntryMarkdown(entry, `${siteUrl}/articles/${entry.slug}`, siteUrl, {
+      mode,
+    }),
   }
 }
 
@@ -731,18 +794,19 @@ export async function renderPageMarkdown(
   }
 
   const [first, second, third] = segments
+  const mode = parseMarkdownMode(searchParams)
 
   if (first === 'series') {
     if (segments.length === 1) return renderSeriesIndex(searchParams, siteUrl)
     if (segments.length === 2 && second) return renderSeriesDetail(second, siteUrl)
     if (segments.length === 3 && second && third) {
-      return renderSeriesChapter(second, third, siteUrl)
+      return renderSeriesChapter(second, third, siteUrl, mode)
     }
   }
 
   if (first === 'articles') {
     if (segments.length === 1) return renderArticlesIndex(searchParams, siteUrl)
-    if (segments.length === 2 && second) return renderArticleDetail(second, siteUrl)
+    if (segments.length === 2 && second) return renderArticleDetail(second, siteUrl, mode)
   }
 
   if (first === 'topics') {

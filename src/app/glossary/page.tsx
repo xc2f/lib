@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
 
-import { GlossaryBrowser } from '@/components/glossary/GlossaryBrowser'
-import { getGlossaryTerms } from '@/lib/cms'
+import {
+  GlossaryBrowser,
+  type GlossaryBacklinkEntry,
+} from '@/components/glossary/GlossaryBrowser'
+import { getAllSeries, getGlossaryTerms, getPublishedEntries } from '@/lib/cms'
+import type { LibSeries } from '@/types/cms'
 
 export const revalidate = 300
 
@@ -16,7 +20,51 @@ interface GlossaryPageProps {
 
 export default async function GlossaryPage({ searchParams }: GlossaryPageProps) {
   const { domain, q } = await searchParams
-  const terms = await getGlossaryTerms({ limit: 500 })
+  const [terms, seriesList, entries] = await Promise.all([
+    getGlossaryTerms({ limit: 500 }),
+    getAllSeries({ limit: 500 }),
+    getPublishedEntries(400, { includeContent: false }),
+  ])
+
+  const seriesById = new Map<string, { slug: string; title: string }>()
+  for (const series of seriesList) {
+    seriesById.set(String(series.id), { slug: series.slug, title: series.title })
+  }
+
+  const backlinkEntries: GlossaryBacklinkEntry[] = []
+  for (const entry of entries) {
+    let href: string | null = null
+    let label = entry.title
+
+    if (entry.entryType === 'tutorial') {
+      const resolvedSeries =
+        entry.series && typeof entry.series === 'object'
+          ? {
+              slug: (entry.series as LibSeries).slug,
+              title: (entry.series as LibSeries).title,
+            }
+          : entry.series !== null && entry.series !== undefined
+            ? seriesById.get(String(entry.series)) ?? null
+            : null
+      if (!resolvedSeries) continue
+      href = `/series/${resolvedSeries.slug}/${entry.slug}`
+      label = `${resolvedSeries.title} · ${entry.title}`
+    } else {
+      href = `/articles/${entry.slug}`
+    }
+
+    const titleText = [entry.title, entry.sourceMeta?.originalTitle ?? '']
+      .filter(Boolean)
+      .join(' ')
+
+    backlinkEntries.push({
+      href,
+      label,
+      domain: entry.domain,
+      titleText,
+      tags: (entry.tags ?? []).map((t) => t.trim()).filter(Boolean),
+    })
+  }
 
   return (
     <div className="lib-container space-y-8 py-12">
@@ -28,7 +76,12 @@ export default async function GlossaryPage({ searchParams }: GlossaryPageProps) 
         </p>
       </div>
 
-      <GlossaryBrowser terms={terms} initialDomain={domain} initialQuery={q ?? ''} />
+      <GlossaryBrowser
+        terms={terms}
+        entries={backlinkEntries}
+        initialDomain={domain}
+        initialQuery={q ?? ''}
+      />
     </div>
   )
 }

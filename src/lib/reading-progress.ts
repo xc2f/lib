@@ -1,3 +1,5 @@
+import type { LibDomain } from '@/types/cms'
+
 export interface SeriesProgressEntry {
   chapterSlug: string
   updatedAt: number
@@ -7,6 +9,27 @@ type SeriesProgressMap = Record<string, SeriesProgressEntry>
 
 export const SERIES_PROGRESS_STORAGE_KEY = 'lib-series-progress'
 const MAX_STORED_SERIES = 100
+
+export interface ReadingHistoryItem {
+  href: string
+  kind: 'article' | 'chapter'
+  title: string
+  seriesTitle?: string
+  domain: LibDomain
+  progress: number
+  scrollY?: number
+  blockId?: string
+  updatedAt: number
+}
+
+export const READING_HISTORY_STORAGE_KEY = 'lib-reading-history'
+export const READING_HISTORY_CHANGED_EVENT = 'lib:reading-history-changed'
+const MAX_HISTORY_ITEMS = 20
+
+function notifyReadingHistoryChanged(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(READING_HISTORY_CHANGED_EVENT))
+}
 
 function readProgressMap(): SeriesProgressMap {
   if (typeof window === 'undefined') return {}
@@ -70,5 +93,156 @@ export function saveSeriesProgress(seriesSlug: string, chapterSlug: string): voi
     window.localStorage.setItem(SERIES_PROGRESS_STORAGE_KEY, JSON.stringify(map))
   } catch {
     // Ignore storage errors (e.g. private mode or quota exceeded)
+  }
+}
+
+function readHistoryList(): ReadingHistoryItem[] {
+  if (typeof window === 'undefined') return []
+
+  try {
+    const raw = window.localStorage.getItem(READING_HISTORY_STORAGE_KEY)
+    if (!raw) return []
+
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+
+    const items: ReadingHistoryItem[] = []
+    for (const rawItem of parsed) {
+      if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) continue
+      const item = rawItem as Record<string, unknown>
+      if (
+        typeof item.href === 'string' &&
+        typeof item.title === 'string' &&
+        (item.kind === 'article' || item.kind === 'chapter') &&
+        typeof item.domain === 'string'
+      ) {
+        items.push({
+          href: item.href,
+          kind: item.kind,
+          title: item.title,
+          seriesTitle:
+            typeof item.seriesTitle === 'string' ? item.seriesTitle : undefined,
+          domain: item.domain as LibDomain,
+          progress:
+            typeof item.progress === 'number' && Number.isFinite(item.progress)
+              ? Math.max(0, Math.min(100, Math.round(item.progress)))
+              : 0,
+          scrollY:
+            typeof item.scrollY === 'number' && Number.isFinite(item.scrollY) && item.scrollY >= 0
+              ? Math.round(item.scrollY)
+              : undefined,
+          blockId:
+            typeof item.blockId === 'string' && item.blockId.trim()
+              ? item.blockId.trim()
+              : undefined,
+          updatedAt:
+            typeof item.updatedAt === 'number' && Number.isFinite(item.updatedAt)
+              ? item.updatedAt
+              : 0,
+        })
+      }
+    }
+
+    items.sort((a, b) => b.updatedAt - a.updatedAt)
+    return items
+  } catch {
+    return []
+  }
+}
+
+export function getReadingHistory(limit = 6): ReadingHistoryItem[] {
+  return readHistoryList().slice(0, limit)
+}
+
+export function getReadingHistoryItem(href: string): ReadingHistoryItem | null {
+  if (!href) return null
+  return readHistoryList().find((item) => item.href === href) ?? null
+}
+
+export function saveReadingHistory(
+  input: Omit<ReadingHistoryItem, 'updatedAt' | 'progress'> & {
+    progress?: number
+  },
+): void {
+  if (typeof window === 'undefined' || !input.href || !input.title) return
+
+  try {
+    const list = readHistoryList()
+    const existing = list.find((item) => item.href === input.href)
+    const nextProgress =
+      typeof input.progress === 'number' && Number.isFinite(input.progress)
+        ? Math.max(0, Math.min(100, Math.round(input.progress)))
+        : existing?.progress ?? 0
+
+    const nextItem: ReadingHistoryItem = {
+      href: input.href,
+      kind: input.kind,
+      title: input.title,
+      seriesTitle: input.seriesTitle,
+      domain: input.domain,
+      progress: nextProgress,
+      scrollY:
+        typeof input.scrollY === 'number' && Number.isFinite(input.scrollY)
+          ? Math.max(0, Math.round(input.scrollY))
+          : existing?.scrollY,
+      blockId: input.blockId !== undefined ? input.blockId : existing?.blockId,
+      updatedAt: Date.now(),
+    }
+
+    const deduped = [
+      nextItem,
+      ...list.filter((item) => item.href !== input.href),
+    ].slice(0, MAX_HISTORY_ITEMS)
+
+    window.localStorage.setItem(READING_HISTORY_STORAGE_KEY, JSON.stringify(deduped))
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function removeReadingHistory(href: string): void {
+  if (typeof window === 'undefined' || !href) return
+  try {
+    const next = readHistoryList().filter((item) => item.href !== href)
+    window.localStorage.setItem(READING_HISTORY_STORAGE_KEY, JSON.stringify(next))
+
+    // Keep series-level progress in sync when a chapter entry is removed
+    const match = /^\/series\/([^/]+)\/([^/?#]+)/.exec(href)
+    if (match) {
+      const seriesSlug = decodeURIComponent(match[1])
+      const chapterSlug = decodeURIComponent(match[2])
+      const map = readProgressMap()
+      if (map[seriesSlug]?.chapterSlug === chapterSlug) {
+        const prefix = `/series/${match[1]}/`
+        const fallback = next.find((item) => item.href.startsWith(prefix))
+        const fallbackMatch = fallback
+          ? /^\/series\/[^/]+\/([^/?#]+)/.exec(fallback.href)
+          : null
+        if (fallbackMatch) {
+          map[seriesSlug] = {
+            chapterSlug: decodeURIComponent(fallbackMatch[1]),
+            updatedAt: fallback?.updatedAt ?? Date.now(),
+          }
+        } else {
+          delete map[seriesSlug]
+        }
+        window.localStorage.setItem(SERIES_PROGRESS_STORAGE_KEY, JSON.stringify(map))
+      }
+    }
+
+    notifyReadingHistoryChanged()
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearReadingHistory(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.removeItem(READING_HISTORY_STORAGE_KEY)
+    window.localStorage.removeItem(SERIES_PROGRESS_STORAGE_KEY)
+    notifyReadingHistoryChanged()
+  } catch {
+    // Ignore storage errors
   }
 }
