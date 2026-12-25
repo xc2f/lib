@@ -7,8 +7,8 @@ import {
   type BilingualMode,
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
-import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
-import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { useOptionalAnnotationTapGuard } from '@/components/reader/AnnotationProvider'
+import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { HeadingLevel } from '@/types/cms'
@@ -24,7 +24,7 @@ interface BiHeadingViewProps {
   followsHeading?: boolean
 }
 
-export function BiHeadingView({
+function BiHeadingViewInner({
   blockId,
   level,
   zh,
@@ -35,8 +35,8 @@ export function BiHeadingView({
   followsHeading = false,
 }: BiHeadingViewProps) {
   const { mode } = useBilingualMode()
-  const annotationCtx = useOptionalAnnotations()
-  const pinnedCtx = useOptionalPinnedBlocks()
+  const annotationTapGuard = useOptionalAnnotationTapGuard()
+  const pinnedCtx = useOptionalBlockPin()
   const [expandedForMode, setExpandedForMode] = React.useState<BilingualMode | null>(null)
   if (expandedForMode !== null && expandedForMode !== mode) {
     setExpandedForMode(null)
@@ -44,6 +44,7 @@ export function BiHeadingView({
   const expanded = expandedForMode === mode
   const modeRef = React.useRef(mode)
   modeRef.current = mode
+  const didMountExpandRef = React.useRef(false)
   const [copied, setCopied] = React.useState(false)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
   const canPin = Boolean(blockId && pinnedCtx)
@@ -76,6 +77,10 @@ export function BiHeadingView({
   }, [blockId])
 
   React.useEffect(() => {
+    if (!didMountExpandRef.current) {
+      didMountExpandRef.current = true
+      return
+    }
     window.dispatchEvent(new Event('lib:block-expanded'))
   }, [expanded])
 
@@ -120,10 +125,10 @@ export function BiHeadingView({
     if (selection && !selection.isCollapsed && selection.toString().trim().length > 0) {
       return
     }
-    if (annotationCtx?.activePopover || annotationCtx?.pendingSelection) {
+    if (annotationTapGuard?.hasActiveInteraction()) {
       return
     }
-    if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
+    if (annotationTapGuard?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
       return
     }
     toggleExpanded()
@@ -268,3 +273,5 @@ export function BiHeadingView({
     </div>
   )
 }
+
+export const BiHeadingView = React.memo(BiHeadingViewInner)

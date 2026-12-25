@@ -293,6 +293,7 @@ export async function getArticles(params?: {
     'where[entryType][equals]': 'article',
     'where[_status][equals]': 'published',
     'select[contentBlocks]': false,
+    'select[aiSummary][keyTakeaways]': false,
     limit: params?.limit ?? 100,
     depth: 0,
     sort: '-publishedAt',
@@ -433,18 +434,25 @@ export async function getRelatedArticles(
 
 export async function getPublishedEntries(
   limit = 200,
-  options?: { includeContent?: boolean },
+  options?: { includeContent?: boolean; depth?: number; select?: string[] },
 ): Promise<LibEntry[]> {
   const includeContent = options?.includeContent ?? true
+  const query: Record<string, string | number | boolean | undefined> = {
+    'where[_status][equals]': 'published',
+    limit,
+    depth: options?.depth ?? 1,
+    sort: '-publishedAt',
+  }
+  if (options?.select && options.select.length > 0) {
+    for (const field of options.select) {
+      query[`select[${field}]`] = true
+    }
+  } else if (!includeContent) {
+    query['select[contentBlocks]'] = false
+  }
   const res = await fetchCms<PayloadListResponse<LibEntry>>(
     '/lib-entries',
-    {
-      'where[_status][equals]': 'published',
-      ...(includeContent ? {} : { 'select[contentBlocks]': false }),
-      limit,
-      depth: 1,
-      sort: '-publishedAt',
-    },
+    query,
     {
       tags: ['lib-entries'],
     },
@@ -452,7 +460,71 @@ export async function getPublishedEntries(
   return res?.docs ?? []
 }
 
-export async function getSeriesChapterCounts(): Promise<Map<string, number>> {
+export const getSeriesFacets = cache(async function getSeriesFacets(
+  limit = 500,
+): Promise<Array<Pick<LibSeries, 'id' | 'slug' | 'title' | 'domain' | 'seriesType' | 'updatedAt'>>> {
+  const res = await fetchCms<
+    PayloadListResponse<Pick<LibSeries, 'id' | 'slug' | 'title' | 'domain' | 'seriesType' | 'updatedAt'>>
+  >(
+    '/lib-series',
+    {
+      'select[slug]': true,
+      'select[title]': true,
+      'select[domain]': true,
+      'select[seriesType]': true,
+      'select[updatedAt]': true,
+      limit,
+      depth: 0,
+      sort: '-updatedAt',
+    },
+    { tags: ['lib-series'] },
+  )
+  return res?.docs ?? []
+})
+
+export const getArticleFacets = cache(async function getArticleFacets(
+  limit = 500,
+): Promise<Array<Pick<LibEntry, 'id' | 'domain' | 'difficulty' | 'tags'>>> {
+  const res = await fetchCms<
+    PayloadListResponse<Pick<LibEntry, 'id' | 'domain' | 'difficulty' | 'tags'>>
+  >(
+    '/lib-entries',
+    {
+      'where[entryType][equals]': 'article',
+      'where[_status][equals]': 'published',
+      'select[domain]': true,
+      'select[difficulty]': true,
+      'select[tags]': true,
+      limit,
+      depth: 0,
+    },
+    { tags: ['lib-entries'] },
+  )
+  return res?.docs ?? []
+})
+
+export const getGlossaryDomainCounts = cache(async function getGlossaryDomainCounts(
+  limit = 500,
+): Promise<Record<string, number>> {
+  const res = await fetchCms<PayloadListResponse<Pick<LibGlossary, 'id' | 'domain'>>>(
+    '/lib-glossary',
+    {
+      'select[domain]': true,
+      limit,
+      depth: 0,
+    },
+    { tags: ['lib-glossary'] },
+  )
+  const counts: Record<string, number> = {}
+  for (const item of res?.docs ?? []) {
+    counts[item.domain] = (counts[item.domain] ?? 0) + 1
+  }
+  return counts
+})
+
+export const getSeriesChapterCounts = cache(async function getSeriesChapterCounts(): Promise<
+  Map<string, number>
+> {
   const res = await fetchCms<PayloadListResponse<LibEntry>>(
     '/lib-entries',
     {
@@ -477,23 +549,31 @@ export async function getSeriesChapterCounts(): Promise<Map<string, number>> {
     counts.set(id, (counts.get(id) ?? 0) + 1)
   }
   return counts
-}
+})
 
-export async function getGlossaryTerms(params?: {
-  domain?: LibDomain
-  limit?: number
-}): Promise<LibGlossary[]> {
-  const query: Record<string, string | number | undefined> = {
-    limit: params?.limit ?? 500,
-    depth: 2,
+const getGlossaryTermsCached = cache(async function getGlossaryTermsCached(
+  domain: LibDomain | '',
+  limit: number,
+  includeSource: boolean,
+): Promise<LibGlossary[]> {
+  const query: Record<string, string | number | boolean | undefined> = {
+    limit,
+    depth: includeSource ? 2 : 0,
     sort: 'enTerm',
   }
-  if (params?.domain) {
-    query['where[domain][equals]'] = params.domain
+  if (!includeSource) {
+    query['select[enTerm]'] = true
+    query['select[zhTerm]'] = true
+    query['select[domain]'] = true
+    query['select[shortDefinition]'] = true
+    query['select[keepOriginal]'] = true
+  }
+  if (domain) {
+    query['where[domain][equals]'] = domain
   }
 
-  const tags = ['lib-glossary', 'lib-entries']
-  if (params?.domain) tags.push(`lib-domain:${params.domain}`)
+  const tags = includeSource ? ['lib-glossary', 'lib-entries'] : ['lib-glossary']
+  if (domain) tags.push(`lib-domain:${domain}`)
 
   const res = await fetchCms<PayloadListResponse<LibGlossary>>(
     '/lib-glossary',
@@ -501,6 +581,18 @@ export async function getGlossaryTerms(params?: {
     { tags },
   )
   return res?.docs ?? []
+})
+
+export async function getGlossaryTerms(params?: {
+  domain?: LibDomain
+  limit?: number
+  includeSource?: boolean
+}): Promise<LibGlossary[]> {
+  return getGlossaryTermsCached(
+    params?.domain ?? '',
+    params?.limit ?? 500,
+    params?.includeSource ?? false,
+  )
 }
 
 export const getPublishedSourceLinkMap = cache(async function getPublishedSourceLinkMap(): Promise<
@@ -554,36 +646,40 @@ export async function searchLibCms(params: {
   )
 }
 
-export async function getPublicAnnotationsByEntrySlug(
-  entrySlug: string,
-): Promise<LibAnnotation[]> {
-  if (!entrySlug) return []
+export const getPublicAnnotationsByEntrySlug = cache(
+  async function getPublicAnnotationsByEntrySlug(
+    entrySlug: string,
+  ): Promise<LibAnnotation[]> {
+    if (!entrySlug) return []
 
-  const res = await fetchCms<{ docs: LibAnnotation[]; totalDocs: number }>(
-    '/lib/annotations',
-    { entrySlug },
-    {
-      revalidate: DEFAULT_REVALIDATE,
-      tags: ['lib-annotations', `lib-annotations:${entrySlug}`],
-    },
-  )
+    const res = await fetchCms<{ docs: LibAnnotation[]; totalDocs: number }>(
+      '/lib/annotations',
+      { entrySlug },
+      {
+        revalidate: DEFAULT_REVALIDATE,
+        tags: ['lib-annotations', `lib-annotations:${entrySlug}`],
+      },
+    )
 
-  return res?.docs ?? []
-}
+    return res?.docs ?? []
+  },
+)
 
-export async function getPublicAnnotationsBySeriesSlug(
-  seriesSlug: string,
-): Promise<LibAnnotation[]> {
-  if (!seriesSlug) return []
+export const getPublicAnnotationsBySeriesSlug = cache(
+  async function getPublicAnnotationsBySeriesSlug(
+    seriesSlug: string,
+  ): Promise<LibAnnotation[]> {
+    if (!seriesSlug) return []
 
-  const res = await fetchCms<{ docs: LibAnnotation[]; totalDocs: number }>(
-    '/lib/annotations',
-    { seriesSlug },
-    {
-      revalidate: DEFAULT_REVALIDATE,
-      tags: ['lib-annotations', `lib-annotations:series:${seriesSlug}`],
-    },
-  )
+    const res = await fetchCms<{ docs: LibAnnotation[]; totalDocs: number }>(
+      '/lib/annotations',
+      { seriesSlug },
+      {
+        revalidate: DEFAULT_REVALIDATE,
+        tags: ['lib-annotations', `lib-annotations:series:${seriesSlug}`],
+      },
+    )
 
-  return res?.docs ?? []
-}
+    return res?.docs ?? []
+  },
+)

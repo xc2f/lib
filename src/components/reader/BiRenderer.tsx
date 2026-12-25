@@ -14,14 +14,21 @@ import {
   rewriteBlocksInternalLinks,
 } from '@/lib/internalLinks'
 import { resolveHeadingAnchors } from '@/lib/utils'
-import type { ContentBlock, LibDomain, MediaDoc } from '@/types/cms'
+import type { ContentBlock, LibDomain, LibGlossary, MediaDoc } from '@/types/cms'
 
 interface BiRendererProps {
   blocks?: ContentBlock[] | null
   domain?: LibDomain
+  linkMap?: Map<string, string> | null
+  domainGlossary?: LibGlossary[]
 }
 
-export async function BiRenderer({ blocks, domain }: BiRendererProps) {
+export async function BiRenderer({
+  blocks,
+  domain,
+  linkMap: prefetchedLinkMap,
+  domainGlossary: prefetchedGlossary,
+}: BiRendererProps) {
   if (!blocks || blocks.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
@@ -31,10 +38,16 @@ export async function BiRenderer({ blocks, domain }: BiRendererProps) {
   }
 
   const [linkMap, domainGlossary] = await Promise.all([
-    blocksHaveExternalMarkdownLinks(blocks)
-      ? getPublishedSourceLinkMap()
-      : Promise.resolve(null),
-    domain ? getGlossaryTerms({ domain }) : Promise.resolve([]),
+    prefetchedLinkMap !== undefined
+      ? Promise.resolve(prefetchedLinkMap)
+      : blocksHaveExternalMarkdownLinks(blocks)
+        ? getPublishedSourceLinkMap()
+        : Promise.resolve(null),
+    prefetchedGlossary !== undefined
+      ? Promise.resolve(prefetchedGlossary)
+      : domain
+        ? getGlossaryTerms({ domain })
+        : Promise.resolve([]),
   ])
   const resolvedBlocks =
     linkMap && linkMap.size > 0 ? rewriteBlocksInternalLinks(blocks, linkMap) : blocks

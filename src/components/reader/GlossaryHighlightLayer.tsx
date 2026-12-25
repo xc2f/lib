@@ -6,7 +6,7 @@ import * as React from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
-import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalAnnotationTapGuard } from '@/components/reader/AnnotationProvider'
 import {
   compileGlossaryMatcher,
   type ReaderGlossaryTerm,
@@ -23,7 +23,7 @@ interface HighlightApiCSS {
 
 const GLOSSARY_HIGHLIGHT_NAME = 'lib-glossary-term'
 const SKIP_ANCESTOR_SELECTOR =
-  'a, code, pre, .katex, .katex-mathml, .katex-html, sup, button, h1, h2, h3, h4, h5, h6, [data-annotation-ui="true"], [data-glossary-ui="true"]'
+  'a, code, pre, .katex, .katex-mathml, .katex-html, sup, button, h1, h2, h3, h4, h5, h6, [data-rich-markdown-pending="1"], [data-annotation-ui="true"], [data-glossary-ui="true"]'
 const INTERACTIVE_CLICK_SELECTOR =
   'a, button, input, textarea, select, summary, [role="button"], [data-annotation-ui="true"], [data-glossary-ui="true"]'
 
@@ -51,6 +51,8 @@ interface OverlayRect {
 interface GlossaryMatchEntry {
   term: ReaderGlossaryTerm
   range: Range
+  blockId: string | null
+  rects: OverlayRect[]
 }
 
 interface ActiveGlossaryPopover {
@@ -129,8 +131,9 @@ export function GlossaryHighlightProvider({
   children,
 }: GlossaryHighlightProviderProps) {
   const { mode } = useBilingualMode()
-  const annotationCtx = useOptionalAnnotations()
+  const annotationTapGuard = useOptionalAnnotationTapGuard()
   const matchesRef = React.useRef<GlossaryMatchEntry[]>([])
+  const matchesByBlockRef = React.useRef<Map<string, GlossaryMatchEntry[]>>(new Map())
   const [overlayRects, setOverlayRects] = React.useState<OverlayRect[]>([])
   const [activePopover, setActivePopover] =
     React.useState<ActiveGlossaryPopover | null>(null)
@@ -138,35 +141,46 @@ export function GlossaryHighlightProvider({
   const matcher = React.useMemo(() => compileGlossaryMatcher(terms), [terms])
 
   const findMatchAtPoint = React.useCallback(
-    (clientX: number, clientY: number): ActiveGlossaryPopover | null => {
+    (
+      clientX: number,
+      clientY: number,
+      targetBlockId?: string | null,
+    ): ActiveGlossaryPopover | null => {
+      const root = containerRef.current
+      if (!root) return null
+      const candidates =
+        targetBlockId !== undefined
+          ? targetBlockId
+            ? matchesByBlockRef.current.get(targetBlockId)
+            : undefined
+          : matchesRef.current
+      if (!candidates || candidates.length === 0) return null
+
+      const rootRect = root.getBoundingClientRect()
       const padX = 2
       const padY = 3
-      for (const entry of matchesRef.current) {
-        if (!entry.range.startContainer.isConnected) continue
-        const ancestor =
-          entry.range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
-            ? (entry.range.commonAncestorContainer as HTMLElement)
-            : entry.range.commonAncestorContainer.parentElement
-        const langContainer = ancestor?.closest<HTMLElement>('[data-ann-lang="en"]')
-        if (!langContainer || isContainerCollapsed(langContainer)) continue
-
-        const rects = entry.range.getClientRects()
-        for (let i = 0; i < rects.length; i++) {
-          const r = rects[i]
-          if (r.width < 1 || r.height < 1) continue
+      for (const entry of candidates) {
+        for (const r of entry.rects) {
+          const left = rootRect.left + r.left
+          const top = rootRect.top + r.top
+          const right = left + r.width
+          const bottom = top + r.height
           if (
-            clientX >= r.left - padX &&
-            clientX <= r.right + padX &&
-            clientY >= r.top - padY &&
-            clientY <= r.bottom + padY
+            clientX >= left - padX &&
+            clientX <= right + padX &&
+            clientY >= top - padY &&
+            clientY <= bottom + padY
           ) {
-            return { term: entry.term, rect: r }
+            return {
+              term: entry.term,
+              rect: new DOMRect(left, top, r.width, r.height),
+            }
           }
         }
       }
       return null
     },
-    [],
+    [containerRef],
   )
 
   const hasGlossaryTermAtPoint = React.useCallback(
@@ -178,7 +192,8 @@ export function GlossaryHighlightProvider({
 
   const clearHighlights = React.useCallback(() => {
     matchesRef.current = []
-    setOverlayRects([])
+    matchesByBlockRef.current.clear()
+    setOverlayRects((prev) => (prev.length === 0 ? prev : []))
     if (typeof window !== 'undefined' && typeof CSS !== 'undefined') {
       const cssApi = CSS as unknown as HighlightApiCSS
       cssApi.highlights?.delete(GLOSSARY_HIGHLIGHT_NAME)
@@ -192,13 +207,19 @@ export function GlossaryHighlightProvider({
       return
     }
 
+    const rootRect = root.getBoundingClientRect()
     const containers = root.querySelectorAll<HTMLElement>('[data-ann-lang="en"]')
     const seenTermIds = new Set<string>()
     const nextMatches: GlossaryMatchEntry[] = []
+    const nextByBlock = new Map<string, GlossaryMatchEntry[]>()
 
     for (let c = 0; c < containers.length; c++) {
       const container = containers[c]!
       if (isContainerCollapsed(container)) continue
+      const blockId =
+        container.getAttribute('data-ann-block') ??
+        container.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
+        null
 
       const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
       let currentNode = walker.nextNode()
@@ -223,8 +244,17 @@ export function GlossaryHighlightProvider({
             const range = document.createRange()
             range.setStart(textNode, match.index)
             range.setEnd(textNode, match.index + matchedText.length)
+            const rects = collectNormalizedRects(range, rootRect)
+            if (rects.length === 0) continue
+
             seenTermIds.add(term.id)
-            nextMatches.push({ term, range })
+            const entry: GlossaryMatchEntry = { term, range, blockId, rects }
+            nextMatches.push(entry)
+            if (blockId) {
+              const bucket = nextByBlock.get(blockId)
+              if (bucket) bucket.push(entry)
+              else nextByBlock.set(blockId, [entry])
+            }
 
             if (seenTermIds.size >= matcher.termCount) {
               break
@@ -244,23 +274,23 @@ export function GlossaryHighlightProvider({
     }
 
     matchesRef.current = nextMatches
+    matchesByBlockRef.current = nextByBlock
 
     const useOverlay = shouldUseOverlayHighlights()
     if (useOverlay) {
       if (nextMatches.length === 0) {
-        setOverlayRects([])
+        setOverlayRects((prev) => (prev.length === 0 ? prev : []))
       } else {
-        const rootRect = root.getBoundingClientRect()
         const rects: OverlayRect[] = []
         for (const entry of nextMatches) {
-          rects.push(...collectNormalizedRects(entry.range, rootRect))
+          rects.push(...entry.rects)
         }
         setOverlayRects(rects)
       }
       const cssApi = CSS as unknown as HighlightApiCSS
       cssApi.highlights?.delete(GLOSSARY_HIGHLIGHT_NAME)
     } else {
-      setOverlayRects([])
+      setOverlayRects((prev) => (prev.length === 0 ? prev : []))
       const win = window as HighlightApiWindow
       const cssApi = CSS as unknown as HighlightApiCSS
       if (cssApi.highlights && typeof win.Highlight === 'function') {
@@ -307,6 +337,7 @@ export function GlossaryHighlightProvider({
     if (!matcher) return
     let rafId: number | undefined
     let settleTimerId: number | undefined
+    let debounceTimerId: number | undefined
 
     const scheduleSync = (withSettleDelay: boolean) => {
       if (rafId !== undefined) window.cancelAnimationFrame(rafId)
@@ -321,27 +352,44 @@ export function GlossaryHighlightProvider({
       }
     }
 
+    const scheduleDebouncedSync = () => {
+      if (debounceTimerId !== undefined) window.clearTimeout(debounceTimerId)
+      debounceTimerId = window.setTimeout(() => {
+        debounceTimerId = undefined
+        scheduleSync(false)
+      }, 150)
+    }
+
     const onBlockExpanded = () => scheduleSync(true)
-    const onResize = () => scheduleSync(false)
+    const onResize = () => scheduleDebouncedSync()
     const onContentReady = () => scheduleSync(false)
 
     let resizeObserver: ResizeObserver | null = null
-    if (shouldUseOverlayHighlights() && containerRef.current && typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => scheduleSync(false))
+    if (containerRef.current && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(scheduleDebouncedSync)
       resizeObserver.observe(containerRef.current)
       if (document.fonts?.ready) {
         void document.fonts.ready.then(() => scheduleSync(false))
       }
     }
 
-    // Re-sync when lazy ClientRichMarkdown / KaTeX finishes replacing fallback DOM nodes
+    // Re-sync only when English prose containers change (ignore code/math/Chinese-only mutations)
     let mutationObserver: MutationObserver | null = null
     if (containerRef.current && typeof MutationObserver !== 'undefined') {
-      const isOverlayNode = (node: Node): boolean => {
+      const affectsEnglishProse = (node: Node): boolean => {
         if (node.nodeType !== Node.ELEMENT_NODE) return false
         const el = node as HTMLElement
-        return el.matches(
-          '.lib-glossary-overlay, [data-ann-overlay="true"], [data-annotation-ui="true"], [data-glossary-ui="true"]',
+        if (
+          el.matches(
+            '.lib-glossary-overlay, [data-ann-overlay="true"], [data-annotation-ui="true"], [data-glossary-ui="true"]',
+          )
+        ) {
+          return false
+        }
+        return Boolean(
+          el.matches('[data-ann-lang="en"]') ||
+            el.closest('[data-ann-lang="en"]') ||
+            el.querySelector('[data-ann-lang="en"]'),
         )
       }
       mutationObserver = new MutationObserver((mutations) => {
@@ -357,15 +405,22 @@ export function GlossaryHighlightProvider({
           ) {
             continue
           }
-          const changedNodes = [
-            ...Array.from(mutation.addedNodes),
-            ...Array.from(mutation.removedNodes),
-          ]
-          if (changedNodes.length > 0 && changedNodes.every(isOverlayNode)) {
-            continue
+          if (targetEl?.closest('[data-ann-lang="en"]')) {
+            scheduleDebouncedSync()
+            return
           }
-          scheduleSync(false)
-          break
+          for (let i = 0; i < mutation.addedNodes.length; i++) {
+            if (affectsEnglishProse(mutation.addedNodes[i]!)) {
+              scheduleDebouncedSync()
+              return
+            }
+          }
+          for (let i = 0; i < mutation.removedNodes.length; i++) {
+            if (affectsEnglishProse(mutation.removedNodes[i]!)) {
+              scheduleDebouncedSync()
+              return
+            }
+          }
         }
       })
       mutationObserver.observe(containerRef.current, {
@@ -380,6 +435,7 @@ export function GlossaryHighlightProvider({
     return () => {
       if (rafId !== undefined) window.cancelAnimationFrame(rafId)
       if (settleTimerId !== undefined) window.clearTimeout(settleTimerId)
+      if (debounceTimerId !== undefined) window.clearTimeout(debounceTimerId)
       resizeObserver?.disconnect()
       mutationObserver?.disconnect()
       window.removeEventListener('lib:block-expanded', onBlockExpanded)
@@ -401,12 +457,15 @@ export function GlossaryHighlightProvider({
       if (selection && !selection.isCollapsed && selection.toString().trim().length > 0) {
         return
       }
-      if (annotationCtx?.pendingSelection) return
-      if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
+      if (annotationTapGuard?.hasPendingSelection()) return
+      if (annotationTapGuard?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
         return
       }
 
-      const hit = findMatchAtPoint(event.clientX, event.clientY)
+      const targetBlockId =
+        target?.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
+        undefined
+      const hit = findMatchAtPoint(event.clientX, event.clientY, targetBlockId)
       if (hit) {
         setActivePopover((prev) =>
           prev?.term.id === hit.term.id ? null : hit,
@@ -416,6 +475,9 @@ export function GlossaryHighlightProvider({
 
     let hoverRafId: number | undefined
     let isGlossaryPointer = false
+    let lastClientX = 0
+    let lastClientY = 0
+    let lastBlockId: string | null = null
 
     const setGlossaryCursor = (next: boolean) => {
       if (isGlossaryPointer === next) return
@@ -435,14 +497,28 @@ export function GlossaryHighlightProvider({
         setGlossaryCursor(false)
         return
       }
+      const enContainer = target.closest<HTMLElement>('[data-ann-lang="en"]')
+      if (!enContainer) {
+        if (hoverRafId !== undefined) {
+          window.cancelAnimationFrame(hoverRafId)
+          hoverRafId = undefined
+        }
+        setGlossaryCursor(false)
+        return
+      }
+      lastClientX = event.clientX
+      lastClientY = event.clientY
+      lastBlockId =
+        enContainer.getAttribute('data-ann-block') ??
+        enContainer.closest<HTMLElement>('[data-block-id]')?.getAttribute('data-block-id') ??
+        null
       if (hoverRafId !== undefined) return
-      const { clientX, clientY } = event
       hoverRafId = window.requestAnimationFrame(() => {
         hoverRafId = undefined
         if (!containerRef.current) return
         const isHit =
-          !annotationCtx?.hasClickableHighlightAtPoint(clientX, clientY) &&
-          findMatchAtPoint(clientX, clientY) !== null
+          !annotationTapGuard?.hasClickableHighlightAtPoint(lastClientX, lastClientY) &&
+          findMatchAtPoint(lastClientX, lastClientY, lastBlockId) !== null
         setGlossaryCursor(isHit)
       })
     }
@@ -465,7 +541,7 @@ export function GlossaryHighlightProvider({
       root.removeEventListener('mousemove', onMouseMove)
       root.removeEventListener('mouseleave', onMouseLeave)
     }
-  }, [annotationCtx, containerRef, findMatchAtPoint, matcher])
+  }, [annotationTapGuard, containerRef, findMatchAtPoint, matcher])
 
   // Close popover on outside pointerdown
   React.useEffect(() => {

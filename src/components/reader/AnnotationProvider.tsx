@@ -334,7 +334,14 @@ function isEventInsideAnnotationUi(event: Event): boolean {
   return Boolean(target.closest('[data-annotation-ui="true"]'))
 }
 
+interface AnnotationTapGuardValue {
+  hasPendingSelection: () => boolean
+  hasActiveInteraction: () => boolean
+  hasClickableHighlightAtPoint: (x: number, y: number) => boolean
+}
+
 const AnnotationContext = React.createContext<AnnotationContextValue | null>(null)
+const AnnotationTapGuardContext = React.createContext<AnnotationTapGuardValue | null>(null)
 
 export function useAnnotations() {
   const ctx = React.useContext(AnnotationContext)
@@ -346,6 +353,23 @@ export function useAnnotations() {
 
 export function useOptionalAnnotations() {
   return React.useContext(AnnotationContext)
+}
+
+export function useOptionalAnnotationTapGuard() {
+  return React.useContext(AnnotationTapGuardContext)
+}
+
+const UNLOCK_HINT_COOKIE_RE = /(?:^|;\s*)lib_ann_unlocked=1(?:;|$)/
+
+let cachedAuthSession: {
+  unlocked: boolean
+  role: AnnotationActorRole
+  configured: boolean
+} | null = null
+
+function hasUnlockHintCookie(): boolean {
+  if (typeof document === 'undefined') return false
+  return UNLOCK_HINT_COOKIE_RE.test(document.cookie)
 }
 
 interface AnnotationProviderProps {
@@ -410,9 +434,35 @@ export function AnnotationProvider({
     }
   }, [entrySlug])
 
-  // Check unlock session on mount
+  // Check unlock session on mount (skip network round-trip for anonymous guests without hint cookie)
   React.useEffect(() => {
     let cancelled = false
+    const hintPresent = hasUnlockHintCookie()
+    if (!hintPresent && !cachedAuthSession?.unlocked) {
+      setUnlocked(false)
+      setRole('guest')
+      setConfigured(cachedAuthSession?.configured ?? true)
+      setAuthChecked(true)
+      setPrivateLoaded(true)
+      return
+    }
+    if (cachedAuthSession && cachedAuthSession.unlocked === hintPresent) {
+      setUnlocked(cachedAuthSession.unlocked)
+      setRole(cachedAuthSession.role)
+      setConfigured(cachedAuthSession.configured)
+      setAuthChecked(true)
+      if (cachedAuthSession.unlocked) {
+        void fetchAnnotationsFromBff().finally(() => {
+          if (!cancelled) setPrivateLoaded(true)
+        })
+      } else {
+        setPrivateLoaded(true)
+      }
+      return () => {
+        cancelled = true
+      }
+    }
+
     setAuthChecked(false)
     setPrivateLoaded(false)
     fetch('/api/annotations/auth', { cache: 'no-store' })
@@ -425,9 +475,16 @@ export function AnnotationProvider({
           return
         }
         const isUnlocked = Boolean(data.unlocked)
+        const nextRole = data.role ?? 'guest'
+        const isConfigured = data.configured !== false
+        cachedAuthSession = {
+          unlocked: isUnlocked,
+          role: nextRole,
+          configured: isConfigured,
+        }
         setUnlocked(isUnlocked)
-        setRole(data.role ?? 'guest')
-        setConfigured(data.configured !== false)
+        setRole(nextRole)
+        setConfigured(isConfigured)
         setAuthChecked(true)
         if (isUnlocked) {
           await fetchAnnotationsFromBff()
@@ -476,6 +533,22 @@ export function AnnotationProvider({
     const contentRoot = document.querySelector('.bi-article-content')
     if (!contentRoot) return
 
+    if (annotations.length === 0 && !draftHighlight) {
+      rangeMapRef.current.clear()
+      rectsMapRef.current.clear()
+      setOrphanedIds((prev) => (prev.size === 0 ? prev : new Set()))
+      const existingOverlay = contentRoot.querySelector<HTMLDivElement>(
+        ':scope > [data-ann-overlay="true"]',
+      )
+      if (existingOverlay && existingOverlay.childElementCount > 0) {
+        const activeFlashes = Array.from(
+          existingOverlay.querySelectorAll<HTMLElement>('[data-ann-flash="true"]'),
+        )
+        existingOverlay.replaceChildren(...activeFlashes)
+      }
+      return
+    }
+
     const nextRangeMap = new Map<string, Range>()
     const nextRectsMap = new Map<string, OverlayRect[]>()
     const nextOrphans = new Set<string>()
@@ -485,8 +558,16 @@ export function AnnotationProvider({
       if (range) {
         nextRangeMap.set(item.id, range)
       } else if (!isAnchorCollapsedInDom(contentRoot, item.anchor)) {
-        // Only mark orphaned if the container is actually missing or text drifted (not merely folded)
-        nextOrphans.add(item.id)
+        const blockEl = contentRoot.querySelector<HTMLElement>(
+          `[data-ann-block="${CSS.escape(item.anchor.blockId)}"]`,
+        )
+        const pendingMarkdown = Boolean(
+          blockEl?.querySelector('[data-rich-markdown-pending="1"]'),
+        )
+        // Only mark orphaned if the container is actually missing or text drifted (not folded or still hydrating)
+        if (!pendingMarkdown) {
+          nextOrphans.add(item.id)
+        }
       }
     }
 
@@ -542,9 +623,16 @@ export function AnnotationProvider({
     overlay.replaceChildren(fragment, ...activeFlashes)
   }, [annotations, draftHighlight])
 
+  // Ensure off-screen ClientRichMarkdown blocks hydrate promptly when this page has annotations
+  React.useEffect(() => {
+    if (annotations.length === 0 || typeof window === 'undefined') return
+    window.dispatchEvent(new CustomEvent('lib:hydrate-rich-markdown'))
+  }, [annotations.length])
+
   // Re-sync highlights whenever annotations, bilingual mode, layout, or async blocks change
   React.useEffect(() => {
     let rafId: number | null = null
+    let settleTimerId: number | null = null
     const scheduleSync = () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId)
       rafId = window.requestAnimationFrame(() => {
@@ -556,7 +644,11 @@ export function AnnotationProvider({
     scheduleSync()
     const onBlockToggled = () => {
       scheduleSync()
-      window.setTimeout(scheduleSync, 230)
+      if (settleTimerId !== null) window.clearTimeout(settleTimerId)
+      settleTimerId = window.setTimeout(() => {
+        settleTimerId = null
+        scheduleSync()
+      }, 230)
     }
 
     window.addEventListener('lib:content-ready', scheduleSync)
@@ -575,6 +667,7 @@ export function AnnotationProvider({
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId)
+      if (settleTimerId !== null) window.clearTimeout(settleTimerId)
       resizeObserver?.disconnect()
       window.removeEventListener('lib:content-ready', scheduleSync)
       window.removeEventListener('lib:block-expanded', onBlockToggled)
@@ -728,6 +821,9 @@ export function AnnotationProvider({
     }
 
     let isPointer = false
+    let hoverRafId: number | null = null
+    let lastClientX = 0
+    let lastClientY = 0
     const setCursor = (next: boolean) => {
       if (isPointer === next) return
       isPointer = next
@@ -737,47 +833,64 @@ export function AnnotationProvider({
     const handleMouseMove = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null
       if (!target || target.closest('a, button, input, textarea')) {
+        if (hoverRafId !== null) {
+          window.cancelAnimationFrame(hoverRafId)
+          hoverRafId = null
+        }
         setCursor(false)
         return
       }
-      const rootRect = contentRoot.getBoundingClientRect()
-      const x = event.clientX
-      const y = event.clientY
-      for (const item of clickableItems) {
-        const cachedRects = rectsMapRef.current.get(item.id)
-        if (cachedRects && cachedRects.length > 0) {
-          for (const r of cachedRects) {
-            const top = rootRect.top + r.top
-            const left = rootRect.left + r.left
-            const right = left + r.width
-            const bottom = top + r.height
-            if (x >= left - 2 && x <= right + 2 && y >= top - 2 && y <= bottom + 2) {
+      lastClientX = event.clientX
+      lastClientY = event.clientY
+      if (hoverRafId !== null) return
+      hoverRafId = window.requestAnimationFrame(() => {
+        hoverRafId = null
+        const rootRect = contentRoot.getBoundingClientRect()
+        const x = lastClientX
+        const y = lastClientY
+        for (const item of clickableItems) {
+          const cachedRects = rectsMapRef.current.get(item.id)
+          if (cachedRects && cachedRects.length > 0) {
+            for (const r of cachedRects) {
+              const top = rootRect.top + r.top
+              const left = rootRect.left + r.left
+              const right = left + r.width
+              const bottom = top + r.height
+              if (x >= left - 2 && x <= right + 2 && y >= top - 2 && y <= bottom + 2) {
+                setCursor(true)
+                return
+              }
+            }
+            continue
+          }
+
+          const range = rangeMapRef.current.get(item.id)
+          if (!range) continue
+          const rects = range.getClientRects()
+          for (let i = 0; i < rects.length; i += 1) {
+            const r = rects[i]
+            if (x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2) {
               setCursor(true)
               return
             }
           }
-          continue
         }
+        setCursor(false)
+      })
+    }
 
-        const range = rangeMapRef.current.get(item.id)
-        if (!range) continue
-        const rects = range.getClientRects()
-        for (let i = 0; i < rects.length; i += 1) {
-          const r = rects[i]
-          if (x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2) {
-            setCursor(true)
-            return
-          }
-        }
+    const handleMouseLeave = () => {
+      if (hoverRafId !== null) {
+        window.cancelAnimationFrame(hoverRafId)
+        hoverRafId = null
       }
       setCursor(false)
     }
 
-    const handleMouseLeave = () => setCursor(false)
-
     contentRoot.addEventListener('mousemove', handleMouseMove, { passive: true })
     contentRoot.addEventListener('mouseleave', handleMouseLeave)
     return () => {
+      if (hoverRafId !== null) window.cancelAnimationFrame(hoverRafId)
       contentRoot.removeEventListener('mousemove', handleMouseMove)
       contentRoot.removeEventListener('mouseleave', handleMouseLeave)
       contentRoot.style.cursor = ''
@@ -811,8 +924,10 @@ export function AnnotationProvider({
         if (!res.ok || !data.unlocked) {
           return { ok: false, error: data.error || '解锁失败' }
         }
+        const nextRole = data.role ?? 'admin'
+        cachedAuthSession = { unlocked: true, role: nextRole, configured: true }
         setUnlocked(true)
-        setRole(data.role ?? 'admin')
+        setRole(nextRole)
         await fetchAnnotationsFromBff()
         return { ok: true }
       } catch {
@@ -826,6 +941,7 @@ export function AnnotationProvider({
     try {
       await fetch('/api/annotations/auth', { method: 'DELETE' })
     } finally {
+      cachedAuthSession = { unlocked: false, role: 'guest', configured: true }
       setUnlocked(false)
       setRole('guest')
       setPendingSelection(null)
@@ -1141,7 +1257,26 @@ export function AnnotationProvider({
       }
 
       const range = resolveAnchorToRange(contentRoot, annotation.anchor)
-      if (!range) return
+      if (!range) {
+        window.dispatchEvent(new CustomEvent('lib:hydrate-rich-markdown'))
+        const blockEl = contentRoot.querySelector<HTMLElement>(
+          `[data-ann-block="${CSS.escape(annotation.anchor.blockId)}"]`,
+        )
+        if (!blockEl) return
+        const blockRect = blockEl.getBoundingClientRect()
+        const distance = scrollToYClamped(
+          window.scrollY + blockRect.top - window.innerHeight * 0.34,
+        )
+        scheduleAfterScrollSettle(distance, () => {
+          syncHighlights()
+          const hydratedRange = resolveAnchorToRange(contentRoot, annotation.anchor)
+          if (hydratedRange) {
+            flashRange(hydratedRange)
+            if (shouldOpenPopover) openPopoverIfVisible()
+          }
+        })
+        return
+      }
       const rect = range.getBoundingClientRect()
       const distance = scrollToYClamped(window.scrollY + rect.top - window.innerHeight * 0.34)
       flashRange(range)
@@ -1208,6 +1343,7 @@ export function AnnotationProvider({
 
   const hasClickableHighlightAtPoint = React.useCallback(
     (x: number, y: number): boolean => {
+      if (annotations.length === 0) return false
       const contentRoot = document.querySelector('.bi-article-content')
       const rootRect = contentRoot?.getBoundingClientRect() ?? null
       for (const item of annotations) {
@@ -1238,6 +1374,24 @@ export function AnnotationProvider({
       return false
     },
     [annotations, unlocked],
+  )
+
+  const pendingSelectionRef = React.useRef(pendingSelection)
+  pendingSelectionRef.current = pendingSelection
+  const activePopoverRef = React.useRef(activePopover)
+  activePopoverRef.current = activePopover
+  const hasClickableHighlightRef = React.useRef(hasClickableHighlightAtPoint)
+  hasClickableHighlightRef.current = hasClickableHighlightAtPoint
+
+  const tapGuardValue = React.useMemo<AnnotationTapGuardValue>(
+    () => ({
+      hasPendingSelection: () => Boolean(pendingSelectionRef.current),
+      hasActiveInteraction: () =>
+        Boolean(activePopoverRef.current || pendingSelectionRef.current),
+      hasClickableHighlightAtPoint: (x: number, y: number) =>
+        hasClickableHighlightRef.current(x, y),
+    }),
+    [],
   )
 
   const value = React.useMemo<AnnotationContextValue>(
@@ -1290,5 +1444,9 @@ export function AnnotationProvider({
     ],
   )
 
-  return <AnnotationContext.Provider value={value}>{children}</AnnotationContext.Provider>
+  return (
+    <AnnotationTapGuardContext.Provider value={tapGuardValue}>
+      <AnnotationContext.Provider value={value}>{children}</AnnotationContext.Provider>
+    </AnnotationTapGuardContext.Provider>
+  )
 }

@@ -13,6 +13,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 
@@ -21,10 +22,24 @@ import {
   useOptionalPinnedBlocks,
   useSelectionPinActive,
 } from '@/components/reader/PinnedBlocksProvider'
-import { PinnedReferenceList } from '@/components/reader/PinnedReferenceList'
-import { PinnedStorageManagerModal } from '@/components/reader/PinnedStorageManagerModal'
 import { captureSelectionAnchor } from '@/lib/annotations'
 import { clamp, cn } from '@/lib/utils'
+
+const PinnedReferenceList = dynamic(
+  () =>
+    import('@/components/reader/PinnedReferenceList').then(
+      (mod) => mod.PinnedReferenceList,
+    ),
+  { ssr: false },
+)
+
+const PinnedStorageManagerModal = dynamic(
+  () =>
+    import('@/components/reader/PinnedStorageManagerModal').then(
+      (mod) => mod.PinnedStorageManagerModal,
+    ),
+  { ssr: false },
+)
 
 interface SelectionDraft {
   text: string
@@ -1751,7 +1766,7 @@ export function PinnedReferenceOverlays({
       <FloatingPinnedPanel showDesktopFloatClass={showDesktopFloatClass} />
 
       {/* Local storage management modal (batch delete by series / article / chapter) */}
-      <PinnedStorageManagerModal />
+      {pinnedCtx.managerOpen && <PinnedStorageManagerModal />}
 
       {/* Jump-back capsule pill */}
       {jumpBackTarget && !hideJumpBackForOverlay && (

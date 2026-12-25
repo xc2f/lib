@@ -194,6 +194,7 @@ export function SeriesCard({ series, chapterCount }: SeriesCardProps) {
             src={coverUrl}
             alt={series.title}
             loading="lazy"
+            decoding="async"
             style={coverPosition ? { objectPosition: coverPosition } : undefined}
             className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />

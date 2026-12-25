@@ -26,9 +26,28 @@ function computeScrollProgress(): number {
 
 function findTopVisibleBlockId(): string | undefined {
   const blocks = document.querySelectorAll<HTMLElement>('[data-block-id]')
+  const len = blocks.length
+  if (len === 0) return undefined
+
+  // Binary search for the first block whose bottom >= 72px (blocks are ordered vertically)
+  let lo = 0
+  let hi = len - 1
+  let firstVisible = len
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (blocks[mid]!.getBoundingClientRect().bottom >= 72) {
+      firstVisible = mid
+      hi = mid - 1
+    } else {
+      lo = mid + 1
+    }
+  }
+  if (firstVisible >= len) return undefined
+
   const anchorY = 110
   let candidate: string | undefined
-  for (const el of blocks) {
+  for (let i = firstVisible; i < len; i += 1) {
+    const el = blocks[i]!
     const rect = el.getBoundingClientRect()
     if (rect.bottom < 72) continue
     candidate = el.dataset.blockId || undefined
@@ -105,6 +124,9 @@ export function ReadingHistoryTracker({
     })
 
     let timer: number | null = null
+    let lastSavedScrollY = -1
+    let lastSavedProgress = -1
+    let lastSavedBlockId: string | undefined
 
     const flush = () => {
       if (timer !== null) {
@@ -114,6 +136,16 @@ export function ReadingHistoryTracker({
       const scrollY = Math.round(window.scrollY || 0)
       const progress = computeScrollProgress()
       const blockId = scrollY > 120 ? findTopVisibleBlockId() : undefined
+      if (
+        scrollY === lastSavedScrollY &&
+        progress === lastSavedProgress &&
+        blockId === lastSavedBlockId
+      ) {
+        return
+      }
+      lastSavedScrollY = scrollY
+      lastSavedProgress = progress
+      lastSavedBlockId = blockId
       saveReadingHistory({
         href,
         kind,
@@ -127,8 +159,8 @@ export function ReadingHistoryTracker({
     }
 
     const onScroll = () => {
-      if (timer !== null) return
-      timer = window.setTimeout(flush, 500)
+      if (timer !== null) window.clearTimeout(timer)
+      timer = window.setTimeout(flush, 800)
     }
 
     const onVisibilityChange = () => {
@@ -145,7 +177,10 @@ export function ReadingHistoryTracker({
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onVisibilityChange)
-      if (timer !== null) window.clearTimeout(timer)
+      if (timer !== null) {
+        window.clearTimeout(timer)
+        flush()
+      }
       if (resumeTimer !== null) window.clearTimeout(resumeTimer)
     }
   }, [href, kind, title, seriesTitle, domain])

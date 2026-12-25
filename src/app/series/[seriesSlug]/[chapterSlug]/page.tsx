@@ -22,11 +22,14 @@ import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
 import { extractBlockOrder } from '@/lib/annotations'
 import {
   getEntryBySlug,
+  getGlossaryTerms,
   getPublicAnnotationsByEntrySlug,
+  getPublishedSourceLinkMap,
   getSeriesBySlug,
   getSeriesChapters,
 } from '@/lib/cms'
 import { getDomainMeta } from '@/lib/domains'
+import { blocksHaveExternalMarkdownLinks } from '@/lib/internalLinks'
 import {
   extractToc,
   flattenGroupedChapters,
@@ -78,18 +81,23 @@ export async function generateMetadata({
 
 export default async function SeriesChapterPage({ params }: SeriesChapterPageProps) {
   const { seriesSlug, chapterSlug } = await params
-  const [series, entry] = await Promise.all([
+  const [series, entry, initialAnnotations] = await Promise.all([
     getSeriesBySlug(seriesSlug),
     getEntryBySlug(chapterSlug),
+    getPublicAnnotationsByEntrySlug(chapterSlug),
   ])
 
   if (!series || !entry) {
     notFound()
   }
 
-  const [chapters, initialAnnotations] = await Promise.all([
+  const blocks = entry.contentBlocks ?? []
+  const [chapters, linkMap, domainGlossary] = await Promise.all([
     getSeriesChapters(series.id, series.slug),
-    getPublicAnnotationsByEntrySlug(entry.slug),
+    blocksHaveExternalMarkdownLinks(blocks)
+      ? getPublishedSourceLinkMap()
+      : Promise.resolve(null),
+    getGlossaryTerms({ domain: entry.domain }),
   ])
   const groups = groupChaptersBySection(series, chapters)
   const flatChapters = flattenGroupedChapters(groups)
@@ -194,7 +202,12 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
           <AiSummaryCard aiSummary={entry.aiSummary} />
 
           <div className="mt-8">
-            <BiRenderer blocks={entry.contentBlocks} domain={entry.domain} />
+            <BiRenderer
+              blocks={entry.contentBlocks}
+              domain={entry.domain}
+              linkMap={linkMap}
+              domainGlossary={domainGlossary}
+            />
           </div>
 
           {entry.tags && entry.tags.length > 0 && (

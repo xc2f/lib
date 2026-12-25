@@ -407,7 +407,9 @@ export function BiRendererClient({
   const activeSwitchCleanupRef = React.useRef<(() => void) | null>(null)
 
   React.useEffect(() => {
-    setMounted(true)
+    React.startTransition(() => {
+      setMounted(true)
+    })
   }, [])
 
   // Capture the currently viewed block synchronously right before a global view switch
@@ -512,10 +514,11 @@ export function BiRendererClient({
     return cleanupAll
   }, [mode, fontSize, bilingualLayout, focusMode])
 
-  // Register structured block metadata so marquee box-selection can package any combination of blocks
+  // Lazily build & register block metadata only when marquee box-selection activates
   const registerBlockCatalog = pinnedCtx?.registerBlockCatalog
+  const marqueeActive = pinnedCtx?.marqueeActive ?? false
   React.useEffect(() => {
-    if (!registerBlockCatalog) return
+    if (!registerBlockCatalog || !marqueeActive) return
     const catalog = new Map<string, PinnedBlockDraft>()
     const calloutLabels: Record<string, string> = {
       note: '提示',
@@ -647,7 +650,7 @@ export function BiRendererClient({
     })
 
     registerBlockCatalog(catalog)
-  }, [registerBlockCatalog, blocks, figures])
+  }, [registerBlockCatalog, marqueeActive, blocks, figures])
 
   // Notify TableOfContents and handle direct hash / glossary term navigation once all blocks mount
   React.useEffect(() => {

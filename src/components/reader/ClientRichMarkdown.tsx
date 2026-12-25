@@ -6,6 +6,7 @@ import type { Components } from 'react-markdown'
 
 import { FigureBlockView } from '@/components/reader/FigureBlockView'
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
+import { observeNearViewport } from '@/lib/lazyViewport'
 
 interface ClientRichMarkdownProps {
   content: string
@@ -180,21 +181,67 @@ const BLOCK_COMPONENTS: Components = {
   img: ImageComponent,
 }
 
-export function ClientRichMarkdown({
+const MATH_DELIM_RE = /\$\$[\s\S]+?\$\$|(?<!\\)(?:\\\\)*\$[^$\n]+?(?<!\\)\$/
+const HYDRATE_RICH_MARKDOWN_EVENT = 'lib:hydrate-rich-markdown'
+
+let contentReadyRafId: number | null = null
+function scheduleContentReadyNotify() {
+  if (typeof window === 'undefined' || contentReadyRafId !== null) return
+  contentReadyRafId = window.requestAnimationFrame(() => {
+    contentReadyRafId = null
+    window.dispatchEvent(new CustomEvent('lib:content-ready'))
+  })
+}
+
+function ClientRichMarkdownInner({
   content,
   wrapperClassName,
   inline = false,
   fallback,
 }: ClientRichMarkdownProps) {
-  const hasMath = content.includes('$')
+  const hasMath = MATH_DELIM_RE.test(content)
+  const wrapperRef = React.useRef<HTMLDivElement | null>(null)
+  const inlineRef = React.useRef<HTMLSpanElement | null>(null)
+  const [shouldHydrate, setShouldHydrate] = React.useState(inline)
   const [runtime, setRuntime] = React.useState<LoadedMarkdownRuntime | null>(() =>
-    getCachedMarkdownRuntime(hasMath),
+    inline ? getCachedMarkdownRuntime(hasMath) : null,
   )
+  const notifiedHydratedRef = React.useRef(Boolean(runtime))
 
   React.useEffect(() => {
+    if (shouldHydrate) return
+    const hydrate = () => setShouldHydrate(true)
+    const el = inline ? inlineRef.current : wrapperRef.current
+    const stopViewport = observeNearViewport(el, hydrate, '600px 0px')
+    window.addEventListener(HYDRATE_RICH_MARKDOWN_EVENT, hydrate)
+
+    const idleWin = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    let idleId: number | null = null
+    let timerId: number | null = null
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      idleId = idleWin.requestIdleCallback(hydrate, { timeout: 1500 })
+    } else {
+      timerId = window.setTimeout(hydrate, 600)
+    }
+
+    return () => {
+      stopViewport()
+      window.removeEventListener(HYDRATE_RICH_MARKDOWN_EVENT, hydrate)
+      if (idleId !== null) idleWin.cancelIdleCallback?.(idleId)
+      if (timerId !== null) window.clearTimeout(timerId)
+    }
+  }, [shouldHydrate, inline])
+
+  React.useEffect(() => {
+    if (!shouldHydrate) return
     const cached = getCachedMarkdownRuntime(hasMath)
     if (cached) {
-      setRuntime((prev) => (prev ? prev : cached))
+      setRuntime((prev) =>
+        prev && (!hasMath || (prev.remarkMath && prev.rehypeKatex)) ? prev : cached,
+      )
       return
     }
     let cancelled = false
@@ -211,39 +258,55 @@ export function ClientRichMarkdown({
     return () => {
       cancelled = true
     }
-  }, [hasMath])
+  }, [shouldHydrate, hasMath])
+
+  // Notify annotation & TOC listeners once a deferred block finishes hydrating
+  React.useEffect(() => {
+    if (!runtime || notifiedHydratedRef.current) return
+    notifiedHydratedRef.current = true
+    scheduleContentReadyNotify()
+  }, [runtime])
+
+  const remarkPlugins = React.useMemo(() => {
+    if (!runtime) return undefined
+    const {
+      remarkGfm,
+      remarkCjkFriendly,
+      remarkCjkFriendlyGfmStrikethrough,
+      remarkMath,
+    } = runtime
+    return hasMath && remarkMath
+      ? [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough, remarkMath]
+      : [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough]
+  }, [runtime, hasMath])
+
+  const rehypePlugins = React.useMemo(() => {
+    if (!runtime || !hasMath || !runtime.rehypeKatex) return undefined
+    return [
+      [runtime.rehypeKatex, { throwOnError: false, strict: false }],
+    ] as React.ComponentProps<typeof runtime.ReactMarkdown>['rehypePlugins']
+  }, [runtime, hasMath])
 
   if (!runtime) {
     if (inline) {
-      return <span className={wrapperClassName}>{fallback}</span>
+      return (
+        <span ref={inlineRef} data-rich-markdown-pending="1" className={wrapperClassName}>
+          {fallback}
+        </span>
+      )
     }
-    return <div className={wrapperClassName}>{fallback}</div>
+    return (
+      <div ref={wrapperRef} data-rich-markdown-pending="1" className={wrapperClassName}>
+        {fallback}
+      </div>
+    )
   }
 
-  const {
-    ReactMarkdown,
-    remarkGfm,
-    remarkCjkFriendly,
-    remarkCjkFriendlyGfmStrikethrough,
-    remarkMath,
-    rehypeKatex,
-  } = runtime
-
-  const remarkPlugins =
-    hasMath && remarkMath
-      ? [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough, remarkMath]
-      : [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough]
-
-  const rehypePlugins =
-    hasMath && rehypeKatex
-      ? ([[rehypeKatex, { throwOnError: false, strict: false }]] as React.ComponentProps<
-          typeof ReactMarkdown
-        >['rehypePlugins'])
-      : undefined
+  const { ReactMarkdown } = runtime
 
   if (inline) {
     return (
-      <span className={wrapperClassName}>
+      <span ref={inlineRef} className={wrapperClassName}>
         <ReactMarkdown
           remarkPlugins={remarkPlugins}
           rehypePlugins={rehypePlugins}
@@ -256,7 +319,7 @@ export function ClientRichMarkdown({
   }
 
   return (
-    <div className={wrapperClassName}>
+    <div ref={wrapperRef} className={wrapperClassName}>
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
         rehypePlugins={rehypePlugins}
@@ -267,3 +330,5 @@ export function ClientRichMarkdown({
     </div>
   )
 }
+
+export const ClientRichMarkdown = React.memo(ClientRichMarkdownInner)

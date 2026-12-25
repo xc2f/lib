@@ -4,7 +4,7 @@ import { Maximize2, Pin, X } from 'lucide-react'
 import * as React from 'react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
-import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { cn } from '@/lib/utils'
 
 interface FigureBlockViewProps {
@@ -19,7 +19,7 @@ interface FigureBlockViewProps {
   height?: number | null
 }
 
-export function FigureBlockView({
+function FigureBlockViewInner({
   blockId,
   src,
   alt,
@@ -30,7 +30,7 @@ export function FigureBlockView({
   width,
   height,
 }: FigureBlockViewProps) {
-  const pinnedCtx = useOptionalPinnedBlocks()
+  const pinnedCtx = useOptionalBlockPin()
   const [zoomed, setZoomed] = React.useState(false)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
 
@@ -80,6 +80,7 @@ export function FigureBlockView({
             alt={alt}
             width={width ?? undefined}
             height={height ?? undefined}
+            style={width && height ? { aspectRatio: `${width} / ${height}` } : undefined}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
@@ -165,6 +166,8 @@ export function FigureBlockView({
     </>
   )
 }
+
+export const FigureBlockView = React.memo(FigureBlockViewInner)
 
 interface BilingualFigureViewProps {
   blockId?: string

@@ -7,9 +7,9 @@ import {
   type BilingualMode,
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
-import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalAnnotationTapGuard } from '@/components/reader/AnnotationProvider'
 import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
-import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { cn } from '@/lib/utils'
 import type { CalloutVariant } from '@/types/cms'
 
@@ -43,7 +43,7 @@ export const CALLOUT_VARIANT_META: Record<
   },
 }
 
-export function BiCalloutView({
+function BiCalloutViewInner({
   blockId,
   variant,
   zhNode,
@@ -52,9 +52,9 @@ export function BiCalloutView({
   pinContent,
 }: BiCalloutViewProps) {
   const { mode } = useBilingualMode()
-  const annotationCtx = useOptionalAnnotations()
+  const annotationTapGuard = useOptionalAnnotationTapGuard()
   const glossaryCtx = useOptionalGlossary()
-  const pinnedCtx = useOptionalPinnedBlocks()
+  const pinnedCtx = useOptionalBlockPin()
   const [expandedForMode, setExpandedForMode] = React.useState<BilingualMode | null>(null)
   if (expandedForMode !== null && expandedForMode !== mode) {
     setExpandedForMode(null)
@@ -62,6 +62,7 @@ export function BiCalloutView({
   const expanded = expandedForMode === mode
   const modeRef = React.useRef(mode)
   modeRef.current = mode
+  const didMountExpandRef = React.useRef(false)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
 
   const toggleExpanded = React.useCallback(() => {
@@ -81,6 +82,10 @@ export function BiCalloutView({
   }, [blockId])
 
   React.useEffect(() => {
+    if (!didMountExpandRef.current) {
+      didMountExpandRef.current = true
+      return
+    }
     window.dispatchEvent(new Event('lib:block-expanded'))
   }, [expanded])
 
@@ -102,10 +107,10 @@ export function BiCalloutView({
     if (selection && !selection.isCollapsed && selection.toString().trim().length > 0) {
       return
     }
-    if (annotationCtx?.activePopover || annotationCtx?.pendingSelection) {
+    if (annotationTapGuard?.hasActiveInteraction()) {
       return
     }
-    if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
+    if (annotationTapGuard?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
       return
     }
     if (glossaryCtx?.hasGlossaryTermAtPoint(event.clientX, event.clientY)) {
@@ -276,3 +281,5 @@ export function BiCalloutView({
     </aside>
   )
 }
+
+export const BiCalloutView = React.memo(BiCalloutViewInner)

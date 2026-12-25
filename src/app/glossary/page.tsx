@@ -4,8 +4,8 @@ import {
   GlossaryBrowser,
   type GlossaryBacklinkEntry,
 } from '@/components/glossary/GlossaryBrowser'
-import { getAllSeries, getGlossaryTerms, getPublishedEntries } from '@/lib/cms'
-import type { LibSeries } from '@/types/cms'
+import { getGlossaryTerms, getPublishedEntries, getSeriesFacets } from '@/lib/cms'
+import type { LibEntry, LibGlossary, LibSeries } from '@/types/cms'
 
 export const revalidate = 300
 
@@ -20,16 +20,42 @@ interface GlossaryPageProps {
 
 export default async function GlossaryPage({ searchParams }: GlossaryPageProps) {
   const { domain, q } = await searchParams
-  const [terms, seriesList, entries] = await Promise.all([
-    getGlossaryTerms({ limit: 500 }),
-    getAllSeries({ limit: 500 }),
-    getPublishedEntries(400, { includeContent: false }),
+  const [rawTerms, seriesList, entries] = await Promise.all([
+    getGlossaryTerms({ limit: 500, includeSource: true }),
+    getSeriesFacets(500),
+    getPublishedEntries(400, {
+      depth: 0,
+      select: ['title', 'slug', 'domain', 'entryType', 'series', 'tags', 'sourceMeta'],
+    }),
   ])
 
   const seriesById = new Map<string, { slug: string; title: string }>()
   for (const series of seriesList) {
     seriesById.set(String(series.id), { slug: series.slug, title: series.title })
   }
+
+  // Project sourceEntry to minimal fields so RSC payload stays compact
+  const terms: LibGlossary[] = rawTerms.map((term) => {
+    const src = term.sourceEntry
+    if (!src || typeof src !== 'object') return term
+    const resolvedSeries =
+      src.series && typeof src.series === 'object'
+        ? { slug: src.series.slug, title: src.series.title }
+        : src.series !== null && src.series !== undefined
+          ? seriesById.get(String(src.series)) ?? null
+          : null
+    return {
+      ...term,
+      sourceEntry: {
+        id: src.id,
+        slug: src.slug,
+        title: src.title,
+        entryType: src.entryType,
+        _status: src._status,
+        series: resolvedSeries as LibSeries | null,
+      } as LibEntry,
+    }
+  })
 
   const backlinkEntries: GlossaryBacklinkEntry[] = []
   for (const entry of entries) {

@@ -7,9 +7,9 @@ import {
   type BilingualMode,
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
-import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalAnnotationTapGuard } from '@/components/reader/AnnotationProvider'
 import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
-import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { useReaderPreferences } from '@/components/reader/ReaderPreferencesProvider'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +29,7 @@ interface BiParagraphViewProps {
   }
 }
 
-export function BiParagraphView({
+function BiParagraphViewInner({
   blockId,
   zhNode,
   enNode,
@@ -39,9 +39,9 @@ export function BiParagraphView({
 }: BiParagraphViewProps) {
   const { mode } = useBilingualMode()
   const { bilingualLayout } = useReaderPreferences()
-  const annotationCtx = useOptionalAnnotations()
+  const annotationTapGuard = useOptionalAnnotationTapGuard()
   const glossaryCtx = useOptionalGlossary()
-  const pinnedCtx = useOptionalPinnedBlocks()
+  const pinnedCtx = useOptionalBlockPin()
   const [expandedForMode, setExpandedForMode] = React.useState<BilingualMode | null>(null)
   if (expandedForMode !== null && expandedForMode !== mode) {
     setExpandedForMode(null)
@@ -49,6 +49,7 @@ export function BiParagraphView({
   const expanded = expandedForMode === mode
   const modeRef = React.useRef(mode)
   modeRef.current = mode
+  const didMountExpandRef = React.useRef(false)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
   const canPin = Boolean(blockId && pinnedCtx && pinContent)
 
@@ -69,6 +70,10 @@ export function BiParagraphView({
   }, [blockId])
 
   React.useEffect(() => {
+    if (!didMountExpandRef.current) {
+      didMountExpandRef.current = true
+      return
+    }
     window.dispatchEvent(new Event('lib:block-expanded'))
   }, [expanded])
 
@@ -96,10 +101,10 @@ export function BiParagraphView({
     if (selection && !selection.isCollapsed && selection.toString().trim().length > 0) {
       return
     }
-    if (annotationCtx?.activePopover || annotationCtx?.pendingSelection) {
+    if (annotationTapGuard?.hasActiveInteraction()) {
       return
     }
-    if (annotationCtx?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
+    if (annotationTapGuard?.hasClickableHighlightAtPoint(event.clientX, event.clientY)) {
       return
     }
     if (glossaryCtx?.hasGlossaryTermAtPoint(event.clientX, event.clientY)) {
@@ -290,3 +295,5 @@ export function BiParagraphView({
     </div>
   )
 }
+
+export const BiParagraphView = React.memo(BiParagraphViewInner)

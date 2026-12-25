@@ -3,7 +3,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { DomainIcon } from '@/components/ui/domain-icon'
-import { getAllSeries, getArticles, getGlossaryTerms } from '@/lib/cms'
+import {
+  getArticleFacets,
+  getGlossaryDomainCounts,
+  getSeriesFacets,
+} from '@/lib/cms'
 import { DOMAIN_LIST } from '@/lib/domains'
 
 export const revalidate = 300
@@ -14,11 +18,20 @@ export const metadata: Metadata = {
 }
 
 export default async function TopicsIndexPage() {
-  const [seriesList, articles, glossary] = await Promise.all([
-    getAllSeries({ limit: 200 }),
-    getArticles({ limit: 200 }),
-    getGlossaryTerms({ limit: 500 }),
+  const [seriesList, articles, glossaryCounts] = await Promise.all([
+    getSeriesFacets(200),
+    getArticleFacets(200),
+    getGlossaryDomainCounts(500),
   ])
+
+  const seriesCounts: Record<string, number> = {}
+  for (const s of seriesList) {
+    seriesCounts[s.domain] = (seriesCounts[s.domain] ?? 0) + 1
+  }
+  const articleCounts: Record<string, number> = {}
+  for (const a of articles) {
+    articleCounts[a.domain] = (articleCounts[a.domain] ?? 0) + 1
+  }
 
   return (
     <div className="lib-container space-y-8 py-12">
@@ -32,9 +45,9 @@ export default async function TopicsIndexPage() {
 
       <div className="divide-y divide-border/80 border-t border-border">
         {DOMAIN_LIST.map((domain) => {
-          const sCount = seriesList.filter((s) => s.domain === domain.value).length
-          const aCount = articles.filter((a) => a.domain === domain.value).length
-          const gCount = glossary.filter((g) => g.domain === domain.value).length
+          const sCount = seriesCounts[domain.value] ?? 0
+          const aCount = articleCounts[domain.value] ?? 0
+          const gCount = glossaryCounts[domain.value] ?? 0
 
           return (
             <div key={domain.value}>

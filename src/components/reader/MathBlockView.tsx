@@ -3,7 +3,8 @@
 import { Check, Copy, Pin, Sigma } from 'lucide-react'
 import * as React from 'react'
 
-import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
+import { observeNearViewport } from '@/lib/lazyViewport'
 import { cn } from '@/lib/utils'
 
 interface MathBlockViewProps {
@@ -12,8 +13,8 @@ interface MathBlockViewProps {
   caption?: string | null
 }
 
-export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
-  const pinnedCtx = useOptionalPinnedBlocks()
+function MathBlockViewInner({ blockId, latex, caption }: MathBlockViewProps) {
+  const pinnedCtx = useOptionalBlockPin()
   const [mathHtml, setMathHtml] = React.useState<string | null>(null)
   const [shouldRender, setShouldRender] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
@@ -83,33 +84,11 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
 
   React.useEffect(() => {
     if (shouldRender || !latex) return
-    const el = figureRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setShouldRender(true)
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setShouldRender(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '400px 0px' },
+    return observeNearViewport(
+      figureRef.current,
+      () => setShouldRender(true),
+      '400px 0px',
     )
-    observer.observe(el)
-    const onPreparePrint = () => {
-      setShouldRender(true)
-      observer.disconnect()
-    }
-    window.addEventListener('beforeprint', onPreparePrint)
-    window.addEventListener('lib:prepare-print', onPreparePrint)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('beforeprint', onPreparePrint)
-      window.removeEventListener('lib:prepare-print', onPreparePrint)
-    }
   }, [shouldRender, latex])
 
   React.useEffect(() => {
@@ -206,3 +185,5 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
     </figure>
   )
 }
+
+export const MathBlockView = React.memo(MathBlockViewInner)

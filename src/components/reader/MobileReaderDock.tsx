@@ -154,39 +154,28 @@ export function MobileReaderDock({
     }
   }, [])
 
-  // Track active heading so TOC sheet highlights current reading position
+  // Compute active heading synchronously whenever TOC sheet opens (zero idle/desktop observer cost)
   React.useEffect(() => {
-    if (!hasToc) return
-    let observer: IntersectionObserver | null = null
-
-    const attach = () => {
-      observer?.disconnect()
-      const els = toc
-        .map((item) => document.getElementById(item.id))
-        .filter((el): el is HTMLElement => Boolean(el))
-      if (els.length === 0) return
-
-      observer = new IntersectionObserver(
-        (entries) => {
-          const visible = entries
-            .filter((e) => e.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-          if (visible.length > 0) {
-            setActiveTocId(visible[0].target.id)
-          }
-        },
-        { rootMargin: '-88px 0px -68% 0px', threshold: 0 },
-      )
-      els.forEach((el) => observer?.observe(el))
+    if (!hasToc || activeSheet !== 'toc') return
+    const nearBottom =
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 48
+    if (nearBottom) {
+      setActiveTocId(toc[toc.length - 1]!.id)
+      return
     }
-
-    attach()
-    window.addEventListener('lib:content-ready', attach)
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener('lib:content-ready', attach)
+    let current = toc[0]!.id
+    for (const item of toc) {
+      const el = document.getElementById(item.id)
+      if (!el) continue
+      if (el.getBoundingClientRect().top <= 120) {
+        current = item.id
+      } else {
+        break
+      }
     }
-  }, [toc, hasToc])
+    setActiveTocId(current)
+  }, [toc, hasToc, activeSheet])
 
   // Lock body scroll & handle Escape when a bottom sheet is open
   React.useEffect(() => {

@@ -165,6 +165,8 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
               <img
                 src={coverUrl}
                 alt={series.title}
+                decoding="async"
+                fetchPriority="high"
                 style={coverPosition ? { objectPosition: coverPosition } : undefined}
                 className="aspect-[16/10] w-full object-cover"
               />

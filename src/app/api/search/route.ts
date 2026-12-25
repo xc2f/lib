@@ -22,6 +22,9 @@ export interface SearchResultItem {
 }
 
 const VALID_DOMAINS = new Set<LibDomain>(['cs', 'ai', 'graphics', 'math', 'physics'])
+const SEARCH_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+}
 const VALID_ENTRY_TYPES = new Set<EntryType>(['article', 'tutorial'])
 
 function deduplicateByHref(items: SearchResultItem[]): SearchResultItem[] {
@@ -117,7 +120,10 @@ export async function GET(request: NextRequest) {
       })),
     ])
 
-    return NextResponse.json({ results })
+    return NextResponse.json(
+      { results },
+      results.length > 0 ? { headers: SEARCH_CACHE_HEADERS } : undefined,
+    )
   }
 
   const rawDomain = searchParams.get('domain')?.trim()
@@ -157,9 +163,12 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  return NextResponse.json({
-    results: deduplicateByHref(cmsRes.items.map(mapCmsSearchItem)),
-    total: cmsRes.total,
-    counts: cmsRes.counts,
-  })
+  return NextResponse.json(
+    {
+      results: deduplicateByHref(cmsRes.items.map(mapCmsSearchItem)),
+      total: cmsRes.total,
+      counts: cmsRes.counts,
+    },
+    { headers: SEARCH_CACHE_HEADERS },
+  )
 }

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ArticleCard } from '@/components/cards/ArticleCard'
 import { EmptyState } from '@/components/cards/EmptyState'
 import { Pagination } from '@/components/ui/pagination'
-import { getArticles, getPaginatedArticles } from '@/lib/cms'
+import { getArticleFacets, getPaginatedArticles } from '@/lib/cms'
 import { DIFFICULTY_META, DOMAIN_LIST, isValidDomain } from '@/lib/domains'
 import { cn } from '@/lib/utils'
 import type { DifficultyLevel } from '@/types/cms'
@@ -72,7 +72,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
       page: currentPage,
       limit: ARTICLES_PER_PAGE,
     }),
-    getArticles({ limit: 500 }),
+    getArticleFacets(500),
   ])
   const articles = articlesPage.docs
 

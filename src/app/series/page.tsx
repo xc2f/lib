@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { EmptyState } from '@/components/cards/EmptyState'
 import { SeriesCard } from '@/components/cards/SeriesCard'
 import { Pagination } from '@/components/ui/pagination'
-import { getAllSeries, getPaginatedSeries, getSeriesChapterCounts } from '@/lib/cms'
+import { getPaginatedSeries, getSeriesChapterCounts, getSeriesFacets } from '@/lib/cms'
 import { DOMAIN_LIST, isValidDomain } from '@/lib/domains'
 import { cn } from '@/lib/utils'
 import type { SeriesType } from '@/types/cms'
@@ -54,7 +54,7 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
       page: currentPage,
       limit: SERIES_PER_PAGE,
     }),
-    getAllSeries({ limit: 500 }),
+    getSeriesFacets(500),
     getSeriesChapterCounts(),
   ])
   const filtered = seriesPage.docs

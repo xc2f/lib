@@ -175,7 +175,13 @@ interface PinnedBlocksContextValue {
   deleteChapterFromScope: (storageKey: string, targetEntrySlug: string) => void
 }
 
+interface PinnedBlockPinContextValue {
+  isPinned: (domBlockId: string) => boolean
+  togglePin: (draft: PinnedBlockDraft) => void
+}
+
 const PinnedBlocksContext = React.createContext<PinnedBlocksContextValue | null>(null)
+const PinnedBlockPinContext = React.createContext<PinnedBlockPinContextValue | null>(null)
 const SelectionPinActiveContext = React.createContext<boolean>(false)
 
 function getItemsStorageKey(scopeKey: string): string {
@@ -316,7 +322,6 @@ export function PinnedBlocksProvider({
 
     const loadedItems = readPinnedScopeItems(itemsStorageKey)
     setItems(loadedItems)
-    setStorageStats(computePinnedStorageStats(itemsStorageKey))
 
     let restoredFloat = false
     if (loadedItems.length > 0) {
@@ -330,6 +335,26 @@ export function PinnedBlocksProvider({
     setFloatingOpenState(restoredFloat)
     setHydratedKey(itemsStorageKey)
   }, [itemsStorageKey, floatOpenStorageKey])
+
+  // Compute localStorage usage lazily off the critical paint path (and refresh when manager opens)
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    const run = () => setStorageStats(computePinnedStorageStats(itemsStorageKey))
+    if (managerOpen) {
+      run()
+      return
+    }
+    const idleWin = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      const id = idleWin.requestIdleCallback(run, { timeout: 1000 })
+      return () => idleWin.cancelIdleCallback?.(id)
+    }
+    const timer = window.setTimeout(run, 250)
+    return () => window.clearTimeout(timer)
+  }, [itemsStorageKey, items.length, managerOpen])
 
   // Reset transient per-page interaction state when switching chapters within the same scope
   React.useEffect(() => {
@@ -698,10 +723,24 @@ export function PinnedBlocksProvider({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  const pinnedBlockIdSet = React.useMemo(() => {
+    const set = new Set<string>()
+    for (const item of items) {
+      if (
+        item.entrySlug === entrySlug &&
+        item.blockId &&
+        item.kind !== 'excerpt' &&
+        item.kind !== 'group'
+      ) {
+        set.add(item.blockId)
+      }
+    }
+    return set
+  }, [items, entrySlug])
+
   const isPinned = React.useCallback(
-    (domBlockId: string) =>
-      items.some((item) => isWholeBlockMatch(item, entrySlug, domBlockId)),
-    [items, entrySlug],
+    (domBlockId: string) => pinnedBlockIdSet.has(domBlockId),
+    [pinnedBlockIdSet],
   )
 
   const buildItemFromDraft = React.useCallback(
@@ -1026,17 +1065,28 @@ export function PinnedBlocksProvider({
     ],
   )
 
+  const blockPinValue = React.useMemo<PinnedBlockPinContextValue>(
+    () => ({ isPinned, togglePin }),
+    [isPinned, togglePin],
+  )
+
   return (
-    <PinnedBlocksContext.Provider value={value}>
-      <SelectionPinActiveContext.Provider value={selectionPinActive}>
-        {children}
-      </SelectionPinActiveContext.Provider>
-    </PinnedBlocksContext.Provider>
+    <PinnedBlockPinContext.Provider value={blockPinValue}>
+      <PinnedBlocksContext.Provider value={value}>
+        <SelectionPinActiveContext.Provider value={selectionPinActive}>
+          {children}
+        </SelectionPinActiveContext.Provider>
+      </PinnedBlocksContext.Provider>
+    </PinnedBlockPinContext.Provider>
   )
 }
 
 export function useOptionalPinnedBlocks(): PinnedBlocksContextValue | null {
   return React.useContext(PinnedBlocksContext)
+}
+
+export function useOptionalBlockPin(): PinnedBlockPinContextValue | null {
+  return React.useContext(PinnedBlockPinContext)
 }
 
 export function useSelectionPinActive(): boolean {

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-import { getAllSeries, getPublishedEntries } from '@/lib/cms'
+import { getPublishedEntries, getSeriesFacets } from '@/lib/cms'
 import { DOMAIN_LIST } from '@/lib/domains'
 import type { LibSeries } from '@/types/cms'
 
@@ -28,8 +28,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   const [seriesList, entries] = await Promise.all([
-    getAllSeries({ limit: 500 }),
-    getPublishedEntries(1000, { includeContent: false }),
+    getSeriesFacets(500),
+    getPublishedEntries(1000, {
+      depth: 0,
+      select: ['slug', 'entryType', 'series', 'publishedAt', 'updatedAt'],
+    }),
   ])
 
   const seriesSlugById = new Map<string, string>()

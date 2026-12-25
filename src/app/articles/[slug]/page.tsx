@@ -20,10 +20,13 @@ import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
 import { extractBlockOrder } from '@/lib/annotations'
 import {
   getEntryBySlug,
+  getGlossaryTerms,
   getPublicAnnotationsByEntrySlug,
+  getPublishedSourceLinkMap,
   getRelatedArticles,
 } from '@/lib/cms'
 import { getDomainMeta } from '@/lib/domains'
+import { blocksHaveExternalMarkdownLinks } from '@/lib/internalLinks'
 import { extractToc, formatDate } from '@/lib/utils'
 
 export const revalidate = 300
@@ -68,15 +71,22 @@ export async function generateMetadata({
 
 export default async function ArticleDetailPage({ params }: ArticleDetailPageProps) {
   const { slug } = await params
-  const entry = await getEntryBySlug(slug)
+  const [entry, initialAnnotations] = await Promise.all([
+    getEntryBySlug(slug),
+    getPublicAnnotationsByEntrySlug(slug),
+  ])
 
   if (!entry) {
     notFound()
   }
 
-  const [relatedArticles, initialAnnotations] = await Promise.all([
+  const blocks = entry.contentBlocks ?? []
+  const [relatedArticles, linkMap, domainGlossary] = await Promise.all([
     getRelatedArticles(entry, 4),
-    getPublicAnnotationsByEntrySlug(entry.slug),
+    blocksHaveExternalMarkdownLinks(blocks)
+      ? getPublishedSourceLinkMap()
+      : Promise.resolve(null),
+    getGlossaryTerms({ domain: entry.domain }),
   ])
 
   const toc = extractToc(entry.contentBlocks ?? [])
@@ -154,7 +164,12 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           <AiSummaryCard aiSummary={entry.aiSummary} />
 
           <div className="mt-8">
-            <BiRenderer blocks={entry.contentBlocks} domain={entry.domain} />
+            <BiRenderer
+              blocks={entry.contentBlocks}
+              domain={entry.domain}
+              linkMap={linkMap}
+              domainGlossary={domainGlossary}
+            />
           </div>
 
           {entry.tags && entry.tags.length > 0 && (

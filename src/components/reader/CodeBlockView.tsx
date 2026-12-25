@@ -3,7 +3,8 @@
 import { Check, Copy, FileCode2, Pin, WrapText } from 'lucide-react'
 import * as React from 'react'
 
-import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
+import { observeNearViewport } from '@/lib/lazyViewport'
 import { cn } from '@/lib/utils'
 
 const LANGUAGE_LABELS: Record<string, string> = {
@@ -62,14 +63,14 @@ interface CodeBlockViewProps {
   caption?: string | null
 }
 
-export function CodeBlockView({
+function CodeBlockViewInner({
   blockId,
   rawCode,
   language,
   filename,
   caption,
 }: CodeBlockViewProps) {
-  const pinnedCtx = useOptionalPinnedBlocks()
+  const pinnedCtx = useOptionalBlockPin()
   const [copied, setCopied] = React.useState(false)
   const [wrapped, setWrapped] = React.useState(false)
   const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(null)
@@ -99,33 +100,11 @@ export function CodeBlockView({
 
   React.useEffect(() => {
     if (shouldHighlight || !rawCode) return
-    const el = figureRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setShouldHighlight(true)
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setShouldHighlight(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '400px 0px' },
+    return observeNearViewport(
+      figureRef.current,
+      () => setShouldHighlight(true),
+      '400px 0px',
     )
-    observer.observe(el)
-    const onPreparePrint = () => {
-      setShouldHighlight(true)
-      observer.disconnect()
-    }
-    window.addEventListener('beforeprint', onPreparePrint)
-    window.addEventListener('lib:prepare-print', onPreparePrint)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('beforeprint', onPreparePrint)
-      window.removeEventListener('lib:prepare-print', onPreparePrint)
-    }
   }, [shouldHighlight, rawCode])
 
   React.useEffect(() => {
@@ -269,3 +248,5 @@ export function CodeBlockView({
     </figure>
   )
 }
+
+export const CodeBlockView = React.memo(CodeBlockViewInner)

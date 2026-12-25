@@ -26,7 +26,7 @@ const newsreader = localFont({
   variable: '--font-newsreader',
   display: 'swap',
   weight: '200 800',
-  preload: false,
+  preload: true,
   adjustFontFallback: false,
   declarations: [
     { prop: 'size-adjust', value: '108%' },

@@ -24,13 +24,12 @@ function isStrictAcronym(term: string): boolean {
   return /^[A-Z][A-Z0-9-]{1,7}$/.test(term)
 }
 
-function matchesAsciiWord(haystack: string, term: string, caseSensitive: boolean): boolean {
+function buildAsciiWordRegex(term: string, caseSensitive: boolean): RegExp {
   const flags = caseSensitive ? '' : 'i'
-  const pattern = new RegExp(
+  return new RegExp(
     `(?:^|[^a-zA-Z0-9])${escapeRegExp(term)}(?:$|[^a-zA-Z0-9])`,
     flags,
   )
-  return pattern.test(haystack)
 }
 
 interface GlossaryBrowserProps {
@@ -167,6 +166,7 @@ export function GlossaryBrowser({
       }
       const queryString = params.toString()
 
+      const enRegex = canMatchEn ? buildAsciiWordRegex(enTerm, isAcronym) : null
       const matched: Array<{ href: string; label: string }> = []
       for (const candidate of candidates) {
         if (excludeHref && excludeHref.startsWith(candidate.href)) continue
@@ -182,7 +182,7 @@ export function GlossaryBrowser({
 
         // 2. Strict word-boundary match in title / originalTitle (no TL;DR noise)
         const titleHit =
-          (canMatchEn && matchesAsciiWord(candidate.titleText, enTerm, isAcronym)) ||
+          (enRegex !== null && enRegex.test(candidate.titleText)) ||
           (canMatchZh && candidate.titleText.toLowerCase().includes(zhLower))
 
         if (tagHit || titleHit) {
@@ -198,36 +198,53 @@ export function GlossaryBrowser({
     [entriesByDomain],
   )
 
+  const preparedTerms = React.useMemo(
+    () =>
+      terms.map((item) => {
+        const displayEnTerm = stripInlineMarkdown(item.enTerm)
+        const displayZhTerm = stripInlineMarkdown(item.zhTerm)
+        const source = resolveGlossarySource(item)
+        return {
+          item,
+          displayEnTerm,
+          key: displayEnTerm.toLowerCase(),
+          searchBlob: [
+            displayEnTerm,
+            displayZhTerm,
+            item.shortDefinition ?? '',
+            source?.searchText ?? '',
+          ]
+            .join('\n')
+            .toLowerCase(),
+        }
+      }),
+    [terms],
+  )
+
   // Filter and group identical English terms into dictionary entries with multiple senses
   const grouped = React.useMemo<GroupedTerm[]>(() => {
     const lower = query.trim().toLowerCase()
-    const filtered = terms.filter((item) => {
-      if (selectedDomain !== 'all' && item.domain !== selectedDomain) {
-        return false
-      }
-      if (!lower) return true
-      const source = resolveGlossarySource(item)
-      return (
-        stripInlineMarkdown(item.enTerm).toLowerCase().includes(lower) ||
-        stripInlineMarkdown(item.zhTerm).toLowerCase().includes(lower) ||
-        (item.shortDefinition?.toLowerCase().includes(lower) ?? false) ||
-        (source?.searchText.toLowerCase().includes(lower) ?? false)
-      )
-    })
-
     const map = new Map<string, GroupedTerm>()
-    for (const item of filtered) {
-      const displayEnTerm = stripInlineMarkdown(item.enTerm)
-      const key = displayEnTerm.toLowerCase()
-      const existing = map.get(key)
+    for (const entry of preparedTerms) {
+      if (selectedDomain !== 'all' && entry.item.domain !== selectedDomain) {
+        continue
+      }
+      if (lower && !entry.searchBlob.includes(lower)) {
+        continue
+      }
+      const existing = map.get(entry.key)
       if (existing) {
-        existing.entries.push(item)
+        existing.entries.push(entry.item)
       } else {
-        map.set(key, { key, enTerm: displayEnTerm, entries: [item] })
+        map.set(entry.key, {
+          key: entry.key,
+          enTerm: entry.displayEnTerm,
+          entries: [entry.item],
+        })
       }
     }
     return Array.from(map.values())
-  }, [terms, selectedDomain, query])
+  }, [preparedTerms, selectedDomain, query])
 
   const totalPages = Math.max(1, Math.ceil(grouped.length / GLOSSARY_PER_PAGE))
   const safePage = Math.min(page, totalPages)

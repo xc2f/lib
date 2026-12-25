@@ -190,7 +190,7 @@ export function computePinnedStorageStats(
       const entryBytes = (key.length + val.length) * 2
       totalBytes += entryBytes
 
-      if (key.startsWith(PINNED_STORAGE_PREFIX) && parseStoredRecord(val)) {
+      if (key.startsWith(PINNED_STORAGE_PREFIX) && val.length > 2 && val.includes('"items"')) {
         pinnedBytes += entryBytes
         scopeCount += 1
         if (key !== currentStorageKey) {

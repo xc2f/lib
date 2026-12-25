@@ -120,8 +120,14 @@ export function SeriesDirectoryWorkspace({
     }
   }, [seriesSlug])
 
-  // Sync unlock session on mount so private notes appear automatically when unlocked
+  // Sync unlock session on mount only when hint cookie is present so anonymous visitors skip uncached auth call
   React.useEffect(() => {
+    if (
+      typeof document === 'undefined' ||
+      !/(?:^|;\s*)lib_ann_unlocked=1(?:;|$)/.test(document.cookie)
+    ) {
+      return
+    }
     let cancelled = false
     fetch('/api/annotations/auth', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))

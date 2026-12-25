@@ -24,45 +24,32 @@ interface TocTitleProps {
 
 function TocTitle({ text, maxLines, className }: TocTitleProps) {
   const ref = React.useRef<HTMLSpanElement | null>(null)
-  const [truncated, setTruncated] = React.useState(false)
 
   React.useEffect(() => {
     const element = ref.current
-    if (!element) return
+    if (element?.title && element.title !== text) {
+      element.removeAttribute('title')
+    }
+  }, [text])
 
-    const measure = () => {
-      if (!element.isConnected) return
-
-      if (maxLines === 1) {
-        setTruncated(element.scrollWidth > element.clientWidth + 1)
-        return
+  const handleInspect = React.useCallback(
+    (event: React.MouseEvent<HTMLSpanElement>) => {
+      const element = event.currentTarget
+      const isTruncated =
+        maxLines === 1
+          ? element.scrollWidth > element.clientWidth + 1
+          : element.scrollHeight > element.clientHeight + 1
+      if (isTruncated) {
+        if (element.title !== text) element.title = text
+      } else if (element.title) {
+        element.removeAttribute('title')
       }
-
-      const range = document.createRange()
-      range.selectNodeContents(element)
-      setTruncated(
-        range.getClientRects().length > maxLines ||
-          element.scrollHeight > element.clientHeight + 1,
-      )
-    }
-
-    measure()
-    const resizeObserver =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(measure)
-    resizeObserver?.observe(element)
-    window.addEventListener('resize', measure)
-    void document.fonts.ready.then(measure)
-
-    return () => {
-      resizeObserver?.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [maxLines, text])
+    },
+    [maxLines, text],
+  )
 
   return (
-    <span ref={ref} title={truncated ? text : undefined} className={className}>
+    <span ref={ref} onMouseEnter={handleInspect} className={className}>
       {text}
     </span>
   )
@@ -114,20 +101,26 @@ export function TableOfContents({
 
     attachObserver()
 
+    let scrollRafId: number | null = null
     const onScroll = () => {
-      if (observedElements.length === 0) return
-      const nearBottom =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 48
-      if (nearBottom) {
-        setActiveId(observedElements[observedElements.length - 1].id)
-      }
+      if (observedElements.length === 0 || scrollRafId !== null) return
+      scrollRafId = window.requestAnimationFrame(() => {
+        scrollRafId = null
+        if (observedElements.length === 0) return
+        const nearBottom =
+          window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 48
+        if (nearBottom) {
+          setActiveId(observedElements[observedElements.length - 1].id)
+        }
+      })
     }
 
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('lib:content-ready', attachObserver)
 
     return () => {
+      if (scrollRafId !== null) window.cancelAnimationFrame(scrollRafId)
       observer?.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('lib:content-ready', attachObserver)

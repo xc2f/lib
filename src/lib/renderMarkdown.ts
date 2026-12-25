@@ -760,7 +760,7 @@ async function renderGlossary(
   const domain: LibDomain | undefined =
     domainParam && isValidDomain(domainParam) ? domainParam : undefined
 
-  const terms = await getGlossaryTerms({ domain, limit: 500 })
+  const terms = await getGlossaryTerms({ domain, limit: 500, includeSource: true })
 
   const sections: string[] = [
     buildFrontmatter({

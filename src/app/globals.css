@@ -693,97 +693,79 @@ html.dark .shiki-wrapper pre.shiki span {
   }
 }
 
-/* Reader font-size preference (scoped to reading flow: prose, callouts, notes, and proportional headings) */
-html[data-reader-font='sm'] [data-reader-prose='primary'],
-html[data-reader-font='sm'] [data-reader-prose='primary'] .bi-prose,
-html[data-reader-font='sm'] [data-reader-prose='primary'] .bi-prose p,
-html[data-reader-font='sm'] [data-reader-prose='primary'] .bi-prose li {
-  font-size: 14.5px !important;
-  line-height: 1.85 !important;
-}
-html[data-reader-font='sm'] [data-reader-prose='secondary'],
-html[data-reader-font='sm'] [data-reader-prose='secondary'] .bi-prose,
-html[data-reader-font='sm'] [data-reader-prose='secondary'] .bi-prose p,
-html[data-reader-font='sm'] [data-reader-prose='secondary'] .bi-prose li {
-  font-size: 13px !important;
-  line-height: 1.72 !important;
-}
-html[data-reader-font='sm'] [data-reader-prose='split-secondary'],
-html[data-reader-font='sm'] [data-reader-prose='split-secondary'] .bi-prose,
-html[data-reader-font='sm'] [data-reader-prose='split-secondary'] .bi-prose p,
-html[data-reader-font='sm'] [data-reader-prose='split-secondary'] .bi-prose li {
-  font-size: 14px !important;
-  line-height: 1.85 !important;
-}
-html[data-reader-font='sm'] [data-reader-prose='callout-primary'],
-html[data-reader-font='sm'] [data-reader-prose='callout-primary'] .bi-prose,
-html[data-reader-font='sm'] [data-reader-prose='callout-primary'] .bi-prose p,
-html[data-reader-font='sm'] [data-reader-prose='callout-primary'] .bi-prose li {
-  font-size: 13.75px !important;
-  line-height: 1.8 !important;
-}
-html[data-reader-font='sm'] [data-reader-prose='callout-secondary'],
-html[data-reader-font='sm'] [data-reader-prose='callout-secondary'] .bi-prose,
-html[data-reader-font='sm'] [data-reader-prose='callout-secondary'] .bi-prose p,
-html[data-reader-font='sm'] [data-reader-prose='note'],
-html[data-reader-font='sm'] [data-reader-prose='note'] .bi-prose {
-  font-size: 12.5px !important;
-  line-height: 1.7 !important;
-}
-html[data-reader-font='sm'] [data-reader-heading='h2'] {
-  font-size: 1.28rem !important;
-}
-html[data-reader-font='sm'] [data-reader-heading='h3'] {
-  font-size: 1.08rem !important;
-}
-html[data-reader-font='sm'] [data-reader-heading='h4'] {
-  font-size: 0.96rem !important;
+/* Reader font-size preference via CSS custom properties (scoped to reading flow) */
+html[data-reader-font='sm'] {
+  --reader-prose-primary-size: 14.5px;
+  --reader-prose-primary-lh: 1.85;
+  --reader-prose-secondary-size: 13px;
+  --reader-prose-secondary-lh: 1.72;
+  --reader-prose-split-size: 14px;
+  --reader-prose-split-lh: 1.85;
+  --reader-callout-primary-size: 13.75px;
+  --reader-callout-primary-lh: 1.8;
+  --reader-callout-secondary-size: 12.5px;
+  --reader-callout-secondary-lh: 1.7;
+  --reader-h2-size: 1.28rem;
+  --reader-h3-size: 1.08rem;
+  --reader-h4-size: 0.96rem;
 }
 
-html[data-reader-font='lg'] [data-reader-prose='primary'],
-html[data-reader-font='lg'] [data-reader-prose='primary'] .bi-prose,
-html[data-reader-font='lg'] [data-reader-prose='primary'] .bi-prose p,
-html[data-reader-font='lg'] [data-reader-prose='primary'] .bi-prose li {
-  font-size: 18px !important;
-  line-height: 1.98 !important;
+html[data-reader-font='lg'] {
+  --reader-prose-primary-size: 18px;
+  --reader-prose-primary-lh: 1.98;
+  --reader-prose-secondary-size: 15.5px;
+  --reader-prose-secondary-lh: 1.82;
+  --reader-prose-split-size: 17px;
+  --reader-prose-split-lh: 1.95;
+  --reader-callout-primary-size: 16.5px;
+  --reader-callout-primary-lh: 1.9;
+  --reader-callout-secondary-size: 15px;
+  --reader-callout-secondary-lh: 1.8;
+  --reader-h2-size: 1.6rem;
+  --reader-h3-size: 1.32rem;
+  --reader-h4-size: 1.15rem;
 }
-html[data-reader-font='lg'] [data-reader-prose='secondary'],
-html[data-reader-font='lg'] [data-reader-prose='secondary'] .bi-prose,
-html[data-reader-font='lg'] [data-reader-prose='secondary'] .bi-prose p,
-html[data-reader-font='lg'] [data-reader-prose='secondary'] .bi-prose li {
-  font-size: 15.5px !important;
-  line-height: 1.82 !important;
+
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='primary'],
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='primary'] .bi-prose,
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='primary'] .bi-prose :is(p, li) {
+  font-size: var(--reader-prose-primary-size) !important;
+  line-height: var(--reader-prose-primary-lh) !important;
 }
-html[data-reader-font='lg'] [data-reader-prose='split-secondary'],
-html[data-reader-font='lg'] [data-reader-prose='split-secondary'] .bi-prose,
-html[data-reader-font='lg'] [data-reader-prose='split-secondary'] .bi-prose p,
-html[data-reader-font='lg'] [data-reader-prose='split-secondary'] .bi-prose li {
-  font-size: 17px !important;
-  line-height: 1.95 !important;
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='secondary'],
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='secondary'] .bi-prose,
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='secondary'] .bi-prose :is(p, li) {
+  font-size: var(--reader-prose-secondary-size) !important;
+  line-height: var(--reader-prose-secondary-lh) !important;
 }
-html[data-reader-font='lg'] [data-reader-prose='callout-primary'],
-html[data-reader-font='lg'] [data-reader-prose='callout-primary'] .bi-prose,
-html[data-reader-font='lg'] [data-reader-prose='callout-primary'] .bi-prose p,
-html[data-reader-font='lg'] [data-reader-prose='callout-primary'] .bi-prose li {
-  font-size: 16.5px !important;
-  line-height: 1.9 !important;
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='split-secondary'],
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='split-secondary'] .bi-prose,
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='split-secondary'] .bi-prose :is(p, li) {
+  font-size: var(--reader-prose-split-size) !important;
+  line-height: var(--reader-prose-split-lh) !important;
 }
-html[data-reader-font='lg'] [data-reader-prose='callout-secondary'],
-html[data-reader-font='lg'] [data-reader-prose='callout-secondary'] .bi-prose,
-html[data-reader-font='lg'] [data-reader-prose='callout-secondary'] .bi-prose p,
-html[data-reader-font='lg'] [data-reader-prose='note'],
-html[data-reader-font='lg'] [data-reader-prose='note'] .bi-prose {
-  font-size: 15px !important;
-  line-height: 1.8 !important;
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='callout-primary'],
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='callout-primary'] .bi-prose,
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='callout-primary'] .bi-prose :is(p, li) {
+  font-size: var(--reader-callout-primary-size) !important;
+  line-height: var(--reader-callout-primary-lh) !important;
 }
-html[data-reader-font='lg'] [data-reader-heading='h2'] {
-  font-size: 1.6rem !important;
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='callout-secondary'],
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='callout-secondary'] .bi-prose,
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='callout-secondary'] .bi-prose p,
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='note'],
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-prose='note'] .bi-prose {
+  font-size: var(--reader-callout-secondary-size) !important;
+  line-height: var(--reader-callout-secondary-lh) !important;
 }
-html[data-reader-font='lg'] [data-reader-heading='h3'] {
-  font-size: 1.32rem !important;
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-heading='h2'] {
+  font-size: var(--reader-h2-size) !important;
 }
-html[data-reader-font='lg'] [data-reader-heading='h4'] {
-  font-size: 1.15rem !important;
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-heading='h3'] {
+  font-size: var(--reader-h3-size) !important;
+}
+html:is([data-reader-font='sm'], [data-reader-font='lg']) [data-reader-heading='h4'] {
+  font-size: var(--reader-h4-size) !important;
 }
 
 /* Academic print & PDF export layout */

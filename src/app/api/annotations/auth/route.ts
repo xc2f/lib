@@ -9,13 +9,29 @@ import {
   verifyPasscode,
 } from '@/lib/annotation-auth'
 
+const UNLOCK_HINT_COOKIE = 'lib_ann_unlocked'
+
+function getHintCookieOptions(maxAge?: number) {
+  return {
+    ...getSessionCookieOptions(),
+    httpOnly: false,
+    ...(maxAge !== undefined ? { maxAge } : {}),
+  }
+}
+
 export async function GET(request: NextRequest) {
   const actor = await getAnnotationActor(request)
-  return NextResponse.json({
+  const response = NextResponse.json({
     unlocked: actor.canEdit,
     role: actor.role,
     configured: Boolean(getAnnotationToken()),
   })
+  if (!actor.canEdit && request.cookies.get(UNLOCK_HINT_COOKIE)) {
+    response.cookies.set(UNLOCK_HINT_COOKIE, '', getHintCookieOptions(0))
+  } else if (actor.canEdit && !request.cookies.get(UNLOCK_HINT_COOKIE)) {
+    response.cookies.set(UNLOCK_HINT_COOKIE, '1', getHintCookieOptions())
+  }
+  return response
 }
 
 export async function POST(request: NextRequest) {
@@ -45,6 +61,7 @@ export async function POST(request: NextRequest) {
 
   const response = NextResponse.json({ unlocked: true, role: 'admin' })
   response.cookies.set(ANNOTATION_SESSION_COOKIE, sessionValue, getSessionCookieOptions())
+  response.cookies.set(UNLOCK_HINT_COOKIE, '1', getHintCookieOptions())
   return response
 }
 
@@ -54,5 +71,6 @@ export async function DELETE() {
     ...getSessionCookieOptions(),
     maxAge: 0,
   })
+  response.cookies.set(UNLOCK_HINT_COOKIE, '', getHintCookieOptions(0))
   return response
 }

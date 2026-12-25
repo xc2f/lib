@@ -18,10 +18,10 @@ interface InlineMarkdownProps {
 }
 
 const NEEDS_FULL_MARKDOWN_RE =
-  /[\n$<>]|!\[|^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>\s)|\|.*\|/
+  /[\n<>]|\$\$[\s\S]+?\$\$|(?<!\\)(?:\\\\)*\$[^$\n]+?(?<!\\)\$|!\[|^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>\s)|\|.*\|/
 
 const INLINE_TOKEN_RE =
-  /(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)|\[([^\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~])/g
+  /(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)|\[([^\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~$])/g
 
 const INLINE_BASE_CLASS =
   '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/55 [&_a]:decoration-[1px] [&_a]:underline-offset-[3px] [&_a]:transition-colors hover:[&_a]:decoration-primary [&_a_code]:text-primary'
