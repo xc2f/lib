@@ -829,7 +829,7 @@ function MarqueeSelectOverlay() {
           <span className="min-w-0 truncate font-medium text-foreground">
             {hitCount > 0
               ? `已框选 ${hitCount} 个区块，松手即可钉住`
-              : '在正文上拖拽拉框，打包钉住多个区块'}
+              : '在正文上拖拽拉框，钉住多个区块'}
           </span>
           <button
             type="button"

@@ -4,9 +4,10 @@ import Link from 'next/link'
 import * as React from 'react'
 import type { Components } from 'react-markdown'
 
-import { FigureBlockView } from '@/components/reader/FigureBlockView'
+import { FigureBlockView, ImageLightbox } from '@/components/reader/FigureBlockView'
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 import { observeNearViewport } from '@/lib/lazyViewport'
+import { stripInlinePlaceholderImages } from '@/lib/markdown'
 
 interface ClientRichMarkdownProps {
   content: string
@@ -117,19 +118,41 @@ const AnchorComponent: Components['a'] = ({ node: _node, href, children, ...prop
   )
 }
 
-const ImageComponent: Components['img'] = ({ node: _node, src, alt, ...props }) => {
-  if (!src) return null
+const ImageComponent: Components['img'] = ({
+  node: _node,
+  src,
+  alt,
+  onClick,
+  ...props
+}) => {
+  const [zoomed, setZoomed] = React.useState(false)
+  const handleClose = React.useCallback(() => setZoomed(false), [])
+
+  if (!src || typeof src !== 'string') return null
+
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt ?? ''}
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      className="my-4 max-h-[540px] max-w-full rounded-lg border border-border/60 object-contain"
-      {...props}
-    />
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt ?? ''}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onClick={(e) => {
+          onClick?.(e)
+          if (e.defaultPrevented) return
+          if (e.currentTarget.closest('a')) return
+          e.stopPropagation()
+          setZoomed(true)
+        }}
+        className="my-4 max-h-[540px] max-w-full cursor-zoom-in rounded-lg border border-border/60 object-contain"
+        {...props}
+      />
+      {zoomed && (
+        <ImageLightbox src={src} alt={alt ?? ''} onClose={handleClose} />
+      )}
+    </>
   )
 }
 
@@ -303,6 +326,7 @@ function ClientRichMarkdownInner({
   }
 
   const { ReactMarkdown } = runtime
+  const cleanContent = stripInlinePlaceholderImages(content)
 
   if (inline) {
     return (
@@ -312,7 +336,7 @@ function ClientRichMarkdownInner({
           rehypePlugins={rehypePlugins}
           components={INLINE_COMPONENTS}
         >
-          {content}
+          {cleanContent}
         </ReactMarkdown>
       </span>
     )
@@ -325,7 +349,7 @@ function ClientRichMarkdownInner({
         rehypePlugins={rehypePlugins}
         components={BLOCK_COMPONENTS}
       >
-        {content}
+        {cleanContent}
       </ReactMarkdown>
     </div>
   )

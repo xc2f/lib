@@ -104,6 +104,26 @@ const LINKED_OR_PLAIN_IMAGE_RE = new RegExp(
   'g',
 )
 
+const INLINE_DATA_IMAGE_PLACEHOLDER_RE =
+  /!\[\]\(\s*(?:<data:image\/[^>\n]+>|data:image\/[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/gi
+
+const NON_DATA_IMAGE_RE = /!\[[^\]]*\]\(\s*(?:<)?(?!data:)(?:https?:\/\/|\/)[^)\s>]+/i
+
+/**
+ * Strips scraped empty-alt `![](data:image/...)` LQIP placeholders (e.g. 8x8 BMP blur
+ * stubs from Cloudflare Blog) when a real remote/local image is present in the same block.
+ */
+export function stripInlinePlaceholderImages(markdown: string): string {
+  if (
+    !markdown ||
+    !markdown.includes('data:image/') ||
+    !NON_DATA_IMAGE_RE.test(markdown)
+  ) {
+    return markdown
+  }
+  return markdown.replace(INLINE_DATA_IMAGE_PLACEHOLDER_RE, '').trim()
+}
+
 function normalizeMarkdownImageSrc(rawSrc: string): string {
   const trimmed = rawSrc.trim()
   if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
@@ -120,7 +140,7 @@ export function parseStandaloneFigureMarkdown(
   raw?: string | null,
 ): ParsedStandaloneFigure | null {
   if (!raw) return null
-  const trimmed = raw.trim()
+  const trimmed = stripInlinePlaceholderImages(raw).trim()
   if (!trimmed.startsWith('![') && !trimmed.startsWith('[![')) return null
   const match = trimmed.match(STANDALONE_FIGURE_RE)
   if (!match) return null
@@ -160,11 +180,12 @@ export function stripDuplicateImagesFromMarkdown(
     return secondary
   }
 
-  const primarySrcs = extractMarkdownImageSrcs(primary)
-  if (primarySrcs.size === 0) return secondary
+  const cleanSecondary = stripInlinePlaceholderImages(secondary)
+  const primarySrcs = extractMarkdownImageSrcs(stripInlinePlaceholderImages(primary))
+  if (primarySrcs.size === 0) return cleanSecondary
 
-  let removedAny = false
-  const stripped = secondary.replace(
+  let removedAny = cleanSecondary !== secondary
+  const stripped = cleanSecondary.replace(
     LINKED_OR_PLAIN_IMAGE_RE,
     (full, a1?: string, a2?: string, p1?: string, p2?: string) => {
       const normalized = normalizeMarkdownImageSrc(a1 ?? a2 ?? p1 ?? p2 ?? '')

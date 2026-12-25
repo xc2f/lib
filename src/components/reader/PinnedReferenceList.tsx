@@ -1036,7 +1036,7 @@ export function PinnedReferenceList({
           <button
             type="button"
             onClick={() => setMarqueeActive((active) => !active)}
-            title="在正文上拖拽矩形框打包多个区块 (快捷键 P)"
+            title="在正文上拖拽矩形框钉住多个区块 (快捷键 P)"
             className={cn(
               'inline-flex h-6 items-center gap-1 transition-colors',
               marqueeActive
