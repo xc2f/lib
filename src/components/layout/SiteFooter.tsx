@@ -22,7 +22,7 @@ export function SiteFooter() {
               className="font-serif text-[15px] font-semibold leading-none tracking-[-0.02em] text-foreground transition-opacity hover:opacity-80"
             >
               Lib{' '}
-              <span className="relative -top-[0.115em] text-[0.88em]">文库</span>
+              <span className="lib-brand-cjk">文库</span>
             </Link>
             <span aria-hidden="true" className="h-3.5 w-px bg-border" />
             <span className="text-[12.5px] text-muted-foreground">

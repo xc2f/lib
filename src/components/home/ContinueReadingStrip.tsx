@@ -12,6 +12,7 @@ import {
   removeReadingHistory,
   type ReadingHistoryItem,
 } from '@/lib/reading-progress'
+import { cn } from '@/lib/utils'
 
 function formatRelativeTime(timestamp: number): string {
   if (!timestamp) return ''
@@ -71,7 +72,7 @@ export function ContinueReadingStrip() {
         </button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="lib-no-scrollbar -mx-5 -my-1.5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 py-1.5 scroll-pl-5 sm:-mx-8 sm:gap-4 sm:px-8 sm:scroll-pl-8 lg:mx-0 lg:my-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:p-0">
         {items.map((item) => {
           const domain = getDomainMeta(item.domain)
           const timeLabel = formatRelativeTime(item.updatedAt)
@@ -85,7 +86,10 @@ export function ContinueReadingStrip() {
           return (
             <div
               key={item.href}
-              className="lib-surface lib-surface-interactive group relative overflow-hidden rounded-xl"
+              className={cn(
+                'lib-surface lib-surface-interactive group relative shrink-0 snap-start overflow-hidden rounded-xl lg:w-auto lg:shrink',
+                items.length === 1 ? 'w-full' : 'w-[min(78vw,310px)] sm:w-[320px]',
+              )}
             >
               <button
                 type="button"

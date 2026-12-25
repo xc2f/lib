@@ -1,6 +1,15 @@
 'use client'
 
-import { ArrowUp, BookOpen, Languages, ListTree, Pin, StickyNote, X } from 'lucide-react'
+import {
+  ArrowUp,
+  BookOpen,
+  Languages,
+  ListTree,
+  Pin,
+  SquareDashedMousePointer,
+  StickyNote,
+  X,
+} from 'lucide-react'
 import * as React from 'react'
 
 import {
@@ -56,12 +65,14 @@ export function MobileReaderDock({
   const unlocked = annotationCtx?.unlocked ?? false
   const pinCount = pinnedCtx?.items.length ?? 0
   const pinExpanded = pinnedCtx?.mobileExpanded ?? false
+  const marqueeActive = pinnedCtx?.marqueeActive ?? false
 
   const suppressedByOverlay = Boolean(
     activeSheet ||
       annotationCtx?.activePopover ||
       annotationCtx?.pendingSelection ||
-      selectionPinActive,
+      selectionPinActive ||
+      marqueeActive,
   )
   const shouldShowDock = dockVisible && !suppressedByOverlay
 
@@ -211,7 +222,7 @@ export function MobileReaderDock({
       <div
         data-annotation-ui="true"
         className={cn(
-          'pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] z-40 flex items-center justify-center gap-1.5 px-3 transition-[opacity,transform] duration-200 ease-out sm:gap-2 sm:px-4',
+          'pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] z-40 flex items-center justify-center gap-1.5 px-2 transition-[opacity,transform] duration-200 ease-out sm:gap-2 sm:px-4',
           shouldShowDock
             ? 'translate-y-0 opacity-100'
             : 'translate-y-6 opacity-0',
@@ -230,7 +241,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('lib:open-series-drawer'))}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 lg:hidden"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 lg:hidden"
             >
               <BookOpen className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>章节</span>
@@ -241,7 +252,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => setActiveSheet('toc')}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
             >
               <ListTree className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>目录</span>
@@ -251,7 +262,7 @@ export function MobileReaderDock({
           <button
             type="button"
             onClick={() => setActiveSheet('view')}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
           >
             <Languages className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
             <span>{getViewShortLabel(mode)}</span>
@@ -261,7 +272,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('lib:open-annotations-drawer'))}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
             >
               <StickyNote className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>笔记</span>
@@ -279,7 +290,7 @@ export function MobileReaderDock({
             </button>
           )}
 
-          {pinnedCtx && pinCount > 0 && (
+          {pinnedCtx && (
             <>
               <span
                 aria-hidden="true"
@@ -287,27 +298,56 @@ export function MobileReaderDock({
               />
               <button
                 type="button"
-                onClick={() => pinnedCtx.setMobileExpanded((open) => !open)}
-                aria-expanded={pinExpanded}
-                aria-label={`查看已钉住内容（${pinCount} 处）`}
+                onClick={() => {
+                  setActiveSheet(null)
+                  pinnedCtx.setMobileExpanded(false)
+                  pinnedCtx.setMarqueeActive((active) => !active)
+                }}
+                aria-pressed={marqueeActive}
+                aria-label={marqueeActive ? '退出框选模式' : '框选多个区块钉住'}
+                title="在正文上拖拽框选多个区块"
                 className={cn(
-                  'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium transition-colors active:scale-95 sm:h-9 sm:gap-1.5 sm:px-2.5',
-                  pinExpanded
+                  'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 font-medium transition-colors active:scale-95 sm:h-9 sm:gap-1.5 sm:px-2.5',
+                  marqueeActive
                     ? 'bg-primary/[0.1] text-primary'
                     : 'text-foreground/85 hover:bg-muted/70 hover:text-foreground',
                 )}
               >
-                <Pin
+                <SquareDashedMousePointer
                   className={cn(
                     'h-3.5 w-3.5',
-                    pinExpanded ? 'text-primary' : 'text-muted-foreground',
+                    marqueeActive ? 'text-primary' : 'text-muted-foreground',
                   )}
                   strokeWidth={1.75}
                 />
-                <span className="tabular-nums text-[11px] font-medium">
-                  {pinCount}
-                </span>
+                <span>框选</span>
               </button>
+
+              {pinCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => pinnedCtx.setMobileExpanded((open) => !open)}
+                  aria-expanded={pinExpanded}
+                  aria-label={`查看已钉住内容（${pinCount} 处）`}
+                  className={cn(
+                    'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 font-medium transition-colors active:scale-95 sm:h-9 sm:gap-1.5 sm:px-2.5',
+                    pinExpanded
+                      ? 'bg-primary/[0.1] text-primary'
+                      : 'text-foreground/85 hover:bg-muted/70 hover:text-foreground',
+                  )}
+                >
+                  <Pin
+                    className={cn(
+                      'h-3.5 w-3.5',
+                      pinExpanded ? 'text-primary' : 'text-muted-foreground',
+                    )}
+                    strokeWidth={1.75}
+                  />
+                  <span className="tabular-nums text-[11px] font-medium">
+                    {pinCount}
+                  </span>
+                </button>
+              )}
             </>
           )}
 

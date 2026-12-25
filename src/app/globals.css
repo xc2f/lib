@@ -153,6 +153,20 @@
     @apply font-serif text-[19px] font-semibold leading-tight tracking-[-0.015em] text-foreground sm:text-[21px];
   }
 
+  /* Optical vertical compensation for "文库" in the Lib 文库 wordmark:
+     macOS Songti SC Bold sits noticeably lower (yMin -0.175) than Newsreader,
+     while Windows (SimSun / Noto), iOS (PingFang SC), Android & Linux CJK fonts
+     sit higher on the baseline and only need a light optical lift. */
+  .lib-brand-cjk {
+    position: relative;
+    top: -0.035em;
+    font-size: 0.88em;
+  }
+
+  html.os-mac .lib-brand-cjk {
+    top: -0.115em;
+  }
+
   .lib-surface {
     @apply border border-border/80 bg-card;
     box-shadow: var(--surface-elevated);

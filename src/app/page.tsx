@@ -32,7 +32,7 @@ export default async function HomePage() {
         <div className="space-y-2.5">
           <div className="lib-eyebrow">LIBRARY</div>
           <h1 className="font-serif text-[32px] font-semibold tracking-[-0.025em] text-foreground sm:text-[40px] sm:leading-[1.12]">
-            Lib <span className="relative -top-[0.115em] text-[0.88em]">文库</span>
+            Lib <span className="lib-brand-cjk">文库</span>
           </h1>
           <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
             收录计算机、人工智能、图形学、数学与物理方向的双语教程与文章，方便对照原文慢读。

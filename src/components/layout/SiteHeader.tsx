@@ -151,7 +151,7 @@ export function SiteHeader() {
               className="group flex shrink-0 items-center whitespace-nowrap text-foreground transition-opacity hover:opacity-85"
             >
               <span className="font-serif text-[17px] font-semibold leading-none tracking-[-0.02em] text-foreground">
-                Lib <span className="relative -top-[0.115em] text-[0.88em]">文库</span>
+                Lib <span className="lib-brand-cjk">文库</span>
               </span>
             </Link>
 

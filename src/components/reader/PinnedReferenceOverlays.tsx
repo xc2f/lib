@@ -552,63 +552,73 @@ function collectIntersectingBlocks(box: MarqueeBox): string[] {
 
 function MarqueeSelectOverlay() {
   const pinnedCtx = useOptionalPinnedBlocks()
+  const annotationCtx = useOptionalAnnotations()
   const [box, setBox] = React.useState<MarqueeBox | null>(null)
   const [hitCount, setHitCount] = React.useState(0)
   const boxRef = React.useRef<MarqueeBox | null>(null)
   const hitIdsRef = React.useRef<string[]>([])
+  const activePointerIdRef = React.useRef<number | null>(null)
+  const lastClientRef = React.useRef<{ x: number; y: number } | null>(null)
+  const autoScrollRafRef = React.useRef<number | null>(null)
+  const pinnedCtxRef = React.useRef(pinnedCtx)
+  pinnedCtxRef.current = pinnedCtx
+  const annotationCtxRef = React.useRef(annotationCtx)
+  annotationCtxRef.current = annotationCtx
 
+  const hasPinnedCtx = Boolean(pinnedCtx)
   const active = Boolean(pinnedCtx?.marqueeActive)
   const articleCenterX = useArticleCenterX(active)
 
   React.useEffect(() => {
-    if (!active || !pinnedCtx) {
+    const stopAutoScroll = () => {
+      if (autoScrollRafRef.current !== null) {
+        window.cancelAnimationFrame(autoScrollRafRef.current)
+        autoScrollRafRef.current = null
+      }
+    }
+
+    const resetDragState = () => {
+      stopAutoScroll()
       clearMarqueeHitHighlights()
-      setBox(null)
-      setHitCount(0)
+      activePointerIdRef.current = null
+      lastClientRef.current = null
       boxRef.current = null
       hitIdsRef.current = []
+      setBox(null)
+      setHitCount(0)
+    }
+
+    if (!active || !hasPinnedCtx) {
+      resetDragState()
       return
     }
 
+    // Clear competing overlays / selections so touch & mouse dragging have an unobstructed surface
+    window.getSelection()?.removeAllRanges()
+    pinnedCtxRef.current?.setMobileExpanded(false)
+    annotationCtxRef.current?.clearPendingSelection()
+    annotationCtxRef.current?.closePopover()
+
+    const prevHtmlTouchAction = document.documentElement.style.touchAction
     const prevUserSelect = document.body.style.userSelect
+    const prevWebkitUserSelect = document.body.style.getPropertyValue('-webkit-user-select')
+    const prevWebkitTouchCallout = document.body.style.getPropertyValue('-webkit-touch-callout')
+    const prevTouchAction = document.body.style.touchAction
     const prevCursor = document.body.style.cursor
+    document.documentElement.style.touchAction = 'none'
     document.body.style.userSelect = 'none'
+    document.body.style.setProperty('-webkit-user-select', 'none')
+    document.body.style.setProperty('-webkit-touch-callout', 'none')
+    document.body.style.touchAction = 'none'
     document.body.style.cursor = 'crosshair'
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        pinnedCtx.setMarqueeActive(false)
-      }
-    }
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return
-      if (isInsideAnnotationUi(event.target)) return
-      const target = event.target as HTMLElement | null
-      if (target?.closest('header, nav, aside')) return
-
-      window.getSelection()?.removeAllRanges()
-      const startDocX = event.clientX + window.scrollX
-      const startDocY = event.clientY + window.scrollY
-      const initial: MarqueeBox = {
-        startDocX,
-        startDocY,
-        currDocX: startDocX,
-        currDocY: startDocY,
-      }
-      boxRef.current = initial
-      hitIdsRef.current = []
-      setBox(initial)
-      setHitCount(0)
-    }
-
-    const onPointerMove = (event: PointerEvent) => {
+    const syncBoxFromClient = (clientX: number, clientY: number) => {
       const current = boxRef.current
       if (!current) return
       const next: MarqueeBox = {
         ...current,
-        currDocX: event.clientX + window.scrollX,
-        currDocY: event.clientY + window.scrollY,
+        currDocX: clientX + window.scrollX,
+        currDocY: clientY + window.scrollY,
       }
       boxRef.current = next
       setBox(next)
@@ -626,40 +636,162 @@ function MarqueeSelectOverlay() {
       }
     }
 
-    const onPointerUp = () => {
+    const tickAutoScroll = () => {
+      autoScrollRafRef.current = null
       const current = boxRef.current
-      if (!current) return
+      const lastClient = lastClientRef.current
+      if (!current || !lastClient) return
+
+      const width = Math.abs(current.currDocX - current.startDocX)
+      const height = Math.abs(current.currDocY - current.startDocY)
+      if (width >= 10 || height >= 10) {
+        const topZone = 112
+        const bottomZone = window.innerHeight - 72
+        let scrollDelta = 0
+        if (lastClient.y < topZone) {
+          const ratio = Math.min(1, (topZone - lastClient.y) / topZone)
+          scrollDelta = -Math.round(3 + ratio * 11)
+        } else if (lastClient.y > bottomZone) {
+          const ratio = Math.min(1, (lastClient.y - bottomZone) / 72)
+          scrollDelta = Math.round(3 + ratio * 11)
+        }
+
+        if (scrollDelta !== 0) {
+          const prevY = window.scrollY
+          window.scrollBy(0, scrollDelta)
+          if (window.scrollY !== prevY) {
+            syncBoxFromClient(lastClient.x, lastClient.y)
+          }
+        }
+      }
+
+      autoScrollRafRef.current = window.requestAnimationFrame(tickAutoScroll)
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        pinnedCtxRef.current?.setMarqueeActive(false)
+      }
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      if (activePointerIdRef.current !== null) return
+      if (isInsideAnnotationUi(event.target)) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('header, nav, aside')) return
+
+      window.getSelection()?.removeAllRanges()
+      activePointerIdRef.current = event.pointerId
+      lastClientRef.current = { x: event.clientX, y: event.clientY }
+      const startDocX = event.clientX + window.scrollX
+      const startDocY = event.clientY + window.scrollY
+      const initial: MarqueeBox = {
+        startDocX,
+        startDocY,
+        currDocX: startDocX,
+        currDocY: startDocY,
+      }
+      boxRef.current = initial
+      hitIdsRef.current = []
+      setBox(initial)
+      setHitCount(0)
+
+      stopAutoScroll()
+      autoScrollRafRef.current = window.requestAnimationFrame(tickAutoScroll)
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (activePointerIdRef.current !== event.pointerId) return
+      if (!boxRef.current) return
+      lastClientRef.current = { x: event.clientX, y: event.clientY }
+      syncBoxFromClient(event.clientX, event.clientY)
+    }
+
+    const onPointerUp = (event: PointerEvent) => {
+      if (activePointerIdRef.current !== event.pointerId) return
+      const current = boxRef.current
+      if (!current) {
+        resetDragState()
+        return
+      }
       const width = Math.abs(current.currDocX - current.startDocX)
       const height = Math.abs(current.currDocY - current.startDocY)
       const hits = width >= 10 || height >= 10 ? collectIntersectingBlocks(current) : []
 
-      clearMarqueeHitHighlights()
-      boxRef.current = null
-      hitIdsRef.current = []
-      setBox(null)
-      setHitCount(0)
+      resetDragState()
 
       if (hits.length > 0) {
-        pinnedCtx.pinBlockIds(hits)
-        pinnedCtx.setMarqueeActive(false)
+        pinnedCtxRef.current?.pinBlockIds(hits)
+        pinnedCtxRef.current?.setMarqueeActive(false)
       }
+    }
+
+    const onPointerCancel = (event: PointerEvent) => {
+      if (activePointerIdRef.current !== event.pointerId) return
+      resetDragState()
+    }
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (boxRef.current && event.touches.length === 1 && event.cancelable) {
+        event.preventDefault()
+      }
+    }
+
+    const onScroll = () => {
+      if (!boxRef.current || !lastClientRef.current) return
+      syncBoxFromClient(lastClientRef.current.x, lastClientRef.current.y)
+    }
+
+    const onClickCapture = (event: MouseEvent) => {
+      if (isInsideAnnotationUi(event.target)) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('header, nav, aside')) return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+
+    const onBlur = () => {
+      resetDragState()
     }
 
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerCancel)
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('click', onClickCapture, true)
+    window.addEventListener('blur', onBlur)
 
     return () => {
+      document.documentElement.style.touchAction = prevHtmlTouchAction
       document.body.style.userSelect = prevUserSelect
+      if (prevWebkitUserSelect) {
+        document.body.style.setProperty('-webkit-user-select', prevWebkitUserSelect)
+      } else {
+        document.body.style.removeProperty('-webkit-user-select')
+      }
+      if (prevWebkitTouchCallout) {
+        document.body.style.setProperty('-webkit-touch-callout', prevWebkitTouchCallout)
+      } else {
+        document.body.style.removeProperty('-webkit-touch-callout')
+      }
+      document.body.style.touchAction = prevTouchAction
       document.body.style.cursor = prevCursor
-      clearMarqueeHitHighlights()
+      resetDragState()
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerCancel)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('click', onClickCapture, true)
+      window.removeEventListener('blur', onBlur)
     }
-  }, [active, pinnedCtx])
+  }, [active, hasPinnedCtx])
 
   if (!active || !pinnedCtx || typeof document === 'undefined') return null
 
@@ -685,16 +817,16 @@ function MarqueeSelectOverlay() {
             : undefined
         }
         className={cn(
-          'pointer-events-none fixed top-[72px] z-50 flex max-w-[calc(100vw-2rem)] justify-center',
-          articleCenterX === null && 'inset-x-0 px-4',
+          'pointer-events-none fixed top-[max(4.5rem,calc(3.75rem+env(safe-area-inset-top)))] z-50 flex max-w-[calc(100vw-1.5rem)] justify-center',
+          articleCenterX !== null ? 'w-max' : 'inset-x-0 px-3',
         )}
       >
-        <div className="lib-surface-popover animate-in fade-in-0 slide-in-from-top-2 pointer-events-auto inline-flex items-center gap-2 rounded-xl border-primary/40 py-1.5 pl-3 pr-1.5 text-xs duration-150">
+        <div className="lib-surface-popover animate-in fade-in-0 slide-in-from-top-2 pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-xl border-primary/40 py-1.5 pl-3 pr-1.5 text-xs duration-150">
           <SquareDashedMousePointer
             className="h-3.5 w-3.5 shrink-0 text-primary"
             strokeWidth={1.8}
           />
-          <span className="font-medium text-foreground">
+          <span className="min-w-0 truncate font-medium text-foreground">
             {hitCount > 0
               ? `已框选 ${hitCount} 个区块，松手即可钉住`
               : '在正文上拖拽拉框，打包钉住多个区块'}
@@ -702,10 +834,10 @@ function MarqueeSelectOverlay() {
           <button
             type="button"
             onClick={() => pinnedCtx.setMarqueeActive(false)}
-            className="inline-flex items-center gap-0.5 rounded-lg bg-muted/80 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex min-h-[26px] shrink-0 items-center gap-0.5 rounded-lg bg-muted/80 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
           >
             <span>取消</span>
-            <span className="hidden sm:inline opacity-70">Esc</span>
+            <span className="hidden opacity-70 sm:inline">Esc</span>
           </button>
         </div>
       </div>
@@ -1442,6 +1574,7 @@ function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
   const {
     items,
     clearAll,
+    setMarqueeActive,
     setMobileExpanded,
     storageStats,
     storageFull,
@@ -1582,6 +1715,20 @@ function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileExpanded(false)
+                setMarqueeActive(true)
+              }}
+              aria-label="框选多个区块钉住"
+              title="在正文上拖拽框选多个区块"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95"
+            >
+              <SquareDashedMousePointer className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>框选</span>
+            </button>
+
             {(storageStats.scopeCount > 0 || storageFull) && (
               <button
                 type="button"
@@ -1659,7 +1806,7 @@ function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
       >
         {items.length === 0 ? (
           <p className="px-4 py-3 text-xs leading-relaxed text-muted-foreground/80 sm:px-6">
-            点击公式、代码、插图或提示框旁的图钉，或划选任意正文文字即可钉住对照。
+            点击公式、代码、插图或提示框旁的图钉、划选任意正文文字，或使用框选即可固定对照。
           </p>
         ) : (
           <PinnedReferenceList variant="mobile" className="min-h-0 flex-1" />
@@ -1748,7 +1895,10 @@ export function PinnedReferenceOverlays({
   } = pinnedCtx
 
   const hideJumpBackForOverlay = Boolean(
-    selectionPinActive || annotationCtx?.pendingSelection || annotationCtx?.activePopover,
+    selectionPinActive ||
+      pinnedCtx.marqueeActive ||
+      annotationCtx?.pendingSelection ||
+      annotationCtx?.activePopover,
   )
 
   const hideMobileBarClass = sidebarBreakpoint === 'xl' ? 'xl:hidden' : 'lg:hidden'
@@ -1779,7 +1929,7 @@ export function PinnedReferenceOverlays({
           }
           className={cn(
             'pointer-events-none fixed bottom-[calc(1.25rem+var(--lib-dock-offset,0px))] z-30 flex max-w-[calc(100vw-2rem)] justify-center transition-[bottom] duration-200 ease-out',
-            jumpBackCenterX === null && 'inset-x-0 px-4',
+            jumpBackCenterX !== null ? 'w-max' : 'inset-x-0 px-4',
           )}
         >
           <div className="lib-surface-popover animate-in fade-in-0 slide-in-from-bottom-2 pointer-events-auto inline-flex h-8 max-w-[min(84vw,300px)] items-center gap-0.5 rounded-xl pl-2.5 pr-1 text-[11.5px] duration-150">

@@ -92,6 +92,14 @@ const themeInitScript = `
     if (localStorage.getItem('lib-series-sidebar-collapsed') === '1') {
       document.documentElement.classList.add('series-sidebar-collapsed');
     }
+    var ua = navigator.userAgent || '';
+    var isMacDesktop =
+      /Macintosh|Mac OS X/i.test(ua) &&
+      !/iPhone|iPad|iPod/i.test(ua) &&
+      !(navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+    if (isMacDesktop) {
+      document.documentElement.classList.add('os-mac');
+    }
     var prefsRaw = localStorage.getItem('lib-reader-prefs');
     if (prefsRaw) {
       var prefs = JSON.parse(prefsRaw);
