@@ -388,8 +388,8 @@ export function MobileReaderDock({
             </div>
 
             <div className="space-y-4 pb-1">
-              <BilingualModeSwitcher variant="compact" className="w-full" />
-              <ReaderPreferencesControls variant="compact" />
+              <BilingualModeSwitcher className="w-full" />
+              <ReaderPreferencesControls />
             </div>
           </div>
         </div>

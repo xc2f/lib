@@ -8,7 +8,8 @@ import { EmptyState } from '@/components/cards/EmptyState'
 import { Pagination } from '@/components/ui/pagination'
 import { DOMAIN_LIST, getDomainMeta, isValidDomain } from '@/lib/domains'
 import { getEntryInternalPath } from '@/lib/internalLinks'
-import { cn } from '@/lib/utils'
+import { stripInlineMarkdown } from '@/lib/markdown'
+import { cn, escapeRegExp } from '@/lib/utils'
 import type { LibDomain, LibGlossary } from '@/types/cms'
 
 export interface GlossaryBacklinkEntry {
@@ -17,10 +18,6 @@ export interface GlossaryBacklinkEntry {
   domain: LibDomain
   titleText: string
   tags: string[]
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 function isStrictAcronym(term: string): boolean {
@@ -56,17 +53,6 @@ interface ResolvedGlossarySource {
   entryLabel: string
   headingLabel: string | null
   searchText: string
-}
-
-function stripInlineMarkdown(text: string): string {
-  return text
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/`/g, '')
-    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
-    .replace(/__([^_\n]+)__/g, '$1')
-    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 function resolveGlossarySource(

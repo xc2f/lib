@@ -65,7 +65,7 @@ function extractGitHubSource(
  * (http/https, www/non-www, trailing slash, `.html`/`.md`, GitHub blob/raw)
  * resolve to the same internal entry.
  */
-export function buildSourceLinkKeys(rawUrl: string, entrySlug?: string | null): string[] {
+function buildSourceLinkKeys(rawUrl: string, entrySlug?: string | null): string[] {
   const trimmed = rawUrl.trim()
   if (!trimmed || !/^https?:\/\//i.test(trimmed)) return []
 
@@ -185,7 +185,7 @@ export function resolveInternalHref(
  * or `/articles/...` paths when a matching published entry exists in `linkMap`.
  * Fenced code blocks, inline code spans, and images (`![alt](...)`) are left untouched.
  */
-export function rewriteMarkdownInternalLinks(
+function rewriteMarkdownInternalLinks(
   text: string,
   linkMap: Map<string, string>,
 ): string {

@@ -1,6 +1,5 @@
 'use client'
 
-import { Columns2, Rows2 } from 'lucide-react'
 import * as React from 'react'
 
 import { useReaderPreferences } from '@/components/reader/ReaderPreferencesProvider'
@@ -13,33 +12,6 @@ export const SCROLL_ANCHOR_ADJUSTED_EVENT = 'lib:scroll-anchor-adjusted'
 
 const STORAGE_KEY = 'lib-bilingual-mode'
 const BILINGUAL_ORDER_STORAGE_KEY = 'lib-bilingual-order'
-
-export const BILINGUAL_MODES: Array<{
-  value: BilingualMode
-  label: string
-  shortLabel: string
-}> = [
-  {
-    value: 'zh',
-    label: '中文',
-    shortLabel: '中文',
-  },
-  {
-    value: 'en',
-    label: '原文',
-    shortLabel: '原文',
-  },
-  {
-    value: 'en-zh',
-    label: '原文在上',
-    shortLabel: '原文在上',
-  },
-  {
-    value: 'zh-en',
-    label: '中文在上',
-    shortLabel: '中文在上',
-  },
-]
 
 const READING_SCOPES = [
   { value: 'original', label: '原文' },
@@ -88,7 +60,7 @@ function getBrowserDefaultMode(): BilingualMode {
   return browserPrefersChinese() ? 'zh' : 'en'
 }
 
-export function getBrowserDefaultBilingualMode(): BilingualOrderMode {
+function getBrowserDefaultBilingualMode(): BilingualOrderMode {
   return browserPrefersChinese() ? 'zh-en' : 'en-zh'
 }
 
@@ -118,8 +90,6 @@ export function BilingualProvider({ children }: { children: React.ReactNode }) {
         if (isBilingualOrderMode(saved)) {
           resolvedOrder = saved
         }
-      } else if (saved === 'interlinear') {
-        resolved = resolvedOrder
       }
     } catch {
       // Ignore storage access errors
@@ -198,16 +168,14 @@ export function useBilingualMode() {
 }
 
 interface BilingualModeSwitcherProps {
-  variant?: 'compact' | 'panel'
   className?: string
 }
 
 export function BilingualModeSwitcher({
-  variant = 'compact',
   className,
 }: BilingualModeSwitcherProps) {
   const { mode, lastBilingualMode, setMode } = useBilingualMode()
-  const { bilingualLayout, setBilingualLayout } = useReaderPreferences()
+  const { bilingualLayout } = useReaderPreferences()
   const isSplit = bilingualLayout === 'split'
   const bilingualOrderOptions = isSplit
     ? ([
@@ -222,121 +190,6 @@ export function BilingualModeSwitcher({
     else if (mode !== 'en-zh' && mode !== 'zh-en') {
       setMode(lastBilingualMode)
     }
-  }
-
-  if (variant === 'panel') {
-    return (
-      <div className={cn('space-y-1.5', className)}>
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-          <span>视图</span>
-          <kbd
-            title="按 B 键快速切换视图"
-            className="rounded border border-border/70 bg-muted/45 px-1 py-[1px] font-mono text-[10px] font-normal leading-none text-muted-foreground/75"
-          >
-            B
-          </kbd>
-        </div>
-        <div className="lib-surface-recessed rounded-lg p-0.5">
-          <div
-            role="radiogroup"
-            aria-label="显示范围"
-            className="grid grid-cols-3 gap-0.5"
-          >
-            {READING_SCOPES.map((item) => {
-              const active = scope === item.value
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => selectScope(item.value)}
-                  className={cn(
-                    'h-7 rounded-[6px] px-2 text-xs font-medium transition-all',
-                    active
-                      ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
-          </div>
-          {scope === 'bilingual' && (
-            <div className="mt-0.5 flex items-center gap-1 border-t border-border/70 pt-0.5">
-              <div
-                role="radiogroup"
-                aria-label="双语顺序"
-                className="grid min-w-0 flex-1 grid-cols-2 gap-0.5"
-              >
-                {bilingualOrderOptions.map((item) => {
-                  const active = mode === item.value
-                  return (
-                    <button
-                      key={item.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setMode(item.value)}
-                      className={cn(
-                        'h-6 whitespace-nowrap rounded-[6px] px-1.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                        active
-                          ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  )
-                })}
-              </div>
-
-              <span className="h-3.5 w-px shrink-0 bg-border/75" aria-hidden="true" />
-
-              <div
-                role="radiogroup"
-                aria-label="双语排版"
-                className="inline-flex shrink-0 items-center gap-0.5"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={bilingualLayout === 'stacked'}
-                  title="上下对照"
-                  aria-label="上下对照"
-                  onClick={() => setBilingualLayout('stacked')}
-                  className={cn(
-                    'inline-flex h-6 w-6 items-center justify-center rounded-[6px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                    bilingualLayout === 'stacked'
-                      ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Rows2 className="h-3 w-3" strokeWidth={1.75} />
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={bilingualLayout === 'split'}
-                  title="左右分栏对照"
-                  aria-label="左右分栏对照"
-                  onClick={() => setBilingualLayout('split')}
-                  className={cn(
-                    'inline-flex h-6 w-6 items-center justify-center rounded-[6px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                    bilingualLayout === 'split'
-                      ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Columns2 className="h-3 w-3" strokeWidth={1.75} />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    )
   }
 
   return (

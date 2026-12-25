@@ -30,7 +30,9 @@ import type { ReaderGlossaryTerm } from '@/lib/glossaryHighlight'
 import {
   parseStandaloneFigureMarkdown,
   stripDuplicateImagesFromMarkdown,
+  stripInlineMarkdown,
 } from '@/lib/markdown'
+import { escapeRegExp } from '@/lib/utils'
 import type { ContentBlock } from '@/types/cms'
 
 /**
@@ -164,10 +166,6 @@ function alignToReadingAnchor(
   return true
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 function buildEnglishTermRegex(term: string): RegExp | null {
   const trimmed = term.trim()
   if (!trimmed) return null
@@ -177,17 +175,6 @@ function buildEnglishTermRegex(term: string): RegExp | null {
   const prefix = startsWithWord ? '(?<![a-z0-9])' : ''
   const suffix = endsWithWord ? '(?![a-z0-9])' : ''
   return new RegExp(`${prefix}${escaped}${suffix}`, 'i')
-}
-
-function stripInlineMarkdown(value: string): string {
-  return value
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/`/g, '')
-    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
-    .replace(/__([^_\n]+)__/g, '$1')
-    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 function matchBlockLangs(

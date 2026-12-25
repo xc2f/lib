@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import * as React from 'react'
 
-export const NAVIGATION_START_EVENT = 'lib:navigation-start'
+const NAVIGATION_START_EVENT = 'lib:navigation-start'
 
 export function startNavigationProgress() {
   if (typeof window === 'undefined') return

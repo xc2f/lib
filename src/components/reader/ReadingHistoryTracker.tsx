@@ -53,7 +53,8 @@ export function ReadingHistoryTracker({
       params.get('resume') === '1' &&
       !window.location.hash &&
       !params.get('term') &&
-      !params.get('ann')
+      !params.get('locateAnnotation') &&
+      !params.get('locateBlock')
 
     let resumeTimer: number | null = null
     if (shouldResume) {

@@ -18,9 +18,7 @@ interface ResolvedLink {
 }
 
 function resolvePrerequisiteLink(item: PrerequisiteItem): ResolvedLink | null {
-  if (item.linkType === 'none') return null
-
-  if (item.reference && typeof item.reference.value === 'object' && item.reference.value) {
+  if (item.linkType === 'reference' && item.reference && typeof item.reference.value === 'object' && item.reference.value) {
     const { relationTo, value } = item.reference
 
     if (relationTo === 'lib-series' && value.slug) {
@@ -60,13 +58,15 @@ function resolvePrerequisiteLink(item: PrerequisiteItem): ResolvedLink | null {
     }
   }
 
-  const customHref = item.url?.trim() || item.href?.trim()
-  if (customHref) {
-    const external = isExternalUrl(customHref)
-    return {
-      href: customHref,
-      external,
-      newTab: item.newTab ?? external,
+  if (item.linkType === 'custom') {
+    const customHref = item.url?.trim()
+    if (customHref) {
+      const external = isExternalUrl(customHref)
+      return {
+        href: customHref,
+        external,
+        newTab: item.newTab ?? external,
+      }
     }
   }
 

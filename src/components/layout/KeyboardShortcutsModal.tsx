@@ -14,6 +14,7 @@ const SHORTCUTS: Array<{
   { keys: ['⌘ / Ctrl', 'K'], label: '打开全局双语搜索', scope: 'global' },
   { keys: ['B'], label: '切换阅读视图（原文 / 中文 / 双语）', scope: 'reading' },
   { keys: ['F'], label: '切换专注阅读模式（隐藏侧栏）', scope: 'reading' },
+  { keys: ['P'], label: '开启或退出拖拽框选钉住模式', scope: 'reading' },
   { keys: ['Alt', '←'], label: '返回刚才跳转前的位置', scope: 'reading' },
   { keys: ['['], label: '跳转到上一章', scope: 'series-chapter' },
   { keys: [']'], label: '跳转到下一章', scope: 'series-chapter' },
@@ -66,13 +67,9 @@ export function KeyboardShortcutsModal() {
       setOpen((prev) => !prev)
     }
 
-    const onOpenEvent = () => setOpen(true)
-
     window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('lib:open-shortcuts', onOpenEvent)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('lib:open-shortcuts', onOpenEvent)
     }
   }, [open])
 

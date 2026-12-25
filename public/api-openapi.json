@@ -100,7 +100,11 @@
                           "href": { "type": "string" },
                           "snippet": { "type": "string" },
                           "badge": { "type": "string" },
-                          "seriesTitle": { "type": "string" }
+                          "seriesTitle": { "type": "string" },
+                          "matchedField": {
+                            "type": "string",
+                            "enum": ["title", "originalTitle", "tags", "summary", "heading", "content", "code"]
+                          }
                         }
                       }
                     },
@@ -123,13 +127,20 @@
     },
     "/api/annotations": {
       "get": {
-        "summary": "List public highlights and annotations for an entry",
+        "summary": "List public highlights and annotations for an entry or series",
         "parameters": [
           {
             "name": "entrySlug",
             "in": "query",
-            "required": true,
-            "description": "Slug of the article or chapter.",
+            "required": false,
+            "description": "Slug of the article or chapter. Provide either entrySlug or seriesSlug.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "seriesSlug",
+            "in": "query",
+            "required": false,
+            "description": "Slug of the series to aggregate annotations across all chapters. Provide either entrySlug or seriesSlug.",
             "schema": { "type": "string" }
           }
         ],
@@ -149,7 +160,7 @@
             }
           },
           "400": {
-            "description": "Missing entrySlug parameter"
+            "description": "Missing entrySlug and seriesSlug parameters"
           }
         }
       }
@@ -165,6 +176,17 @@
             "required": true,
             "description": "Relative page path (e.g. /, /series, /articles/{slug}).",
             "schema": { "type": "string" }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "description": "Bilingual output mode for article and chapter pages.",
+            "schema": {
+              "type": "string",
+              "enum": ["zh", "en", "zh-en", "en-zh"],
+              "default": "zh"
+            }
           }
         ],
         "responses": {

@@ -42,10 +42,13 @@ Every public page URL supports HTTP content negotiation. Send \`Accept: text/mar
 
 \`\`\`bash
 curl -H "Accept: text/markdown" https://lib.xc2f.com/articles/<slug>
+curl -H "Accept: text/markdown" "https://lib.xc2f.com/articles/<slug>?mode=en"
 curl -H "Accept: text/markdown" https://lib.xc2f.com/series/<seriesSlug>
 curl -H "Accept: text/markdown" https://lib.xc2f.com/series/<seriesSlug>/<chapterSlug>
 curl -H "Accept: text/markdown" https://lib.xc2f.com/glossary
 \`\`\`
+
+For article and chapter pages, pass an optional \`mode\` parameter (\`zh\` | \`en\` | \`zh-en\` | \`en-zh\`, default \`zh\`).
 
 ## 4. Respect Content Signals
 

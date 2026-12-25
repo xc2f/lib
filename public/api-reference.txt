@@ -25,9 +25,10 @@ Public Annotations API
 ----------------------
 
 GET /api/annotations?entrySlug=<slug>
+GET /api/annotations?seriesSlug=<slug>
 
-Returns public highlights and notes associated with a published article or
-chapter slug.
+Returns public highlights and notes associated with a published article,
+chapter, or series slug (provide either entrySlug or seriesSlug).
 
 Markdown Content Negotiation
 ----------------------------
@@ -38,6 +39,8 @@ Send Accept: text/markdown to any public page URL (for example /, /series,
 frontmatter and an X-Markdown-Tokens header.
 
 You can also query GET /api/markdown?page=<path> with Accept: text/markdown.
+For article and chapter pages, pass an optional mode query parameter:
+- mode: zh (default) | en | zh-en | en-zh
 
 Availability
 ------------

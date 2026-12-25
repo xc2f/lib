@@ -25,7 +25,7 @@ interface BiCalloutViewProps {
   }
 }
 
-const VARIANT_CONFIG: Record<
+export const CALLOUT_VARIANT_META: Record<
   CalloutVariant,
   { label: string; borderClass: string }
 > = {
@@ -85,7 +85,7 @@ export function BiCalloutView({
   }, [expanded])
 
   const canToggle = (mode === 'zh' || mode === 'en') && hasEn
-  const config = VARIANT_CONFIG[variant] ?? VARIANT_CONFIG.note
+  const config = CALLOUT_VARIANT_META[variant] ?? CALLOUT_VARIANT_META.note
   const englishFirst = mode === 'en' || mode === 'en-zh'
   const showSecondary = englishFirst
     ? mode === 'en-zh' || (mode === 'en' && expanded)
@@ -247,11 +247,7 @@ export function BiCalloutView({
           data-ann-block={blockId}
           data-ann-lang={blockId ? 'zh' : undefined}
           data-reader-prose="callout-primary"
-          className={cn(
-            englishFirst
-              ? 'mt-3 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground'
-              : 'text-foreground/90',
-          )}
+          className="text-foreground/90"
         >
           {zhNode}
         </div>
@@ -270,12 +266,7 @@ export function BiCalloutView({
               data-ann-block={blockId}
               data-ann-lang={blockId ? (englishFirst ? 'zh' : 'en') : undefined}
               data-reader-prose="callout-secondary"
-              className={cn(
-                'mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground',
-                englishFirst
-                  ? '[&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground'
-                  : '',
-              )}
+              className="mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground"
             >
               {englishFirst ? zhNode : enNode}
             </div>

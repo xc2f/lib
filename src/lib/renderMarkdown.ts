@@ -85,8 +85,8 @@ function resolvePrerequisiteHref(
   siteUrl: string,
 ): string | null {
   if (item.linkType === 'none') return null
-  if (item.linkType === 'custom' || (!item.linkType && (item.url || item.href))) {
-    const raw = (item.url || item.href || '').trim()
+  if (item.linkType === 'custom') {
+    const raw = (item.url || '').trim()
     if (!raw) return null
     return /^https?:\/\//i.test(raw)
       ? raw

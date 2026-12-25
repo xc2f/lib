@@ -27,12 +27,8 @@ import {
   PRIVATE_BAR_STRIPE_STYLE,
   PRIVATE_DOT_STRIPE_STYLE,
 } from '@/lib/annotations'
-import { cn } from '@/lib/utils'
+import { clamp, cn } from '@/lib/utils'
 import type { LibAnnotation, LibAnnotationColor, LibAnnotationVisibility } from '@/types/cms'
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
-}
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect

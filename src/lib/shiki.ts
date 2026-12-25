@@ -130,7 +130,7 @@ function setCachedHighlight(key: string, html: string): void {
   highlightCache.set(key, html)
 }
 
-export function normalizeLanguage(language?: string | null): string {
+function normalizeLanguage(language?: string | null): string {
   if (!language) return 'plaintext'
   const lower = language.trim().toLowerCase()
   const mapped = LANGUAGE_ALIASES[lower] ?? lower

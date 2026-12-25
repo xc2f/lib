@@ -99,7 +99,7 @@ const themeInitScript = `
         document.documentElement.setAttribute('data-reader-font', prefs.fontSize);
       }
       var biMode = localStorage.getItem('lib-bilingual-mode');
-      var isBi = biMode === 'en-zh' || biMode === 'zh-en' || biMode === 'interlinear';
+      var isBi = biMode === 'en-zh' || biMode === 'zh-en';
       if (prefs && prefs.bilingualLayout === 'split' && isBi) {
         document.documentElement.classList.add('reader-bilingual-split');
       }

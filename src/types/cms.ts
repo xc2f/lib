@@ -129,13 +129,11 @@ export interface PrerequisiteItem {
   text: string
   linkType?: 'none' | 'reference' | 'custom' | null
   url?: string | null
-  href?: string | null
   newTab?: boolean | null
   reference?: PrerequisiteReference | null
 }
 
 export interface AiSummary {
-  regenerateFlag?: boolean | null
   tldr?: string | null
   prerequisites?: PrerequisiteItem[] | null
   keyTakeaways?: AiKeyTakeaway[] | null

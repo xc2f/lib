@@ -56,7 +56,6 @@ function formatLanguageLabel(language?: string): string {
 
 interface CodeBlockViewProps {
   blockId?: string
-  html?: string | null
   rawCode: string
   language: string
   filename?: string | null
@@ -65,7 +64,6 @@ interface CodeBlockViewProps {
 
 export function CodeBlockView({
   blockId,
-  html,
   rawCode,
   language,
   filename,
@@ -74,8 +72,8 @@ export function CodeBlockView({
   const pinnedCtx = useOptionalPinnedBlocks()
   const [copied, setCopied] = React.useState(false)
   const [wrapped, setWrapped] = React.useState(false)
-  const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(html || null)
-  const [shouldHighlight, setShouldHighlight] = React.useState(Boolean(html))
+  const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(null)
+  const [shouldHighlight, setShouldHighlight] = React.useState(false)
   const figureRef = React.useRef<HTMLElement | null>(null)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
   const highlightedMarkup = React.useMemo(
@@ -100,7 +98,7 @@ export function CodeBlockView({
   }
 
   React.useEffect(() => {
-    if (html || shouldHighlight || !rawCode) return
+    if (shouldHighlight || !rawCode) return
     const el = figureRef.current
     if (!el || typeof IntersectionObserver === 'undefined') {
       setShouldHighlight(true)
@@ -128,13 +126,9 @@ export function CodeBlockView({
       window.removeEventListener('beforeprint', onPreparePrint)
       window.removeEventListener('lib:prepare-print', onPreparePrint)
     }
-  }, [html, shouldHighlight, rawCode])
+  }, [shouldHighlight, rawCode])
 
   React.useEffect(() => {
-    if (html) {
-      setHighlightedHtml(html)
-      return
-    }
     if (!shouldHighlight || !rawCode) {
       return
     }
@@ -154,7 +148,7 @@ export function CodeBlockView({
     return () => {
       cancelled = true
     }
-  }, [html, shouldHighlight, rawCode, language])
+  }, [shouldHighlight, rawCode, language])
 
   const handleCopy = async () => {
     try {

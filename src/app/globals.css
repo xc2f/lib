@@ -42,10 +42,6 @@
 @layer base {
   :root {
     color-scheme: light;
-    --font-sans: var(--font-inter), 'PingFang SC', 'Hiragino Sans GB',
-      'Noto Sans SC', system-ui, -apple-system, sans-serif;
-    --font-serif: var(--font-newsreader), 'Lib CJK Serif', 'Songti SC',
-      'Source Han Serif SC', 'Noto Serif SC', 'STSong', Georgia, serif;
     --font-mono: var(--font-jetbrains-mono), ui-monospace,
       SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -335,23 +331,7 @@ html.dark .shiki-wrapper pre.shiki span {
   transition: none !important;
 }
 
-/* CSS Custom Highlight API — low-saturation mineral highlighter palette */
-::highlight(lib-hl-amber) {
-  background-color: rgba(224, 174, 68, 0.28);
-}
-::highlight(lib-hl-sage) {
-  background-color: rgba(107, 162, 126, 0.25);
-}
-::highlight(lib-hl-sky) {
-  background-color: rgba(93, 146, 196, 0.24);
-}
-::highlight(lib-hl-rose) {
-  background-color: rgba(206, 124, 138, 0.24);
-}
-::highlight(lib-hl-flash) {
-  background-color: rgba(224, 164, 54, 0.46);
-}
-::highlight(lib-hl-noted),
+/* CSS Custom Highlight API — glossary term dotted underline */
 ::highlight(lib-glossary-term) {
   text-decoration-line: underline;
   text-decoration-style: dotted;
@@ -359,27 +339,11 @@ html.dark .shiki-wrapper pre.shiki span {
   text-underline-offset: 3px;
 }
 
-.dark ::highlight(lib-hl-amber) {
-  background-color: rgba(221, 169, 75, 0.24);
-}
-.dark ::highlight(lib-hl-sage) {
-  background-color: rgba(112, 172, 134, 0.23);
-}
-.dark ::highlight(lib-hl-sky) {
-  background-color: rgba(104, 158, 210, 0.24);
-}
-.dark ::highlight(lib-hl-rose) {
-  background-color: rgba(212, 128, 142, 0.24);
-}
-.dark ::highlight(lib-hl-flash) {
-  background-color: rgba(224, 172, 68, 0.42);
-}
-.dark ::highlight(lib-hl-noted),
 .dark ::highlight(lib-glossary-term) {
   text-decoration-color: rgba(176, 168, 158, 0.58);
 }
 
-/* WebKit / fallback highlight overlay (uniform line height across wrapped lines) */
+/* Annotation highlight overlay (uniform line height across wrapped lines) */
 .lib-ann-overlay {
   position: absolute;
   inset: 0;

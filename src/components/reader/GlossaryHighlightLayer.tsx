@@ -11,7 +11,7 @@ import {
   compileGlossaryMatcher,
   type ReaderGlossaryTerm,
 } from '@/lib/glossaryHighlight'
-import { cn } from '@/lib/utils'
+import { clamp, cn } from '@/lib/utils'
 
 interface HighlightApiWindow extends Window {
   Highlight?: new (...ranges: AbstractRange[]) => Set<AbstractRange>
@@ -67,10 +67,6 @@ const GlossaryHighlightContext =
 
 export function useOptionalGlossary(): GlossaryHighlightContextValue | null {
   return React.useContext(GlossaryHighlightContext)
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
 }
 
 function isContainerCollapsed(el: HTMLElement): boolean {

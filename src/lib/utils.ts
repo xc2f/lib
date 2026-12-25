@@ -13,6 +13,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max)
+}
+
+export function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export function formatDate(dateStr?: string | null): string {
   if (!dateStr) return ''
   const date = new Date(dateStr)
@@ -24,7 +32,7 @@ export function formatDate(dateStr?: string | null): string {
   }).format(date)
 }
 
-export function slugifyHeading(text: string): string {
+function slugifyHeading(text: string): string {
   const trimmed = text.trim()
   if (!trimmed) return ''
 
@@ -87,7 +95,7 @@ export function extractToc(blocks: ContentBlock[] = []): TocItem[] {
   return items
 }
 
-export function sortChapters(chapters: LibEntry[]): LibEntry[] {
+function sortChapters(chapters: LibEntry[]): LibEntry[] {
   return [...chapters].sort((a, b) => {
     const orderA = a.chapterOrder ?? 10
     const orderB = b.chapterOrder ?? 10

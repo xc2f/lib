@@ -104,7 +104,7 @@ const LINKED_OR_PLAIN_IMAGE_RE = new RegExp(
   'g',
 )
 
-export function normalizeMarkdownImageSrc(rawSrc: string): string {
+function normalizeMarkdownImageSrc(rawSrc: string): string {
   const trimmed = rawSrc.trim()
   if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
     return trimmed.slice(1, -1).trim()
@@ -134,7 +134,7 @@ export function parseStandaloneFigureMarkdown(
 /**
  * Extracts all normalized image URLs referenced in a Markdown snippet.
  */
-export function extractMarkdownImageSrcs(markdown?: string | null): Set<string> {
+function extractMarkdownImageSrcs(markdown?: string | null): Set<string> {
   const srcs = new Set<string>()
   if (!markdown || !markdown.includes('![')) return srcs
 

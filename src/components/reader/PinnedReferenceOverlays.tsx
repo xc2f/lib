@@ -24,7 +24,7 @@ import {
 import { PinnedReferenceList } from '@/components/reader/PinnedReferenceList'
 import { PinnedStorageManagerModal } from '@/components/reader/PinnedStorageManagerModal'
 import { captureSelectionAnchor } from '@/lib/annotations'
-import { cn } from '@/lib/utils'
+import { clamp, cn } from '@/lib/utils'
 
 interface SelectionDraft {
   text: string
@@ -36,10 +36,6 @@ interface SelectionDraft {
     width: number
     viewportTop: number
   }
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
 }
 
 function isInsideAnnotationUi(target: EventTarget | null): boolean {

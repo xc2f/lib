@@ -45,7 +45,7 @@
 
 - CMS 类型定义集中在 `src/types/cms.ts`，查询封装在 `src/lib/cms.ts`。
 - `prerequisites` 支持 Payload 三种链接模式：`linkType: 'reference' | 'custom' | 'none'`，关联文档位于 `reference: { relationTo, value }`；`getSeriesBySlug` 与 `getEntryBySlug` 需保持 `depth: 2` 以解析章节所属专题 `series.slug`。
-- 搜索接口 `src/app/api/search/route.ts` 内置中英文分词与相关性打分；全局搜索弹窗可通过 `openGlobalSearch(query)` 触发。
+- 搜索接口 `src/app/api/search/route.ts` 代理至主站 CMS `/api/lib/search`（`searchLibCms`）；全局搜索弹窗可通过 `src/components/search/events.ts` 导出的 `openGlobalSearch(query)` 触发。
 
 ## 验证命令
 

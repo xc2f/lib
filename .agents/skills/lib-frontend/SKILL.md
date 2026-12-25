@@ -13,16 +13,16 @@ description: >-
 
 ## 关键目录结构
 
-- `src/app/` — App Router 页面与 API 路由（`/series`、`/articles`、`/topics`、`/glossary`、`/api/search`、`/api/revalidate`、`/api/annotations/*`、`/api/markdown`、`/api/health`）
+- `src/app/` — App Router 页面与 API 路由（`/series`、`/articles`、`/topics`、`/glossary`、`/rss.xml`、`/llms.txt`、`/api/search`、`/api/revalidate`、`/api/annotations/*`、`/api/markdown`、`/api/og`、`/api/health`）
 - `src/components/reader/` — 阅读器核心组件：
   - 正文渲染：`BiRenderer`、`BiRendererClient`、`BiParagraphView`、`BiHeadingView`、`BiCalloutView`、`CodeBlockView`、`MathBlockView`、`FigureBlockView`、`InlineMarkdown`、`ClientRichMarkdown`、`FootnoteAnchor`
-  - 导读与元信息：`AiSummaryCard`、`SourceMetaCard`、`PrerequisiteChip`
+  - 导读、偏好与元信息：`AiSummaryCard`、`SourceMetaCard`、`PrerequisiteChip`、`ReaderPreferencesProvider`、`ReaderSidebarControls`、`ArticleFooterActions`、`ReadingHistoryTracker`
   - 划线笔记：`AnnotationProvider`、`AnnotationLayer`、`AnnotationList`
   - 钉住对照：`PinnedBlocksProvider`、`PinnedReferenceList`、`PinnedReferenceOverlays`、`PinnedStorageManagerModal`
   - 术语与导航：`GlossaryHighlightLayer`、`ReaderSidebarPanel`、`TableOfContents`、`SeriesSidebar`、`SeriesChapterShell`、`SeriesDirectoryWorkspace`、`SeriesReadingProgress`、`MobileReaderDock`
-- `src/components/layout/` — 全局框架（`SiteHeader`、`SiteFooter`、`ThemeProvider`、`BackToTop`）
-- `src/components/search/` — 全局双语搜索弹窗（`CommandSearch`，导出 `openGlobalSearch`）
-- `src/lib/` — 数据与渲染工具（`cms.ts`、`domains.ts`、`markdown.ts`、`shiki.ts`、`katex.ts`、`annotations.ts`、`annotation-auth.ts`、`pinned-storage.ts`、`glossaryHighlight.ts`、`footnotes.ts`、`internalLinks.ts`、`reading-progress.ts`、`renderMarkdown.ts`、`utils.ts`）
+- `src/components/layout/` — 全局框架（`SiteHeader`、`SiteFooter`、`ThemeProvider`、`BackToTop`、`NavigationProgress`、`KeyboardShortcutsModal`）
+- `src/components/search/` — 全局双语搜索弹窗（`CommandSearch`，事件与触发函数位于 `events.ts`）
+- `src/lib/` — 数据与渲染工具（`cms.ts`、`domains.ts`、`markdown.ts`、`shiki.ts`、`katex.ts`、`katex-css.ts`、`annotations.ts`、`annotation-auth.ts`、`pinned-storage.ts`、`glossaryHighlight.ts`、`footnotes.ts`、`internalLinks.ts`、`reading-progress.ts`、`renderMarkdown.ts`、`markdownNegotiation.ts`、`rss.ts`、`agentSkills.ts`、`utils.ts`）
 - `src/types/cms.ts` — Payload CMS 文档与区块类型定义
 
 ## UI 视觉与排版体系（精装纸墨学术感）
@@ -89,8 +89,8 @@ description: >-
 
 ### 4. 调整前置知识、搜索与术语联动
 
-1. `PrerequisiteChip` 按顺序解析：`linkType === 'none'` 回退搜索；`reference` 解析站内文章/章节/专题/术语并显示 `→`；`url`/`href` 外链显示 `↗`；其余点击调用 `openGlobalSearch(label)`，按住修饰键或中键打开 `/glossary?q=...`。
-2. 修改搜索逻辑时同步检查 `src/app/api/search/route.ts` 的分词规则（`extractSearchTokens`）与打分函数，以及 `CommandSearch.tsx` 的统一键盘导航（含 `recentHistory`）、移动端 `pt-4 sm:pt-[11vh]` + `max-h-[min(60dvh,420px)]` 软键盘适配与无结果兜底。
+1. `PrerequisiteChip` 严格按 `linkType` 解析：`reference` 解析站内文章/章节/专题/术语并显示 `→`；`custom` 读取 `url`（外链显示 `↗`）；`none` 或缺失链接点击调用 `openGlobalSearch(label)`，按住修饰键或中键打开 `/glossary?q=...`。
+2. `src/app/api/search/route.ts` 代理至主站 CMS `/api/lib/search`（`searchLibCms`），本地仅负责结果归一化、类型标签与兜底推荐；修改搜索 UI 时同步检查 `CommandSearch.tsx` 的统一键盘导航（含 `recentHistory`）、移动端 `pt-4 sm:pt-[11vh]` + `max-h-[min(60dvh,420px)]` 软键盘适配与无结果兜底。
 
 ### 5. 修改文案、微标签与主题
 

@@ -1,8 +1,8 @@
 import type { PinnedBlockItem, PinnedScope } from '@/components/reader/PinnedBlocksProvider'
 
 export const PINNED_STORAGE_PREFIX = 'lib-pinned-blocks:'
-export const PINNED_SOFT_LIMIT_BYTES = 1.5 * 1024 * 1024 // 1.5 MB for pinned blocks
-export const TOTAL_STORAGE_SOFT_LIMIT_BYTES = 3.5 * 1024 * 1024 // 3.5 MB for entire origin
+const PINNED_SOFT_LIMIT_BYTES = 1.5 * 1024 * 1024 // 1.5 MB for pinned blocks
+const TOTAL_STORAGE_SOFT_LIMIT_BYTES = 3.5 * 1024 * 1024 // 3.5 MB for entire origin
 
 export interface StoredPinnedScopeRecord {
   scopeType: PinnedScope
@@ -56,7 +56,7 @@ export function normalizePinnedOrder(items: PinnedBlockItem[]): PinnedBlockItem[
   )
 }
 
-export function isQuotaExceededError(err: unknown): boolean {
+function isQuotaExceededError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false
   const e = err as { name?: string; code?: number }
   return (
@@ -67,7 +67,7 @@ export function isQuotaExceededError(err: unknown): boolean {
   )
 }
 
-export function isValidPinnedItem(entry: unknown): entry is PinnedBlockItem {
+function isValidPinnedItem(entry: unknown): entry is PinnedBlockItem {
   if (!entry || typeof entry !== 'object') return false
   const item = entry as Partial<PinnedBlockItem>
   return (
@@ -131,7 +131,7 @@ export function readPinnedScopeItems(storageKey: string): PinnedBlockItem[] {
   }
 }
 
-export function estimateStringBytes(value: string): number {
+function estimateStringBytes(value: string): number {
   return value.length * 2
 }
 

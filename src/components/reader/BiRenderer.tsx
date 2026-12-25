@@ -25,7 +25,7 @@ export async function BiRenderer({ blocks, domain }: BiRendererProps) {
   if (!blocks || blocks.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-        本文尚未录入正文内容区块。
+        本文暂无正文内容。
       </div>
     )
   }

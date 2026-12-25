@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     const data = await res.json().catch(() => ({ docs: [], totalDocs: 0 }))
     return NextResponse.json(data, { status: res.status })
   } catch {
-    return NextResponse.json({ error: '无法连接主站 CMS' }, { status: 502 })
+    return NextResponse.json({ error: '无法连接划线笔记服务' }, { status: 502 })
   }
 }
 

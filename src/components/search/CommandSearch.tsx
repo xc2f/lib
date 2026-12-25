@@ -18,15 +18,12 @@ import * as React from 'react'
 
 import type { SearchResultItem } from '@/app/api/search/route'
 import { startNavigationProgress } from '@/components/layout/NavigationProgress'
-import { OPEN_SEARCH_EVENT, openGlobalSearch } from '@/components/search/events'
 import { getDomainMeta } from '@/lib/domains'
 import {
   getReadingHistory,
   type ReadingHistoryItem,
 } from '@/lib/reading-progress'
 import { cn } from '@/lib/utils'
-
-export { OPEN_SEARCH_EVENT, openGlobalSearch }
 
 interface CommandSearchProps {
   open: boolean

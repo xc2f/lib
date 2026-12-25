@@ -20,6 +20,7 @@ import * as React from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import { CALLOUT_VARIANT_META } from '@/components/reader/BiCalloutView'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import {
   type PinnedBlockItem,
@@ -29,24 +30,6 @@ import { stripInlineMarkdown } from '@/lib/markdown'
 import { formatStorageBytes } from '@/lib/pinned-storage'
 import { cn } from '@/lib/utils'
 import type { CalloutVariant, HeadingLevel } from '@/types/cms'
-
-const CALLOUT_PREVIEW_META: Record<
-  CalloutVariant,
-  { label: string; borderClass: string }
-> = {
-  note: {
-    label: '提示',
-    borderClass: 'border-l-teal-700/65 dark:border-l-teal-400/65',
-  },
-  warning: {
-    label: '注意',
-    borderClass: 'border-l-amber-600/75 dark:border-l-amber-400/70',
-  },
-  translator: {
-    label: '译者按',
-    borderClass: 'border-l-foreground/45',
-  },
-}
 
 /** Remove raw `[^id]` footnote tokens outside inline code spans in pinned previews. */
 function cleanPinnedFootnoteRefs(markdown: string): string {
@@ -152,7 +135,6 @@ function PinnedCodePreview({
   language: string
   filename?: string | null
   caption?: string | null
-  wide?: boolean
 }) {
   const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
@@ -422,7 +404,7 @@ function PinnedCalloutPreview({
   zh: string
   en?: string | null
 }) {
-  const meta = CALLOUT_PREVIEW_META[variant] ?? CALLOUT_PREVIEW_META.note
+  const meta = CALLOUT_VARIANT_META[variant] ?? CALLOUT_VARIANT_META.note
   return (
     <div
       className={cn(
@@ -500,7 +482,6 @@ function PinnedPayloadContent({
         language={payload.language}
         filename={payload.filename}
         caption={payload.caption}
-        wide={wide}
       />
     )
   }

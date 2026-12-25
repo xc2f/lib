@@ -1,6 +1,6 @@
 'use client'
 
-import { Columns2, Maximize2, Minimize2, Rows2 } from 'lucide-react'
+import { Columns2, Minimize2, Rows2 } from 'lucide-react'
 import * as React from 'react'
 
 import {
@@ -197,108 +197,42 @@ const FONT_OPTIONS: Array<{ value: ReaderFontSize; label: string }> = [
 ]
 
 interface ReaderPreferencesControlsProps {
-  variant?: 'panel' | 'compact'
   className?: string
 }
 
 export function ReaderPreferencesControls({
-  variant = 'panel',
   className,
 }: ReaderPreferencesControlsProps) {
-  const { fontSize, setFontSize, focusMode, toggleFocusMode } =
-    useReaderPreferences()
-
-  if (variant === 'compact') {
-    return (
-      <div className={cn('space-y-1.5', className)}>
-        <div className="text-xs font-medium text-muted-foreground">字号</div>
-        <div
-          role="radiogroup"
-          aria-label="正文字号"
-          className="lib-surface-recessed grid w-full grid-cols-3 gap-1 rounded-lg p-1"
-        >
-          {FONT_OPTIONS.map((opt) => {
-            const active = fontSize === opt.value
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setFontSize(opt.value)}
-                className={cn(
-                  'min-h-10 rounded-md px-2.5 py-2 text-xs font-medium transition-colors',
-                  active
-                    ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
-                    : 'text-muted-foreground hover:bg-card/55 hover:text-foreground',
-                )}
-              >
-                {opt.label}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    )
-  }
+  const { fontSize, setFontSize } = useReaderPreferences()
 
   return (
-    <div className={cn('mt-2.5 space-y-2 text-[11px]', className)}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-muted-foreground">字号</span>
-        <div
-          role="radiogroup"
-          aria-label="正文字号"
-          className="lib-surface-recessed inline-grid grid-cols-3 gap-0.5 rounded-lg p-0.5"
-        >
-          {FONT_OPTIONS.map((opt) => {
-            const active = fontSize === opt.value
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setFontSize(opt.value)}
-                className={cn(
-                  'h-6 min-w-[32px] rounded-[6px] px-2 font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                  active
-                    ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {opt.label}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="hidden items-center justify-between gap-2 lg:flex">
-        <div className="flex items-center gap-1.5 font-medium text-muted-foreground">
-          <span>专注</span>
-          <kbd
-            title="按 F 键切换专注阅读模式"
-            className="rounded border border-border bg-card px-1 py-[1px] font-mono text-[10px] font-normal leading-none text-muted-foreground shadow-[0_1px_0_rgba(28,24,18,0.08)]"
-          >
-            F
-          </kbd>
-        </div>
-        <button
-          type="button"
-          onClick={toggleFocusMode}
-          aria-pressed={focusMode}
-          title={focusMode ? '退出专注阅读模式 (F)' : '隐藏侧栏，专注阅读 (F)'}
-          className={cn(
-            'inline-flex h-6 items-center gap-1 rounded-[6px] border px-2 font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-            focusMode
-              ? 'border-primary/35 bg-primary/[0.08] text-primary'
-              : 'border-border/80 bg-card/70 text-muted-foreground hover:border-foreground/20 hover:bg-card hover:text-foreground',
-          )}
-        >
-          <Maximize2 className="h-3 w-3" strokeWidth={1.75} />
-          <span>{focusMode ? '已开启' : '沉浸宽栏'}</span>
-        </button>
+    <div className={cn('space-y-1.5', className)}>
+      <div className="text-xs font-medium text-muted-foreground">字号</div>
+      <div
+        role="radiogroup"
+        aria-label="正文字号"
+        className="lib-surface-recessed grid w-full grid-cols-3 gap-1 rounded-lg p-1"
+      >
+        {FONT_OPTIONS.map((opt) => {
+          const active = fontSize === opt.value
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setFontSize(opt.value)}
+              className={cn(
+                'min-h-10 rounded-md px-2.5 py-2 text-xs font-medium transition-colors',
+                active
+                  ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
+                  : 'text-muted-foreground hover:bg-card/55 hover:text-foreground',
+              )}
+            >
+              {opt.label}
+            </button>
+          )
+        })}
       </div>
     </div>
   )

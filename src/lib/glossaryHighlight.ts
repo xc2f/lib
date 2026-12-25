@@ -1,3 +1,4 @@
+import { escapeRegExp } from '@/lib/utils'
 import type { ContentBlock, LibDomain, LibGlossary } from '@/types/cms'
 
 export interface ReaderGlossaryTerm {
@@ -20,10 +21,6 @@ export interface CompiledGlossaryMatcher {
   scanRegex: RegExp
   resolveMatch: (matchedText: string) => ReaderGlossaryTerm | null
   termCount: number
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 /**
