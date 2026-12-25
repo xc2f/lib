@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import { startNavigationProgress } from '@/components/layout/NavigationProgress'
+import { ReaderFocusFloatingBar } from '@/components/reader/ReaderPreferencesProvider'
 import {
   SeriesCollapsedBar,
   SeriesMobileNavBar,
@@ -139,6 +140,7 @@ export function SeriesChapterShell({
           </div>
         </div>
       </div>
+      <ReaderFocusFloatingBar />
     </>
   )
 }

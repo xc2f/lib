@@ -12,7 +12,11 @@ import { BiHeadingView } from '@/components/reader/BiHeadingView'
 import { BiParagraphView } from '@/components/reader/BiParagraphView'
 import { CodeBlockView } from '@/components/reader/CodeBlockView'
 import { BilingualFigureView, FigureBlockView } from '@/components/reader/FigureBlockView'
-import { FootnoteBackLink } from '@/components/reader/FootnoteAnchor'
+import {
+  FootnoteBackLink,
+  type FootnotePreviewEntry,
+  FootnotePreviewProvider,
+} from '@/components/reader/FootnoteAnchor'
 import { GlossaryHighlightProvider } from '@/components/reader/GlossaryHighlightLayer'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
@@ -20,6 +24,7 @@ import {
   type PinnedBlockDraft,
   useOptionalPinnedBlocks,
 } from '@/components/reader/PinnedBlocksProvider'
+import { useReaderPreferences } from '@/components/reader/ReaderPreferencesProvider'
 import { parseFootnoteDefinition } from '@/lib/footnotes'
 import type { ReaderGlossaryTerm } from '@/lib/glossaryHighlight'
 import {
@@ -341,32 +346,33 @@ function FootnoteBlockView({
   const secondary = showBoth ? (englishFirst ? zhNode : enNode) : undefined
 
   return (
-    <aside
-      id={`fn-${id}`}
-      data-block-id={blockId}
-      className={
-        isFirstInGroup
-          ? 'mt-12 scroll-mt-24 border-t border-border/70 pt-5'
-          : 'mt-2.5 scroll-mt-24'
-      }
-    >
+    <>
       {isFirstInGroup && (
-        <div className="mb-3 text-xs font-medium text-muted-foreground/80">
-          {englishFirst ? 'Notes' : '注释'}
+        <div
+          data-footnote-heading="true"
+          className="mt-12 border-t border-border/70 pt-5 text-xs font-medium text-muted-foreground/80"
+        >
+          注释
         </div>
       )}
-      <div className="flex items-baseline gap-2.5 text-[13.5px] leading-relaxed text-muted-foreground">
-        <FootnoteBackLink id={id} number={number} />
-        <div className="min-w-0 flex-1 space-y-1 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/35 [&_a]:underline-offset-4 hover:[&_a]:decoration-primary">
-          {primary && <div>{primary}</div>}
-          {secondary && (
-            <div className="text-xs leading-relaxed text-muted-foreground/75">
-              {secondary}
-            </div>
-          )}
+      <aside
+        id={`fn-${id}`}
+        data-block-id={blockId}
+        className={isFirstInGroup ? 'mt-3 scroll-mt-24' : 'mt-2.5 scroll-mt-24'}
+      >
+        <div className="flex items-baseline gap-2.5 text-[13.5px] leading-relaxed text-muted-foreground">
+          <FootnoteBackLink id={id} number={number} />
+          <div className="min-w-0 flex-1 space-y-1 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/35 [&_a]:underline-offset-4 hover:[&_a]:decoration-primary">
+            {primary && <div>{primary}</div>}
+            {secondary && (
+              <div className="text-xs leading-relaxed text-muted-foreground/75">
+                {secondary}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   )
 }
 
@@ -378,9 +384,35 @@ export function BiRendererClient({
   glossaryTerms,
 }: BiRendererClientProps) {
   const { mode } = useBilingualMode()
+  const { fontSize, bilingualLayout, focusMode } = useReaderPreferences()
   const pinnedCtx = useOptionalPinnedBlocks()
   const modeRef = React.useRef(mode)
   modeRef.current = mode
+
+  const footnoteEntries = React.useMemo(() => {
+    const map: Record<string, FootnotePreviewEntry> = {}
+    for (const block of blocks) {
+      if (block.blockType !== 'biParagraph') continue
+      if (block.translatorNote && block.translatorNote.trim()) continue
+      const zhFnDef = parseFootnoteDefinition(block.zh)
+      const enFnDef =
+        block.en && block.en.trim() ? parseFootnoteDefinition(block.en) : null
+      const fnId = zhFnDef?.id ?? enFnDef?.id
+      if (!fnId) continue
+      map[fnId] = {
+        id: fnId,
+        number: footnoteNumbers?.[fnId] ?? 1,
+        zh: zhFnDef?.body,
+        en: enFnDef?.body,
+      }
+    }
+    return map
+  }, [blocks, footnoteNumbers])
+
+  const renderFootnoteBody = React.useCallback(
+    (content: string) => <InlineMarkdown content={content} inline />,
+    [],
+  )
 
   const [mounted, setMounted] = React.useState(false)
   const containerRef = React.useRef<HTMLDivElement>(null)
@@ -491,7 +523,7 @@ export function BiRendererClient({
     }
 
     return cleanupAll
-  }, [mode])
+  }, [mode, fontSize, bilingualLayout, focusMode])
 
   // Register structured block metadata so marquee box-selection can package any combination of blocks
   const registerBlockCatalog = pinnedCtx?.registerBlockCatalog
@@ -840,6 +872,10 @@ export function BiRendererClient({
 
   return (
     <div ref={containerRef} className="bi-article-content relative">
+      <FootnotePreviewProvider
+        entries={footnoteEntries}
+        renderBody={renderFootnoteBody}
+      >
       <GlossaryHighlightProvider
         terms={glossaryTerms}
         containerRef={containerRef}
@@ -1079,6 +1115,7 @@ export function BiRendererClient({
         }
       })}
       </GlossaryHighlightProvider>
+      </FootnotePreviewProvider>
     </div>
   )
 }

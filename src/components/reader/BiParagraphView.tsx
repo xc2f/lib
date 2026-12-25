@@ -184,7 +184,7 @@ export function BiParagraphView({
         )}
 
         {(canToggle || canPin) && (
-          <div className="absolute right-full top-0.5 hidden flex-col gap-0.5 pr-2 lg:inline-flex">
+          <div className="lib-print-hidden absolute right-full top-0.5 hidden flex-col gap-0.5 pr-2 lg:inline-flex">
             {canToggle && (
               <button
                 type="button"

@@ -150,7 +150,7 @@ export function BiCalloutView({
             aria-label={pinned ? '取消钉住提示框' : '钉住提示框以便对照'}
             title={pinned ? '取消钉住' : '钉住对照'}
             className={cn(
-              'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:hidden',
+              'lib-print-hidden inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:hidden',
               pinned
                 ? 'bg-primary/[0.08] text-primary'
                 : 'text-muted-foreground/75 hover:text-primary',
@@ -162,7 +162,7 @@ export function BiCalloutView({
       </div>
 
       {(canToggle || (blockId && pinnedCtx && pinContent)) && (
-        <div className="absolute right-3 top-2.5 hidden items-center gap-1 lg:inline-flex">
+        <div className="lib-print-hidden absolute right-3 top-2.5 hidden items-center gap-1 lg:inline-flex">
           {blockId && pinnedCtx && pinContent && (
             <button
               type="button"

@@ -3,15 +3,12 @@
 import { ChevronDown, ListTree } from 'lucide-react'
 import * as React from 'react'
 
-import {
-  BilingualModeSwitcher,
-  useBilingualMode,
-} from '@/components/bilingual/BilingualProvider'
+import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { AnnotationList } from '@/components/reader/AnnotationList'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
 import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import { PinnedReferenceList } from '@/components/reader/PinnedReferenceList'
-import { ReaderPreferencesControls } from '@/components/reader/ReaderPreferencesProvider'
+import { ReaderSidebarControls } from '@/components/reader/ReaderSidebarControls'
 import { TableOfContents } from '@/components/reader/TableOfContents'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
@@ -216,8 +213,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
   return (
     <aside className={cn('flex max-h-[calc(100vh-7.5rem)] flex-col', className)}>
       <div className="shrink-0">
-        <BilingualModeSwitcher variant="panel" />
-        <ReaderPreferencesControls />
+        <ReaderSidebarControls />
       </div>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col">

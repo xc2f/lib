@@ -12,6 +12,7 @@ export const BEFORE_BILINGUAL_MODE_CHANGE_EVENT = 'lib:before-bilingual-mode-cha
 export const SCROLL_ANCHOR_ADJUSTED_EVENT = 'lib:scroll-anchor-adjusted'
 
 const STORAGE_KEY = 'lib-bilingual-mode'
+const BILINGUAL_ORDER_STORAGE_KEY = 'lib-bilingual-order'
 
 export const BILINGUAL_MODES: Array<{
   value: BilingualMode
@@ -51,8 +52,11 @@ const BILINGUAL_ORDERS = [
   { value: 'zh-en', label: '中文在上' },
 ] as const
 
+export type BilingualOrderMode = 'en-zh' | 'zh-en'
+
 interface BilingualContextValue {
   mode: BilingualMode
+  lastBilingualMode: BilingualOrderMode
   setMode: (mode: BilingualMode) => void
   cycleMode: () => void
   hydrated: boolean
@@ -60,6 +64,7 @@ interface BilingualContextValue {
 
 const BilingualContext = React.createContext<BilingualContextValue>({
   mode: 'zh',
+  lastBilingualMode: 'zh-en',
   setMode: () => {},
   cycleMode: () => {},
   hydrated: false,
@@ -67,6 +72,10 @@ const BilingualContext = React.createContext<BilingualContextValue>({
 
 function isValidMode(v: string | null): v is BilingualMode {
   return v === 'zh' || v === 'en' || v === 'en-zh' || v === 'zh-en'
+}
+
+function isBilingualOrderMode(v: string | null): v is BilingualOrderMode {
+  return v === 'en-zh' || v === 'zh-en'
 }
 
 function browserPrefersChinese(): boolean {
@@ -79,31 +88,48 @@ function getBrowserDefaultMode(): BilingualMode {
   return browserPrefersChinese() ? 'zh' : 'en'
 }
 
-function getBrowserDefaultBilingualMode(): BilingualMode {
+export function getBrowserDefaultBilingualMode(): BilingualOrderMode {
   return browserPrefersChinese() ? 'zh-en' : 'en-zh'
 }
 
 export function BilingualProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = React.useState<BilingualMode>('zh')
+  const [lastBilingualMode, setLastBilingualMode] =
+    React.useState<BilingualOrderMode>('zh-en')
   const [hydrated, setHydrated] = React.useState(false)
   const modeRef = React.useRef<BilingualMode>(mode)
   modeRef.current = mode
+  const lastBilingualModeRef = React.useRef<BilingualOrderMode>(lastBilingualMode)
+  lastBilingualModeRef.current = lastBilingualMode
 
   React.useEffect(() => {
     const browserDefault = getBrowserDefaultMode()
+    const browserDefaultBilingual = getBrowserDefaultBilingualMode()
     let resolved: BilingualMode = browserDefault
+    let resolvedOrder: BilingualOrderMode = browserDefaultBilingual
     try {
+      const savedOrder = window.localStorage.getItem(BILINGUAL_ORDER_STORAGE_KEY)
+      if (isBilingualOrderMode(savedOrder)) {
+        resolvedOrder = savedOrder
+      }
       const saved = window.localStorage.getItem(STORAGE_KEY)
-      if (isValidMode(saved)) resolved = saved
-      else if (saved === 'interlinear') {
-        resolved = getBrowserDefaultBilingualMode()
+      if (isValidMode(saved)) {
+        resolved = saved
+        if (isBilingualOrderMode(saved)) {
+          resolvedOrder = saved
+        }
+      } else if (saved === 'interlinear') {
+        resolved = resolvedOrder
       }
     } catch {
       // Ignore storage access errors
       resolved = browserDefault
+      resolvedOrder = browserDefaultBilingual
     }
     modeRef.current = resolved
+    lastBilingualModeRef.current = resolvedOrder
     setModeState(resolved)
+    setLastBilingualMode(resolvedOrder)
     setHydrated(true)
   }, [])
 
@@ -111,6 +137,10 @@ export function BilingualProvider({ children }: { children: React.ReactNode }) {
     const prev = modeRef.current
     if (prev === next) return
     modeRef.current = next
+    if (isBilingualOrderMode(next)) {
+      lastBilingualModeRef.current = next
+      setLastBilingualMode(next)
+    }
     window.dispatchEvent(
       new CustomEvent(BEFORE_BILINGUAL_MODE_CHANGE_EVENT, {
         detail: { from: prev, to: next },
@@ -119,15 +149,18 @@ export function BilingualProvider({ children }: { children: React.ReactNode }) {
     setModeState(next)
     try {
       window.localStorage.setItem(STORAGE_KEY, next)
+      if (isBilingualOrderMode(next)) {
+        window.localStorage.setItem(BILINGUAL_ORDER_STORAGE_KEY, next)
+      }
     } catch {
       // Ignore storage write errors
     }
   }, [])
 
   const cycleMode = React.useCallback(() => {
-    const modes: BilingualMode[] = ['en', 'zh', 'en-zh', 'zh-en']
     const prev = modeRef.current
-    const next = modes[(modes.indexOf(prev) + 1) % modes.length]
+    const next: BilingualMode =
+      prev === 'en' ? 'zh' : prev === 'zh' ? lastBilingualModeRef.current : 'en'
     setMode(next)
   }, [setMode])
 
@@ -153,8 +186,8 @@ export function BilingualProvider({ children }: { children: React.ReactNode }) {
   }, [cycleMode])
 
   const value = React.useMemo(
-    () => ({ mode, setMode, cycleMode, hydrated }),
-    [mode, setMode, cycleMode, hydrated],
+    () => ({ mode, lastBilingualMode, setMode, cycleMode, hydrated }),
+    [mode, lastBilingualMode, setMode, cycleMode, hydrated],
   )
 
   return <BilingualContext.Provider value={value}>{children}</BilingualContext.Provider>
@@ -173,7 +206,7 @@ export function BilingualModeSwitcher({
   variant = 'compact',
   className,
 }: BilingualModeSwitcherProps) {
-  const { mode, setMode } = useBilingualMode()
+  const { mode, lastBilingualMode, setMode } = useBilingualMode()
   const { bilingualLayout, setBilingualLayout } = useReaderPreferences()
   const isSplit = bilingualLayout === 'split'
   const bilingualOrderOptions = isSplit
@@ -187,7 +220,7 @@ export function BilingualModeSwitcher({
     if (next === 'translation') setMode('zh')
     else if (next === 'original') setMode('en')
     else if (mode !== 'en-zh' && mode !== 'zh-en') {
-      setMode(getBrowserDefaultBilingualMode())
+      setMode(lastBilingualMode)
     }
   }
 

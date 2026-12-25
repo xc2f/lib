@@ -12,15 +12,16 @@ import { BiRenderer } from '@/components/reader/BiRenderer'
 import { MobileReaderDock } from '@/components/reader/MobileReaderDock'
 import { PinnedBlocksProvider } from '@/components/reader/PinnedBlocksProvider'
 import { PinnedReferenceOverlays } from '@/components/reader/PinnedReferenceOverlays'
+import { ReaderFocusFloatingBar } from '@/components/reader/ReaderPreferencesProvider'
 import { ReaderSidebarPanel } from '@/components/reader/ReaderSidebarPanel'
 import { ReadingHistoryTracker } from '@/components/reader/ReadingHistoryTracker'
 import { SourceMetaCard } from '@/components/reader/SourceMetaCard'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
 import { extractBlockOrder } from '@/lib/annotations'
 import {
-  getArticles,
   getEntryBySlug,
   getPublicAnnotationsByEntrySlug,
+  getRelatedArticles,
 } from '@/lib/cms'
 import { getDomainMeta } from '@/lib/domains'
 import { extractToc, formatDate } from '@/lib/utils'
@@ -74,11 +75,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
   }
 
   const [relatedArticles, initialAnnotations] = await Promise.all([
-    getArticles({
-      domain: entry.domain,
-      excludeSlug: entry.slug,
-      limit: 4,
-    }),
+    getRelatedArticles(entry, 4),
     getPublicAnnotationsByEntrySlug(entry.slug),
   ])
 
@@ -106,7 +103,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         domain={entry.domain}
       />
       <div className="lib-container pb-24 pt-6 lg:pb-10">
-      <div className="lib-print-hidden mx-auto mb-4 max-w-[760px] sm:mb-5 lg:mx-0 lg:max-w-none">
+      <div className="lib-article-back lib-print-hidden mx-auto mb-4 max-w-[760px] sm:mb-5 lg:mx-0 lg:max-w-none">
         <Link
           href="/articles"
           prefetch={false}
@@ -118,8 +115,8 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
       </div>
 
       {/* Keep a focused reading column and align the right rail with the header search bar */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_332px] xl:grid-cols-[minmax(0,760px)_332px] xl:gap-11">
-        <article className="mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">
+      <div className="lib-article-grid grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_332px] xl:grid-cols-[minmax(0,760px)_332px] xl:gap-11">
+        <article className="lib-article-main mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">
           <header className="space-y-3 border-b border-border/80 pb-5 sm:pb-6">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Link
@@ -186,7 +183,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
             <section className="lib-print-hidden mt-16 space-y-2 border-t border-border pt-10">
               <div className="flex items-baseline justify-between pb-2">
                 <h2 className="text-base font-semibold tracking-[-0.015em] text-foreground">
-                  同领域延伸阅读 · {domain.label}
+                  延伸阅读 · {domain.label}
                 </h2>
                 <Link
                   href={`/topics/${entry.domain}`}
@@ -206,13 +203,14 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           )}
         </article>
 
-        <div className="hidden h-full lg:block">
+        <div className="lib-article-rail hidden h-full lg:block">
           <div className="sticky top-[84px] max-h-[calc(100vh-6.5rem)] pr-2">
             <ReaderSidebarPanel toc={toc} />
           </div>
         </div>
       </div>
       </div>
+      <ReaderFocusFloatingBar />
       <MobileReaderDock toc={toc} className="lg:hidden" />
       <PinnedReferenceOverlays sidebarBreakpoint="lg" />
       <AnnotationLayer />

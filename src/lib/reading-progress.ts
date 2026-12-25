@@ -96,6 +96,34 @@ export function saveSeriesProgress(seriesSlug: string, chapterSlug: string): voi
   }
 }
 
+function extractSeriesChapter(
+  href: string,
+): { seriesSlug: string; chapterSlug: string } | null {
+  const match = /^\/series\/([^/?#]+)\/([^/?#]+)/.exec(href)
+  if (!match) return null
+  try {
+    return {
+      seriesSlug: decodeURIComponent(match[1]),
+      chapterSlug: decodeURIComponent(match[2]),
+    }
+  } catch {
+    return {
+      seriesSlug: match[1],
+      chapterSlug: match[2],
+    }
+  }
+}
+
+function getHistoryDedupeKey(
+  item: Pick<ReadingHistoryItem, 'href' | 'kind'>,
+): string {
+  if (item.kind === 'chapter') {
+    const parsed = extractSeriesChapter(item.href)
+    if (parsed) return `series:${parsed.seriesSlug}`
+  }
+  return `href:${item.href}`
+}
+
 function readHistoryList(): ReadingHistoryItem[] {
   if (typeof window === 'undefined') return []
 
@@ -144,7 +172,17 @@ function readHistoryList(): ReadingHistoryItem[] {
     }
 
     items.sort((a, b) => b.updatedAt - a.updatedAt)
-    return items
+
+    const seen = new Set<string>()
+    const deduped: ReadingHistoryItem[] = []
+    for (const item of items) {
+      const key = getHistoryDedupeKey(item)
+      if (seen.has(key)) continue
+      seen.add(key)
+      deduped.push(item)
+    }
+
+    return deduped
   } catch {
     return []
   }
@@ -189,9 +227,10 @@ export function saveReadingHistory(
       updatedAt: Date.now(),
     }
 
+    const targetKey = getHistoryDedupeKey(nextItem)
     const deduped = [
       nextItem,
-      ...list.filter((item) => item.href !== input.href),
+      ...list.filter((item) => getHistoryDedupeKey(item) !== targetKey),
     ].slice(0, MAX_HISTORY_ITEMS)
 
     window.localStorage.setItem(READING_HISTORY_STORAGE_KEY, JSON.stringify(deduped))
@@ -203,29 +242,22 @@ export function saveReadingHistory(
 export function removeReadingHistory(href: string): void {
   if (typeof window === 'undefined' || !href) return
   try {
-    const next = readHistoryList().filter((item) => item.href !== href)
+    const parsed = extractSeriesChapter(href)
+    const next = readHistoryList().filter((item) => {
+      if (item.href === href) return false
+      if (parsed && item.kind === 'chapter') {
+        const itemParsed = extractSeriesChapter(item.href)
+        if (itemParsed?.seriesSlug === parsed.seriesSlug) return false
+      }
+      return true
+    })
     window.localStorage.setItem(READING_HISTORY_STORAGE_KEY, JSON.stringify(next))
 
     // Keep series-level progress in sync when a chapter entry is removed
-    const match = /^\/series\/([^/]+)\/([^/?#]+)/.exec(href)
-    if (match) {
-      const seriesSlug = decodeURIComponent(match[1])
-      const chapterSlug = decodeURIComponent(match[2])
+    if (parsed) {
       const map = readProgressMap()
-      if (map[seriesSlug]?.chapterSlug === chapterSlug) {
-        const prefix = `/series/${match[1]}/`
-        const fallback = next.find((item) => item.href.startsWith(prefix))
-        const fallbackMatch = fallback
-          ? /^\/series\/[^/]+\/([^/?#]+)/.exec(fallback.href)
-          : null
-        if (fallbackMatch) {
-          map[seriesSlug] = {
-            chapterSlug: decodeURIComponent(fallbackMatch[1]),
-            updatedAt: fallback?.updatedAt ?? Date.now(),
-          }
-        } else {
-          delete map[seriesSlug]
-        }
+      if (map[parsed.seriesSlug]) {
+        delete map[parsed.seriesSlug]
         window.localStorage.setItem(SERIES_PROGRESS_STORAGE_KEY, JSON.stringify(map))
       }
     }

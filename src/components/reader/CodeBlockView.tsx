@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Copy, FileCode2, Pin } from 'lucide-react'
+import { Check, Copy, FileCode2, Pin, WrapText } from 'lucide-react'
 import * as React from 'react'
 
 import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
@@ -73,6 +73,7 @@ export function CodeBlockView({
 }: CodeBlockViewProps) {
   const pinnedCtx = useOptionalPinnedBlocks()
   const [copied, setCopied] = React.useState(false)
+  const [wrapped, setWrapped] = React.useState(false)
   const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(html || null)
   const [shouldHighlight, setShouldHighlight] = React.useState(Boolean(html))
   const figureRef = React.useRef<HTMLElement | null>(null)
@@ -116,7 +117,17 @@ export function CodeBlockView({
       { rootMargin: '400px 0px' },
     )
     observer.observe(el)
-    return () => observer.disconnect()
+    const onPreparePrint = () => {
+      setShouldHighlight(true)
+      observer.disconnect()
+    }
+    window.addEventListener('beforeprint', onPreparePrint)
+    window.addEventListener('lib:prepare-print', onPreparePrint)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('beforeprint', onPreparePrint)
+      window.removeEventListener('lib:prepare-print', onPreparePrint)
+    }
   }, [html, shouldHighlight, rawCode])
 
   React.useEffect(() => {
@@ -162,25 +173,47 @@ export function CodeBlockView({
       className="my-6 scroll-mt-28 overflow-hidden rounded-xl bg-card ring-1 ring-border/75"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/35 px-3.5 py-2 text-xs sm:px-4">
-        <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <FileCode2 className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
           {filename ? (
             <span className="truncate font-mono text-[12px] font-medium text-foreground/90">
               {filename}
             </span>
           ) : (
-            <span className="lib-meta-tag bg-background/85 dark:bg-background/40">
+            <span className="font-mono text-[11.5px] font-medium">
               {formatLanguageLabel(language)}
             </span>
           )}
           {filename && language && (
-            <span className="lib-meta-tag bg-background/85 dark:bg-background/40">
-              {formatLanguageLabel(language)}
-            </span>
+            <>
+              <span aria-hidden="true" className="hidden text-border sm:inline">
+                ·
+              </span>
+              <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground/80 sm:inline">
+                {formatLanguageLabel(language)}
+              </span>
+            </>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="lib-print-hidden flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setWrapped((prev) => !prev)}
+            aria-pressed={wrapped}
+            aria-label={wrapped ? '关闭自动换行' : '开启自动换行'}
+            title={wrapped ? '关闭自动换行' : '开启自动换行'}
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
+              wrapped
+                ? 'bg-primary/[0.09] text-primary'
+                : 'text-muted-foreground hover:bg-background hover:text-foreground',
+            )}
+          >
+            <WrapText className="h-3.5 w-3.5" strokeWidth={1.7} />
+            <span className="hidden sm:inline">{wrapped ? '已换行' : '换行'}</span>
+          </button>
+
           {blockId && pinnedCtx && (
             <button
               type="button"
@@ -223,11 +256,11 @@ export function CodeBlockView({
 
       {highlightedMarkup ? (
         <div
-          className="shiki-wrapper"
+          className={cn('shiki-wrapper', wrapped && 'shiki-wrapper--wrap')}
           dangerouslySetInnerHTML={highlightedMarkup}
         />
       ) : (
-        <div className="shiki-wrapper">
+        <div className={cn('shiki-wrapper', wrapped && 'shiki-wrapper--wrap')}>
           <pre className="shiki text-[#24292e] dark:text-[#e1e4e8]">
             <code>{rawCode}</code>
           </pre>
@@ -235,7 +268,7 @@ export function CodeBlockView({
       )}
 
       {caption && (
-        <figcaption className="border-t border-border/60 bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+        <figcaption className="border-t border-border/60 bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground sm:px-4">
           {caption}
         </figcaption>
       )}

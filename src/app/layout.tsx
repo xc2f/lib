@@ -77,6 +77,21 @@ const themeInitScript = `
     if (localStorage.getItem('lib-series-sidebar-collapsed') === '1') {
       document.documentElement.classList.add('series-sidebar-collapsed');
     }
+    var prefsRaw = localStorage.getItem('lib-reader-prefs');
+    if (prefsRaw) {
+      var prefs = JSON.parse(prefsRaw);
+      if (prefs && (prefs.fontSize === 'sm' || prefs.fontSize === 'lg')) {
+        document.documentElement.setAttribute('data-reader-font', prefs.fontSize);
+      }
+      var biMode = localStorage.getItem('lib-bilingual-mode');
+      var isBi = biMode === 'en-zh' || biMode === 'zh-en' || biMode === 'interlinear';
+      if (prefs && prefs.bilingualLayout === 'split' && isBi) {
+        document.documentElement.classList.add('reader-bilingual-split');
+      }
+      if (prefs && prefs.focusMode === true) {
+        document.documentElement.classList.add('reader-focus-mode');
+      }
+    }
   } catch (e) {}
   try {
     var reloadOnBrokenCss = function() {

@@ -1,6 +1,6 @@
 'use client'
 
-import { Pin } from 'lucide-react'
+import { Check, Copy, Pin, Sigma } from 'lucide-react'
 import * as React from 'react'
 
 import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
@@ -16,6 +16,8 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
   const pinnedCtx = useOptionalPinnedBlocks()
   const [mathHtml, setMathHtml] = React.useState<string | null>(null)
   const [shouldRender, setShouldRender] = React.useState(false)
+  const [copied, setCopied] = React.useState(false)
+  const copyTimerRef = React.useRef<number | null>(null)
   const figureRef = React.useRef<HTMLElement | null>(null)
 
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
@@ -23,6 +25,47 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
     () => (mathHtml ? { __html: mathHtml } : null),
     [mathHtml],
   )
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
+
+  const handleCopyLatex = async () => {
+    const text = latex.trim()
+    if (!text) return
+    let ok = false
+    try {
+      await navigator.clipboard.writeText(text)
+      ok = true
+    } catch {
+      try {
+        const textarea = document.createElement('textarea')
+        textarea.value = text
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        ok = document.execCommand('copy')
+        document.body.removeChild(textarea)
+      } catch {
+        ok = false
+      }
+    }
+    if (ok) {
+      setCopied(true)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false)
+        copyTimerRef.current = null
+      }, 1800)
+    }
+  }
 
   const handleTogglePin = () => {
     if (!blockId || !pinnedCtx) return
@@ -56,7 +99,17 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
       { rootMargin: '400px 0px' },
     )
     observer.observe(el)
-    return () => observer.disconnect()
+    const onPreparePrint = () => {
+      setShouldRender(true)
+      observer.disconnect()
+    }
+    window.addEventListener('beforeprint', onPreparePrint)
+    window.addEventListener('lib:prepare-print', onPreparePrint)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('beforeprint', onPreparePrint)
+      window.removeEventListener('lib:prepare-print', onPreparePrint)
+    }
   }, [shouldRender, latex])
 
   React.useEffect(() => {
@@ -82,37 +135,71 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
     <figure
       ref={figureRef}
       data-block-id={blockId}
-      className="group relative my-5 scroll-mt-28 overflow-hidden rounded-xl border border-border/80 bg-muted/25 px-3 py-4 sm:my-6 sm:px-4 sm:py-5"
+      className="my-6 scroll-mt-28 overflow-hidden rounded-xl bg-card ring-1 ring-border/75"
     >
-      {blockId && pinnedCtx && (
-        <button
-          type="button"
-          onClick={handleTogglePin}
-          aria-pressed={pinned}
-          aria-label={pinned ? '取消钉住公式' : '钉住公式以便对照'}
-          title={pinned ? '取消钉住' : '钉住对照'}
-          className={cn(
-            'absolute right-2.5 top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-md border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-            pinned
-              ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
-              : 'border-border/60 bg-background/80 text-muted-foreground/80 opacity-75 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100',
-          )}
-        >
-          <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
-        </button>
-      )}
-      {mathMarkup ? (
-        <div
-          className="overflow-x-auto text-center"
-          dangerouslySetInnerHTML={mathMarkup}
-        />
-      ) : (
-        <div className="overflow-x-auto py-1 text-center font-mono text-sm text-muted-foreground">
-          {latex.trim()}
+      <div className="lib-print-hidden flex items-center justify-between gap-2 border-b border-border/50 bg-muted/35 px-3.5 py-2 text-xs sm:px-4">
+        <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          <Sigma className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
+          <span className="text-[11.5px] font-medium">公式</span>
         </div>
-      )}
+
+        <div className="flex shrink-0 items-center gap-1">
+          {blockId && pinnedCtx && (
+            <button
+              type="button"
+              onClick={handleTogglePin}
+              aria-pressed={pinned}
+              aria-label={pinned ? '取消钉住公式' : '钉住公式以便对照'}
+              title={pinned ? '取消钉住' : '钉住对照'}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
+                pinned
+                  ? 'bg-primary/[0.09] text-primary'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground',
+              )}
+            >
+              <Pin className="h-3.5 w-3.5" strokeWidth={1.7} />
+              <span>{pinned ? '已钉' : '钉住'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handleCopyLatex()}
+            aria-label={copied ? '已复制 LaTeX 公式' : '复制 LaTeX 公式'}
+            title={copied ? '已复制 LaTeX' : '复制 LaTeX'}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={1.8} />
+                <span className="text-emerald-600 dark:text-emerald-400">已复制</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.65} />
+                <span>复制</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      <div className="px-3 py-4 sm:px-4 sm:py-5">
+        {mathMarkup ? (
+          <div
+            className="overflow-x-auto text-center"
+            dangerouslySetInnerHTML={mathMarkup}
+          />
+        ) : (
+          <div className="overflow-x-auto py-1 text-center font-mono text-sm text-muted-foreground">
+            {latex.trim()}
+          </div>
+        )}
+      </div>
+
       {caption && (
-        <figcaption className="mt-3 text-center text-xs text-muted-foreground">
+        <figcaption className="border-t border-border/60 bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground sm:px-4">
           {caption}
         </figcaption>
       )}

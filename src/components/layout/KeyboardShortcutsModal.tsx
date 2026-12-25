@@ -1,20 +1,42 @@
 'use client'
 
 import { X } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import * as React from 'react'
 
-const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
-  { keys: ['⌘ / Ctrl', 'K'], label: '打开全局双语搜索' },
-  { keys: ['B'], label: '切换阅读视图（中文 / 原文 / 双语）' },
-  { keys: ['Alt', '←'], label: '返回刚才跳转前的位置' },
-  { keys: ['['], label: '专题内跳转到上一章' },
-  { keys: [']'], label: '专题内跳转到下一章' },
-  { keys: ['?'], label: '打开或关闭快捷键说明' },
-  { keys: ['Esc'], label: '关闭当前弹窗或浮层' },
+type ShortcutScope = 'global' | 'reading' | 'series-chapter'
+
+const SHORTCUTS: Array<{
+  keys: string[]
+  label: string
+  scope: ShortcutScope
+}> = [
+  { keys: ['⌘ / Ctrl', 'K'], label: '打开全局双语搜索', scope: 'global' },
+  { keys: ['B'], label: '切换阅读视图（原文 / 中文 / 双语）', scope: 'reading' },
+  { keys: ['F'], label: '切换专注阅读模式（隐藏侧栏）', scope: 'reading' },
+  { keys: ['Alt', '←'], label: '返回刚才跳转前的位置', scope: 'reading' },
+  { keys: ['['], label: '跳转到上一章', scope: 'series-chapter' },
+  { keys: [']'], label: '跳转到下一章', scope: 'series-chapter' },
+  { keys: ['?'], label: '打开或关闭快捷键说明', scope: 'global' },
+  { keys: ['Esc'], label: '关闭当前弹窗或浮层', scope: 'global' },
 ]
 
 export function KeyboardShortcutsModal() {
+  const pathname = usePathname()
   const [open, setOpen] = React.useState(false)
+
+  const isSeriesChapter = /^\/series\/[^/]+\/[^/]+/.test(pathname)
+  const isReadingPage = isSeriesChapter || /^\/articles\/[^/]+/.test(pathname)
+
+  const visibleShortcuts = React.useMemo(
+    () =>
+      SHORTCUTS.filter((item) => {
+        if (item.scope === 'global') return true
+        if (item.scope === 'reading') return isReadingPage
+        return isSeriesChapter
+      }),
+    [isReadingPage, isSeriesChapter],
+  )
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -81,7 +103,7 @@ export function KeyboardShortcutsModal() {
         </div>
 
         <ul className="mt-3 divide-y divide-border/50 text-xs">
-          {SHORTCUTS.map((item) => (
+          {visibleShortcuts.map((item) => (
             <li
               key={item.label}
               className="flex items-center justify-between gap-4 py-2.5"

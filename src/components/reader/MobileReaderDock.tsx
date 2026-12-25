@@ -13,6 +13,7 @@ import {
   useOptionalPinnedBlocks,
   useSelectionPinActive,
 } from '@/components/reader/PinnedBlocksProvider'
+import { ReaderPreferencesControls } from '@/components/reader/ReaderPreferencesProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { TocItem } from '@/types/cms'
@@ -333,8 +334,9 @@ export function MobileReaderDock({
               </div>
             </div>
 
-            <div className="pb-1">
+            <div className="space-y-4 pb-1">
               <BilingualModeSwitcher variant="compact" className="w-full" />
+              <ReaderPreferencesControls variant="compact" />
             </div>
           </div>
         </div>

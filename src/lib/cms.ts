@@ -320,6 +320,117 @@ export async function getArticles(params?: {
   return res?.docs ?? []
 }
 
+const DIFFICULTY_RANK: Record<DifficultyLevel, number> = {
+  beginner: 0,
+  intermediate: 1,
+  deep: 2,
+}
+
+function normalizeTagSet(tags?: string[] | null): Set<string> {
+  const set = new Set<string>()
+  if (!tags) return set
+  for (const raw of tags) {
+    const cleaned = raw.trim().toLowerCase()
+    if (cleaned) set.add(cleaned)
+  }
+  return set
+}
+
+function extractPrerequisiteEntryIds(entry: LibEntry): Set<string> {
+  const ids = new Set<string>()
+  const prereqs = entry.aiSummary?.prerequisites
+  if (!prereqs) return ids
+  for (const item of prereqs) {
+    if (item.linkType !== 'reference' || !item.reference) continue
+    if (item.reference.relationTo !== 'lib-entries') continue
+    const val = item.reference.value
+    if (typeof val === 'number' || typeof val === 'string') {
+      ids.add(String(val))
+    } else if (val && typeof val === 'object' && val.id !== undefined) {
+      ids.add(String(val.id))
+    }
+  }
+  return ids
+}
+
+function parseEntryTimestamp(entry: LibEntry): number {
+  const raw = entry.publishedAt || entry.createdAt
+  if (!raw) return 0
+  const ts = Date.parse(raw)
+  return Number.isFinite(ts) ? ts : 0
+}
+
+export async function getRelatedArticles(
+  entry: LibEntry,
+  limit = 4,
+): Promise<LibEntry[]> {
+  const candidates = await getArticles({
+    domain: entry.domain,
+    excludeSlug: entry.slug,
+    limit: 60,
+  })
+
+  if (candidates.length <= 1) {
+    return candidates.slice(0, limit)
+  }
+
+  const baseTags = normalizeTagSet(entry.tags)
+  const basePrereqIds = extractPrerequisiteEntryIds(entry)
+  const baseId = String(entry.id)
+  const baseDiff = entry.difficulty ? DIFFICULTY_RANK[entry.difficulty] : null
+
+  const scored = candidates.map((candidate) => {
+    let score = 0
+
+    // 1. Direct prerequisite relationship in either direction
+    const candidateId = String(candidate.id)
+    const candidatePrereqIds = extractPrerequisiteEntryIds(candidate)
+    if (basePrereqIds.has(candidateId) || candidatePrereqIds.has(baseId)) {
+      score += 12
+    }
+
+    // 2. Tag overlap (count + Jaccard precision bonus)
+    if (baseTags.size > 0) {
+      const candidateTags = normalizeTagSet(candidate.tags)
+      if (candidateTags.size > 0) {
+        let overlap = 0
+        for (const tag of baseTags) {
+          if (candidateTags.has(tag)) overlap += 1
+        }
+        if (overlap > 0) {
+          const union = baseTags.size + candidateTags.size - overlap
+          score += overlap * 10 + (overlap / union) * 4
+        }
+      }
+    }
+
+    // 3. Difficulty proximity (prefer same level or gentle step up)
+    if (baseDiff !== null && candidate.difficulty) {
+      const diffDelta = DIFFICULTY_RANK[candidate.difficulty] - baseDiff
+      if (diffDelta === 0) {
+        score += 3
+      } else if (diffDelta === 1) {
+        score += 2
+      } else if (diffDelta === -1) {
+        score += 1.5
+      }
+    }
+
+    return {
+      entry: candidate,
+      score,
+      timestamp: parseEntryTimestamp(candidate),
+    }
+  })
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score
+    return b.timestamp - a.timestamp
+  })
+
+  return scored.slice(0, limit).map((item) => item.entry)
+}
+
 export async function getPublishedEntries(
   limit = 200,
   options?: { includeContent?: boolean },

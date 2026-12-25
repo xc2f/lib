@@ -77,7 +77,10 @@ export function ArticleFooterActions({
   }
 
   const handlePrint = () => {
-    window.print()
+    window.dispatchEvent(new Event('lib:prepare-print'))
+    window.setTimeout(() => {
+      window.print()
+    }, 180)
   }
 
   const handleDownloadMarkdown = async () => {

@@ -86,7 +86,7 @@ export function FigureBlockView({
             onClick={() => setZoomed(true)}
             className="max-h-[540px] w-auto cursor-zoom-in rounded-lg object-contain"
           />
-          <div className="absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">
+          <div className="lib-print-hidden absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">
             {blockId && pinnedCtx && (
               <button
                 type="button"

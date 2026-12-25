@@ -153,7 +153,7 @@ export function BiHeadingView({
           aria-label={`复制章节「${plainZh}」链接`}
           title={copied ? '已复制小节链接' : '复制小节链接'}
           className={cn(
-            'inline-flex items-center transition-colors',
+            'lib-print-hidden inline-flex items-center transition-colors',
             copied
               ? 'text-emerald-600 dark:text-emerald-400'
               : 'text-muted-foreground/0 hover:text-primary group-hover:text-muted-foreground/60',
@@ -173,7 +173,7 @@ export function BiHeadingView({
             aria-label={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
             title={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
             className={cn(
-              'ml-auto hidden h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:inline-flex',
+              'lib-print-hidden ml-auto hidden h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:inline-flex',
               expanded
                 ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
                 : 'border-border/60 bg-background/70 text-muted-foreground/75 opacity-0 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',

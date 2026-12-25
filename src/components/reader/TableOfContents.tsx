@@ -3,11 +3,9 @@
 import * as React from 'react'
 import { ChevronDown, ListTree } from 'lucide-react'
 
-import {
-  BilingualModeSwitcher,
-  useBilingualMode,
-} from '@/components/bilingual/BilingualProvider'
+import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
+import { ReaderSidebarControls } from '@/components/reader/ReaderSidebarControls'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { TocItem } from '@/types/cms'
@@ -256,8 +254,8 @@ export function TableOfContents({
   }
 
   return (
-    <aside className={cn('space-y-5', className)}>
-      <BilingualModeSwitcher variant="panel" />
+    <aside className={cn('space-y-4', className)}>
+      <ReaderSidebarControls />
 
       {items.length > 0 && (
         <nav
