@@ -20,6 +20,7 @@ import {
   getAnnotationColorMeta,
   PRIVATE_BAR_STRIPE_STYLE,
 } from '@/lib/annotations'
+import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { LibAnnotation } from '@/types/cms'
 
@@ -522,7 +523,7 @@ export function SeriesDirectoryWorkspace({
                   >
                     {showGroupHeader && (
                       <div className="flex items-baseline justify-between gap-4 border-b border-border/80 pb-2.5">
-                        <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                        <h3 className="font-serif text-[16px] font-semibold tracking-[-0.015em] text-foreground">
                           {group.title}
                         </h3>
                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground/75">
@@ -534,8 +535,8 @@ export function SeriesDirectoryWorkspace({
                     <ol
                       className={
                         showGroupHeader
-                          ? 'divide-y divide-border/55'
-                          : 'divide-y divide-border/55 border-t border-border/70'
+                          ? 'divide-y divide-border/70'
+                          : 'divide-y divide-border/70 border-t border-border/70'
                       }
                     >
                       {group.chapters.map((chapter) => {
@@ -545,16 +546,16 @@ export function SeriesDirectoryWorkspace({
                             <Link
                               href={`/series/${seriesSlug}/${chapter.slug}`}
                               prefetch={false}
-                              className="group -mx-3 flex items-start gap-4 rounded-lg px-3 py-3.5 transition-colors hover:bg-muted/45"
+                              className="group -mx-3 flex items-start gap-4 rounded-xl px-3 py-3.5 transition-colors hover:bg-card/85"
                             >
                               <span className="w-6 shrink-0 pt-[3px] font-mono text-xs tabular-nums text-muted-foreground/70 transition-colors group-hover:text-muted-foreground">
                                 {String(chapter.number).padStart(2, '0')}
                               </span>
 
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-baseline justify-between gap-4">
-                                  <div className="flex min-w-0 flex-1 items-baseline gap-2">
-                                    <span className="min-w-0 shrink truncate text-[15px] font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+                                <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                                  <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:flex-nowrap">
+                                    <span className="min-w-0 shrink text-[15px] font-medium leading-snug text-foreground transition-colors group-hover:text-primary sm:truncate">
                                       {chapter.title}
                                     </span>
                                     {chapter.originalTitle && (
@@ -564,7 +565,7 @@ export function SeriesDirectoryWorkspace({
                                     )}
                                   </div>
 
-                                  <div className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted-foreground/75">
+                                  <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs tabular-nums text-muted-foreground/75">
                                     <ChapterLastReadBadge chapterSlug={chapter.slug} />
                                     {chapterNoteCount > 0 && (
                                       <span className="whitespace-nowrap">
@@ -578,7 +579,7 @@ export function SeriesDirectoryWorkspace({
                                     ) : null}
                                     {chapter.readingTime ? (
                                       <span className="whitespace-nowrap">
-                                        {chapter.readingTime} min
+                                        {chapter.readingTime} 分钟
                                       </span>
                                     ) : null}
                                   </div>
@@ -586,7 +587,7 @@ export function SeriesDirectoryWorkspace({
 
                                 {chapter.tldr && (
                                   <p className="mt-1 text-[12.5px] leading-[1.6] text-muted-foreground/80">
-                                    {chapter.tldr}
+                                    {stripInlineMarkdown(chapter.tldr)}
                                   </p>
                                 )}
                               </div>
@@ -601,8 +602,8 @@ export function SeriesDirectoryWorkspace({
             </div>
           ) : (
             <EmptyState
-              title="本系列暂无已发布章节"
-              description="在后台创建类型为「系列章节」并关联到本系列的条目后，将自动出现在目录中。"
+              title="本专题暂无已发布章节"
+              description="章节发布后会自动按顺序显示在目录中。"
             />
           )
         ) : annotations.length === 0 ? (
@@ -631,7 +632,7 @@ export function SeriesDirectoryWorkspace({
                     <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground/70">
                       {String(chapter.number).padStart(2, '0')}
                     </span>
-                    <h3 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
+                    <h3 className="truncate font-serif text-[16px] font-semibold tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
                       {chapter.title}
                     </h3>
                   </Link>
@@ -640,7 +641,7 @@ export function SeriesDirectoryWorkspace({
                   </span>
                 </div>
 
-                <ul className="divide-y divide-border/45">
+                <ul className="divide-y divide-border/65">
                   {items.map((item) => {
                     const colorMeta = getAnnotationColorMeta(item.color)
                     const hasNote = item.note.trim().length > 0
@@ -649,11 +650,8 @@ export function SeriesDirectoryWorkspace({
                     const locateHref = `/series/${seriesSlug}/${chapter.slug}?locateAnnotation=${encodeURIComponent(item.id)}`
 
                     return (
-                      <li
-                        key={item.id}
-                        className="group -mx-3 rounded-lg px-3 py-3.5 transition-colors hover:bg-muted/40"
-                      >
-                        <div className="flex items-start justify-between gap-4">
+                      <li key={item.id}>
+                        <div className="group -mx-3 flex items-start justify-between gap-4 rounded-xl px-3 py-3.5 transition-colors hover:bg-card/85">
                           <div className="flex min-w-0 flex-1 items-stretch gap-3">
                             <span
                               className={cn(

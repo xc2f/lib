@@ -215,7 +215,7 @@ export function ReaderPreferencesControls({
         <div
           role="radiogroup"
           aria-label="正文字号"
-          className="grid w-full grid-cols-3 gap-1 rounded-lg bg-muted/45 p-1"
+          className="lib-surface-recessed grid w-full grid-cols-3 gap-1 rounded-lg p-1"
         >
           {FONT_OPTIONS.map((opt) => {
             const active = fontSize === opt.value
@@ -229,8 +229,8 @@ export function ReaderPreferencesControls({
                 className={cn(
                   'min-h-10 rounded-md px-2.5 py-2 text-xs font-medium transition-colors',
                   active
-                    ? 'bg-background text-foreground ring-1 ring-border/50'
-                    : 'text-muted-foreground hover:bg-background/50 hover:text-foreground',
+                    ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
+                    : 'text-muted-foreground hover:bg-card/55 hover:text-foreground',
                 )}
               >
                 {opt.label}
@@ -249,7 +249,7 @@ export function ReaderPreferencesControls({
         <div
           role="radiogroup"
           aria-label="正文字号"
-          className="inline-grid grid-cols-3 gap-0.5 rounded-lg border border-border/50 bg-muted/35 p-0.5"
+          className="lib-surface-recessed inline-grid grid-cols-3 gap-0.5 rounded-lg p-0.5"
         >
           {FONT_OPTIONS.map((opt) => {
             const active = fontSize === opt.value
@@ -263,7 +263,7 @@ export function ReaderPreferencesControls({
                 className={cn(
                   'h-6 min-w-[32px] rounded-[6px] px-2 font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                   active
-                    ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/45 dark:bg-card'
+                    ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -279,7 +279,7 @@ export function ReaderPreferencesControls({
           <span>专注</span>
           <kbd
             title="按 F 键切换专注阅读模式"
-            className="rounded border border-border/70 bg-muted/45 px-1 py-[1px] font-mono text-[10px] font-normal leading-none text-muted-foreground/75"
+            className="rounded border border-border bg-card px-1 py-[1px] font-mono text-[10px] font-normal leading-none text-muted-foreground shadow-[0_1px_0_rgba(28,24,18,0.08)]"
           >
             F
           </kbd>
@@ -293,7 +293,7 @@ export function ReaderPreferencesControls({
             'inline-flex h-6 items-center gap-1 rounded-[6px] border px-2 font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
             focusMode
               ? 'border-primary/35 bg-primary/[0.08] text-primary'
-              : 'border-border/50 bg-muted/35 text-muted-foreground hover:border-border hover:bg-background hover:text-foreground',
+              : 'border-border/80 bg-card/70 text-muted-foreground hover:border-foreground/20 hover:bg-card hover:text-foreground',
           )}
         >
           <Maximize2 className="h-3 w-3" strokeWidth={1.75} />
@@ -319,16 +319,16 @@ export function ReaderFocusFloatingBar() {
     <div
       data-annotation-ui="true"
       data-print-hidden="true"
-      className="lib-print-hidden fixed right-6 top-[74px] z-30 hidden items-center gap-1 rounded-lg border border-border/80 bg-background/85 px-1.5 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur-md transition-opacity hover:border-border hover:bg-background/95 hover:text-foreground lg:inline-flex dark:bg-card/85 dark:hover:bg-card/95"
+      className="lib-surface-popover lib-print-hidden fixed right-6 top-[74px] z-30 hidden items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-foreground/15 hover:text-foreground lg:inline-flex"
     >
       <button
         type="button"
         onClick={cycleMode}
         title="切换阅读视图 (B)"
-        className="inline-flex h-6 items-center gap-1 rounded-md px-2 font-medium transition-colors hover:bg-muted hover:text-foreground"
+        className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium transition-colors hover:bg-muted hover:text-foreground"
       >
         <span>{modeLabel}</span>
-        <kbd className="rounded border border-border/70 bg-muted/50 px-1 py-[1px] font-mono text-[9.5px] font-normal leading-none text-muted-foreground/80">
+        <kbd className="rounded border border-border bg-card px-1 py-[1px] font-mono text-[9.5px] font-normal leading-none text-muted-foreground shadow-[0_1px_0_rgba(28,24,18,0.08)]">
           B
         </kbd>
       </button>
@@ -357,11 +357,11 @@ export function ReaderFocusFloatingBar() {
         type="button"
         onClick={() => setFocusMode(false)}
         title="退出专注阅读模式 (F)"
-        className="inline-flex h-6 items-center gap-1 rounded-md px-2 font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
+        className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
       >
         <Minimize2 className="h-3 w-3" strokeWidth={1.75} />
         <span>退出专注</span>
-        <kbd className="rounded border border-border/70 bg-muted/50 px-1 py-[1px] font-mono text-[9.5px] font-normal leading-none text-muted-foreground/80">
+        <kbd className="rounded border border-border bg-card px-1 py-[1px] font-mono text-[9.5px] font-normal leading-none text-muted-foreground shadow-[0_1px_0_rgba(28,24,18,0.08)]">
           F
         </kbd>
       </button>

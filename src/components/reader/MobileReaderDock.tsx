@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, Languages, ListTree, Pin, StickyNote, X } from 'lucide-react'
+import { ArrowUp, BookOpen, Languages, ListTree, Pin, StickyNote, X } from 'lucide-react'
 import * as React from 'react'
 
 import {
@@ -43,6 +43,7 @@ export function MobileReaderDock({
   const selectionPinActive = useSelectionPinActive()
 
   const [dockVisible, setDockVisible] = React.useState(true)
+  const [showScrollTop, setShowScrollTop] = React.useState(false)
   const [activeSheet, setActiveSheet] = React.useState<ActiveSheet>(null)
   const [activeTocId, setActiveTocId] = React.useState<string>(toc[0]?.id ?? '')
   const touchStartYRef = React.useRef<number | null>(null)
@@ -71,6 +72,11 @@ export function MobileReaderDock({
 
     const syncDockOffset = () => {
       const isRendered = navEl.getBoundingClientRect().height > 0
+      if (isRendered) {
+        document.documentElement.dataset.mobileDock = 'true'
+      } else {
+        delete document.documentElement.dataset.mobileDock
+      }
       if (isRendered && shouldShowDock) {
         document.documentElement.style.setProperty(
           '--lib-dock-offset',
@@ -95,6 +101,7 @@ export function MobileReaderDock({
       observer.disconnect()
       window.removeEventListener('resize', syncDockOffset)
       document.documentElement.style.removeProperty('--lib-dock-offset')
+      delete document.documentElement.dataset.mobileDock
     }
   }, [shouldShowDock])
 
@@ -110,6 +117,8 @@ export function MobileReaderDock({
       const nearBottom =
         window.innerHeight + currentY >= document.documentElement.scrollHeight - 120
 
+      setShowScrollTop(currentY > 400)
+
       if (nearTop || nearBottom) {
         setDockVisible(true)
         lastY = currentY
@@ -123,7 +132,10 @@ export function MobileReaderDock({
       ticking = false
     }
 
+    setShowScrollTop(window.scrollY > 400)
+
     const onScroll = () => {
+      if (window.innerWidth >= 1280) return
       if (!ticking) {
         ticking = true
         window.requestAnimationFrame(updateVisibility)
@@ -221,7 +233,7 @@ export function MobileReaderDock({
           ref={dockNavRef}
           aria-label="阅读快捷工具栏"
           className={cn(
-            'inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-background/95 p-1 text-[11.5px] shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)] dark:supports-[backdrop-filter]:bg-card/90 sm:text-xs',
+            'lib-surface-popover lib-no-scrollbar inline-flex max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-xl p-1 text-[11.5px] sm:text-xs',
             shouldShowDock ? 'pointer-events-auto' : 'pointer-events-none',
           )}
         >
@@ -229,7 +241,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('lib:open-series-drawer'))}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 lg:hidden"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 lg:hidden"
             >
               <BookOpen className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>章节</span>
@@ -240,7 +252,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => setActiveSheet('toc')}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
             >
               <ListTree className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>目录</span>
@@ -250,7 +262,7 @@ export function MobileReaderDock({
           <button
             type="button"
             onClick={() => setActiveSheet('view')}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
           >
             <Languages className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
             <span>{getViewShortLabel(mode)}</span>
@@ -260,7 +272,7 @@ export function MobileReaderDock({
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('lib:open-annotations-drawer'))}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
             >
               <StickyNote className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
               <span>笔记</span>
@@ -271,63 +283,104 @@ export function MobileReaderDock({
               )}
               {unlocked && (
                 <span
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                  className="h-1.5 w-1.5 rounded-full bg-[#6B9E7D] dark:bg-[#78AE8B]"
                   aria-label="已解锁编辑"
                 />
               )}
             </button>
           )}
-        </nav>
 
-        {pinnedCtx && pinCount > 0 && (
-          <button
-            type="button"
-            onClick={() => pinnedCtx.setMobileExpanded((open) => !open)}
-            aria-expanded={pinExpanded}
-            aria-label={`查看已钉住内容（${pinCount} 处）`}
-            className={cn(
-              'relative inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-border/80 bg-background/95 shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14),0_2px_8px_-2px_rgba(0,0,0,0.06)] backdrop-blur-md transition-colors active:scale-95 supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)] dark:supports-[backdrop-filter]:bg-card/90 sm:h-[46px] sm:w-[46px]',
-              shouldShowDock ? 'pointer-events-auto' : 'pointer-events-none',
-              pinExpanded
-                ? 'border-primary/40 text-primary'
-                : 'text-foreground/85 hover:text-foreground',
-            )}
-          >
-            <Pin className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={1.75} />
-            <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 font-mono text-[10px] font-medium leading-none tabular-nums text-background">
-              {pinCount}
-            </span>
-          </button>
-        )}
+          {pinnedCtx && pinCount > 0 && (
+            <>
+              <span
+                aria-hidden="true"
+                className="mx-0.5 h-3.5 w-px shrink-0 bg-border/85"
+              />
+              <button
+                type="button"
+                onClick={() => pinnedCtx.setMobileExpanded((open) => !open)}
+                aria-expanded={pinExpanded}
+                aria-label={`查看已钉住内容（${pinCount} 处）`}
+                className={cn(
+                  'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium transition-colors active:scale-95 sm:h-9 sm:gap-1.5 sm:px-2.5',
+                  pinExpanded
+                    ? 'bg-primary/[0.1] text-primary'
+                    : 'text-foreground/85 hover:bg-muted/70 hover:text-foreground',
+                )}
+              >
+                <Pin
+                  className={cn(
+                    'h-3.5 w-3.5',
+                    pinExpanded ? 'text-primary' : 'text-muted-foreground',
+                  )}
+                  strokeWidth={1.75}
+                />
+                <span className="tabular-nums text-[11px] font-medium">
+                  {pinCount}
+                </span>
+              </button>
+            </>
+          )}
+
+          {showScrollTop && (
+            <>
+              <span
+                aria-hidden="true"
+                className="mx-0.5 h-3.5 w-px shrink-0 bg-border/85 lg:hidden"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(
+                    new CustomEvent('lib:record-jump-origin', {
+                      detail: { expectedNextY: 0 },
+                    }),
+                  )
+                  const reducedMotion = window.matchMedia(
+                    '(prefers-reduced-motion: reduce)',
+                  ).matches
+                  window.scrollTo({
+                    top: 0,
+                    behavior: reducedMotion ? 'auto' : 'smooth',
+                  })
+                }}
+                aria-label="回到顶部"
+                title="回到顶部"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:w-9 lg:hidden"
+              >
+                <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.85} />
+              </button>
+            </>
+          )}
+        </nav>
       </div>
 
       {/* Bottom sheet: View (bilingual mode) */}
       {activeSheet === 'view' && (
         <div
           data-annotation-ui="true"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-[2px] sm:p-5"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-[2px] sm:p-5"
           onClick={() => setActiveSheet(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label="阅读视图设置"
-            className="w-full rounded-t-2xl border-t border-border/80 bg-background px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.65)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
+            className="w-full rounded-t-2xl border-t border-border bg-card px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-3.5 shadow-[0_-12px_40px_-12px_rgba(28,24,18,0.18)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.7)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div
               onTouchStart={handleSheetTouchStart}
               onTouchEnd={handleSheetTouchEnd}
-              className="mb-3.5 border-b border-border/60 pb-2.5"
+              className="mb-3.5 border-b border-border/80 pb-2.5"
             >
-              <div aria-hidden="true" className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border/80 sm:hidden" />
               <div className="flex items-center justify-between gap-2">
                 <div className="text-sm font-medium text-foreground">视图</div>
                 <button
                   type="button"
                   onClick={() => setActiveSheet(null)}
                   aria-label="关闭视图设置"
-                  className="-mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+                  className="-mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -346,29 +399,28 @@ export function MobileReaderDock({
       {activeSheet === 'toc' && hasToc && (
         <div
           data-annotation-ui="true"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-[2px] sm:p-5"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-[2px] sm:p-5"
           onClick={() => setActiveSheet(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label="本页目录"
-            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border/80 bg-background px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.65)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
+            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-card px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-3.5 shadow-[0_-12px_40px_-12px_rgba(28,24,18,0.18)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.7)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div
               onTouchStart={handleSheetTouchStart}
               onTouchEnd={handleSheetTouchEnd}
-              className="mb-3 shrink-0 border-b border-border/60 pb-2.5"
+              className="mb-3 shrink-0 border-b border-border/80 pb-2.5"
             >
-              <div aria-hidden="true" className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border/80 sm:hidden" />
               <div className="flex items-center justify-between gap-2">
                 <div className="text-sm font-medium text-foreground">目录</div>
                 <button
                   type="button"
                   onClick={() => setActiveSheet(null)}
                   aria-label="关闭目录"
-                  className="-mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+                  className="-mr-1.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>

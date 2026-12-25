@@ -262,16 +262,16 @@ export function GlossaryBrowser({
   return (
     <div className="space-y-6">
       {/* Unified underline tab bar + search */}
-      <div className="flex flex-col gap-3 border-b border-border sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-wrap items-center gap-5 text-[13.5px]">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:border-b md:border-border">
+        <div className="lib-no-scrollbar flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border text-[13.5px] md:border-b-0">
           <button
             type="button"
             onClick={() => setSelectedDomain('all')}
             className={cn(
-              '-mb-px border-b-[1.5px] pb-3 transition-colors',
+              'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
               selectedDomain === 'all'
-                ? 'border-foreground font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
+                ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             全部{' '}
@@ -287,10 +287,10 @@ export function GlossaryBrowser({
                 type="button"
                 onClick={() => setSelectedDomain(domain.value)}
                 className={cn(
-                  '-mb-px border-b-[1.5px] pb-3 transition-colors',
+                  'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
                   active
-                    ? 'border-foreground font-medium text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                    ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {domain.shortLabel}{' '}
@@ -302,14 +302,14 @@ export function GlossaryBrowser({
           })}
         </div>
 
-        <div className="relative mb-2 w-full sm:-mt-2 sm:w-64">
+        <div className="relative w-full md:mb-2 md:-mt-2 md:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索术语..."
-            className="h-8 w-full rounded-md bg-muted/55 pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground transition-colors focus:bg-muted/85 focus:outline-none"
+            className="lib-surface-recessed h-8 w-full rounded-lg pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground transition-colors focus:border-foreground/25 focus:bg-card focus:outline-none"
           />
           {query && (
             <button
@@ -330,20 +330,20 @@ export function GlossaryBrowser({
           title="未找到匹配的术语"
           description={
             terms.length === 0
-              ? '术语库暂无数据，请在后台「双语术语表」中添加词条。'
+              ? '当前暂无术语词条，收录后会显示在这里。'
               : '尝试更换关键词或切换到「全部」学科。'
           }
         />
       ) : (
         <div>
-          <div className="hidden grid-cols-[220px_180px_100px_1fr] gap-6 border-b border-border/70 pb-2.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground md:grid">
-            <span>English</span>
+          <div className="hidden grid-cols-[240px_180px_100px_1fr] gap-6 border-b border-border pb-2.5 text-xs font-medium text-muted-foreground md:grid">
+            <span>英文术语</span>
             <span>中文译名</span>
             <span>学科</span>
             <span>释义</span>
           </div>
 
-          <div className="divide-y divide-border/55">
+          <div className="divide-y divide-border/80">
             {pagedGroups.map((group) => {
               const allSenses = allByKey.get(group.key) ?? group.entries
               const hiddenOtherSenses =
@@ -352,24 +352,22 @@ export function GlossaryBrowser({
                   : allSenses.filter((s) => s.domain !== selectedDomain)
 
               return (
-                <div
-                  key={group.key}
-                  className="grid grid-cols-1 py-4 md:grid-cols-[220px_1fr] md:gap-6 md:py-0"
-                >
+                <div key={group.key}>
+                  <div className="-mx-3 grid grid-cols-1 rounded-xl px-3 py-4 transition-colors hover:bg-card/75 md:grid-cols-[240px_1fr] md:gap-6 md:py-0">
                   {/* Left column: English term shown once per group */}
                   <div className="flex flex-wrap items-baseline gap-2 pb-1.5 md:py-4">
                     <span className="font-mono text-[15px] font-semibold tracking-[-0.01em] text-foreground md:text-[14.5px]">
                       {group.enTerm}
                     </span>
                     {group.entries.length === 1 && group.entries[0].keepOriginal && (
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                        保留英文
+                      <span className="rounded-[5px] bg-muted/85 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground ring-1 ring-inset ring-border/80">
+                        保留原文
                       </span>
                     )}
                   </div>
 
                   {/* Right columns: one or more discipline senses stacked cleanly */}
-                  <div className="divide-y divide-border/45">
+                  <div className="divide-y divide-dashed divide-border/60">
                     {group.entries.map((item, senseIndex) => {
                       const domain = getDomainMeta(item.domain)
                       const source = resolveGlossarySource(item)
@@ -389,33 +387,44 @@ export function GlossaryBrowser({
                                 {stripInlineMarkdown(item.zhTerm)}
                               </span>
                               {group.entries.length > 1 && item.keepOriginal && (
-                                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                                  保留英文
+                                <span className="rounded-[5px] bg-muted/85 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground ring-1 ring-inset ring-border/80">
+                                  保留原文
                                 </span>
                               )}
                             </div>
 
-                            <div className="shrink-0 text-xs text-muted-foreground/80 md:text-muted-foreground">
-                              {domain.shortLabel}
+                            <div className="shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedDomain((prev) =>
+                                    prev === item.domain ? 'all' : item.domain,
+                                  )
+                                }
+                                title={`按「${domain.label}」筛选术语`}
+                                className="text-xs text-muted-foreground transition-colors hover:text-primary"
+                              >
+                                {domain.shortLabel}
+                              </button>
                             </div>
                           </div>
 
                           <div className="space-y-1.5 text-[13.5px] text-muted-foreground">
-                            <p className="leading-relaxed">
+                            <p className="leading-relaxed text-foreground/85">
                               {item.shortDefinition || '—'}
                             </p>
 
                             {source && (
-                              <p className="text-xs leading-relaxed text-muted-foreground/75">
-                                <span className="text-muted-foreground/65">来源：</span>
+                              <p className="text-xs leading-relaxed text-muted-foreground/85">
+                                <span className="text-muted-foreground/75">来源：</span>
                                 <Link
                                   href={source.href}
-                                  className="underline decoration-border/80 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground/60"
+                                  className="text-foreground/75 underline decoration-border underline-offset-[3px] transition-colors hover:text-primary hover:decoration-primary/60"
                                 >
                                   {source.entryLabel}
                                   {source.headingLabel && (
                                     <>
-                                      <span className="mx-1 text-muted-foreground/55">
+                                      <span className="mx-1 text-muted-foreground/60">
                                         ›
                                       </span>
                                       {source.headingLabel}
@@ -426,19 +435,19 @@ export function GlossaryBrowser({
                             )}
 
                             {related.length > 0 && (
-                              <p className="text-xs leading-relaxed text-muted-foreground/75">
-                                <span className="text-muted-foreground/65">相关：</span>
+                              <p className="text-xs leading-relaxed text-muted-foreground/85">
+                                <span className="text-muted-foreground/75">相关：</span>
                                 {related.map((entry, idx) => (
                                   <React.Fragment key={entry.href}>
                                     {idx > 0 && (
-                                      <span className="mx-1.5 text-muted-foreground/45">
+                                      <span className="mx-1.5 text-muted-foreground/50">
                                         ·
                                       </span>
                                     )}
                                     <Link
                                       href={entry.href}
                                       prefetch={false}
-                                      className="underline decoration-border/80 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground/60"
+                                      className="text-foreground/75 underline decoration-border underline-offset-[3px] transition-colors hover:text-primary hover:decoration-primary/60"
                                     >
                                       {entry.label}
                                     </Link>
@@ -448,21 +457,21 @@ export function GlossaryBrowser({
                             )}
 
                             {hiddenOtherSenses.length > 0 && (
-                              <p className="text-xs leading-relaxed text-muted-foreground/75">
-                                <span className="text-muted-foreground/65">另见：</span>
+                              <p className="text-xs leading-relaxed text-muted-foreground/85">
+                                <span className="text-muted-foreground/75">另见：</span>
                                 {hiddenOtherSenses.map((other, idx) => {
                                   const otherDomain = getDomainMeta(other.domain)
                                   return (
                                     <React.Fragment key={other.id}>
                                       {idx > 0 && (
-                                        <span className="mx-1.5 text-muted-foreground/45">
+                                        <span className="mx-1.5 text-muted-foreground/50">
                                           ·
                                         </span>
                                       )}
                                       <button
                                         type="button"
                                         onClick={() => setSelectedDomain(other.domain)}
-                                        className="underline decoration-border/80 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground/60"
+                                        className="text-foreground/75 underline decoration-border underline-offset-[3px] transition-colors hover:text-primary hover:decoration-primary/60"
                                       >
                                         {otherDomain.shortLabel}「{other.zhTerm}」
                                       </button>
@@ -475,6 +484,7 @@ export function GlossaryBrowser({
                         </div>
                       )
                     })}
+                  </div>
                   </div>
                 </div>
               )

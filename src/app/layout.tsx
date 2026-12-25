@@ -21,6 +21,21 @@ const inter = localFont({
   preload: true,
 })
 
+const newsreader = localFont({
+  src: '../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2',
+  variable: '--font-newsreader',
+  display: 'swap',
+  weight: '200 800',
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: 'size-adjust', value: '108%' },
+    { prop: 'ascent-override', value: '84%' },
+    { prop: 'descent-override', value: '22%' },
+    { prop: 'line-gap-override', value: '0%' },
+  ],
+})
+
 const jetbrainsMono = localFont({
   src: '../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
   variable: '--font-jetbrains-mono',
@@ -46,7 +61,7 @@ export const metadata: Metadata = {
     default: 'Lib 文库',
     template: '%s · Lib 文库',
   },
-  description: '计算机、人工智能、图形学、数学与物理的中英双语技术文库。',
+  description: '计算机、人工智能、图形学、数学与物理的双语技术文库。',
   manifest: '/manifest.webmanifest',
   alternates: {
     types: {
@@ -134,7 +149,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="zh-CN"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>

@@ -236,7 +236,7 @@ export function BilingualModeSwitcher({
             B
           </kbd>
         </div>
-        <div className="rounded-lg border border-border/50 bg-muted/35 p-0.5">
+        <div className="lib-surface-recessed rounded-lg p-0.5">
           <div
             role="radiogroup"
             aria-label="显示范围"
@@ -254,7 +254,7 @@ export function BilingualModeSwitcher({
                   className={cn(
                     'h-7 rounded-[6px] px-2 text-xs font-medium transition-all',
                     active
-                      ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border/50 dark:bg-card'
+                      ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -264,7 +264,7 @@ export function BilingualModeSwitcher({
             })}
           </div>
           {scope === 'bilingual' && (
-            <div className="mt-0.5 flex items-center gap-1 border-t border-border/45 pt-0.5">
+            <div className="mt-0.5 flex items-center gap-1 border-t border-border/70 pt-0.5">
               <div
                 role="radiogroup"
                 aria-label="双语顺序"
@@ -282,7 +282,7 @@ export function BilingualModeSwitcher({
                       className={cn(
                         'h-6 whitespace-nowrap rounded-[6px] px-1.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                         active
-                          ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/45 dark:bg-card'
+                          ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
@@ -292,7 +292,7 @@ export function BilingualModeSwitcher({
                 })}
               </div>
 
-              <span className="h-3.5 w-px shrink-0 bg-border/60" aria-hidden="true" />
+              <span className="h-3.5 w-px shrink-0 bg-border/75" aria-hidden="true" />
 
               <div
                 role="radiogroup"
@@ -309,7 +309,7 @@ export function BilingualModeSwitcher({
                   className={cn(
                     'inline-flex h-6 w-6 items-center justify-center rounded-[6px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                     bilingualLayout === 'stacked'
-                      ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/45 dark:bg-card'
+                      ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -325,7 +325,7 @@ export function BilingualModeSwitcher({
                   className={cn(
                     'inline-flex h-6 w-6 items-center justify-center rounded-[6px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                     bilingualLayout === 'split'
-                      ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/45 dark:bg-card'
+                      ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -342,7 +342,7 @@ export function BilingualModeSwitcher({
   return (
     <div
       className={cn(
-        'w-full rounded-lg bg-muted/45 p-1',
+        'lib-surface-recessed w-full rounded-lg p-1',
         className,
       )}
     >
@@ -364,8 +364,8 @@ export function BilingualModeSwitcher({
               className={cn(
                 'min-h-10 rounded-md px-2.5 py-2 text-xs font-medium transition-colors',
                 active
-                  ? 'bg-background text-foreground ring-1 ring-border/50'
-                  : 'text-muted-foreground hover:bg-background/50 hover:text-foreground',
+                  ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
+                  : 'text-muted-foreground hover:bg-card/55 hover:text-foreground',
               )}
             >
               {item.label}
@@ -377,7 +377,7 @@ export function BilingualModeSwitcher({
         <div
           role="radiogroup"
           aria-label="双语顺序"
-          className="mt-1 grid grid-cols-2 gap-1 border-t border-border/45 pt-1"
+          className="mt-1 grid grid-cols-2 gap-1 border-t border-border/70 pt-1"
         >
           {bilingualOrderOptions.map((item) => {
             const active = mode === item.value
@@ -392,8 +392,8 @@ export function BilingualModeSwitcher({
                 className={cn(
                   'min-h-9 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
                   active
-                    ? 'bg-background text-foreground ring-1 ring-border/45'
-                    : 'text-muted-foreground hover:bg-background/50 hover:text-foreground',
+                    ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
+                    : 'text-muted-foreground hover:bg-card/55 hover:text-foreground',
                 )}
               >
                 {item.label}

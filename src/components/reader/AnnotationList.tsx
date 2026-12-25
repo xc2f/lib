@@ -315,7 +315,7 @@ export function AnnotationList({ onNavigate, className }: AnnotationListProps) {
 
   return (
     <div className={cn('flex flex-col', className)} data-annotation-ui="true">
-      <div className="lib-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-1">
+      <div className="lib-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pr-1">
         {annotations.length === 0 ? (
           <p className="py-3 text-xs leading-relaxed text-muted-foreground/80">
             {unlocked

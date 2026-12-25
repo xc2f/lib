@@ -150,14 +150,14 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
           sectionGroup={entry.sectionGroup}
           toc={<ReaderSidebarPanel toc={toc} />}
         >
-          <header className="space-y-3 border-b border-border/80 pb-5 sm:pb-6">
+          <header className="space-y-3 border-b border-border pb-5 sm:pb-6">
             {entry.sectionGroup && (
               <div className="lib-series-section-group hidden text-xs text-muted-foreground lg:block">
                 {entry.sectionGroup}
               </div>
             )}
 
-            <h1 className="text-[22px] font-semibold leading-[1.3] tracking-[-0.025em] text-foreground sm:text-[30px] sm:leading-[1.22]">
+            <h1 className="font-serif text-[24px] font-semibold leading-[1.3] tracking-[-0.02em] text-foreground sm:text-[32px] sm:leading-[1.2]">
               {entry.title}
             </h1>
 
@@ -171,19 +171,19 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               </Link>
               {entry.difficulty && (
                 <>
-                  <span className="text-border">·</span>
+                  <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <DifficultyIndicator level={entry.difficulty} />
                 </>
               )}
               {entry.readingTime ? (
                 <>
-                  <span className="text-border">·</span>
+                  <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <span>约 {entry.readingTime} 分钟</span>
                 </>
               ) : null}
               {entry.publishedAt && (
                 <>
-                  <span className="text-border">·</span>
+                  <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <span>{formatDate(entry.publishedAt)}</span>
                 </>
               )}
@@ -228,7 +228,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               <Link
                 href={`/series/${series.slug}/${prevChapter.slug}`}
                 prefetch={false}
-                className="group flex min-w-0 flex-col items-start rounded-xl border border-border/90 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
+                className="lib-surface lib-surface-interactive group flex min-w-0 flex-col items-start rounded-xl p-4"
               >
                 <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="inline-flex shrink-0 items-center gap-1">
@@ -237,12 +237,12 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
                   </span>
                   {prevGroup && (
                     <>
-                      <span className="shrink-0 text-border">·</span>
+                      <span className="shrink-0 text-muted-foreground/45" aria-hidden="true">·</span>
                       <span className="truncate">{prevGroup}</span>
                     </>
                   )}
                 </span>
-                <span className="mt-1 line-clamp-1 text-sm font-medium text-foreground group-hover:text-primary">
+                <span className="mt-1.5 line-clamp-1 font-serif text-[15px] font-semibold tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
                   {prevChapter.title}
                 </span>
               </Link>
@@ -250,13 +250,15 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               <Link
                 href={`/series/${series.slug}`}
                 prefetch={false}
-                className="flex flex-col items-start rounded-xl border border-dashed border-border/80 p-4 text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+                className="flex flex-col items-start rounded-xl border border-dashed border-border/85 bg-card/45 p-4 text-muted-foreground transition-colors hover:border-foreground/15 hover:bg-card/80 hover:text-foreground"
               >
                 <span className="inline-flex items-center gap-1 text-xs">
                   <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
                   返回专题目录
                 </span>
-                <span className="mt-1 line-clamp-1 text-sm">{series.title}</span>
+                <span className="mt-1.5 line-clamp-1 font-serif text-[15px] font-semibold tracking-[-0.015em]">
+                  {series.title}
+                </span>
               </Link>
             )}
 
@@ -264,13 +266,13 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               <Link
                 href={`/series/${series.slug}/${nextChapter.slug}`}
                 prefetch={false}
-                className="group flex min-w-0 flex-col items-end rounded-xl border border-border/90 bg-card p-4 text-right shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-foreground/25"
+                className="lib-surface lib-surface-interactive group flex min-w-0 flex-col items-end rounded-xl p-4 text-right"
               >
                 <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
                   {nextGroup && (
                     <>
                       <span className="truncate">{nextGroup}</span>
-                      <span className="shrink-0 text-border">·</span>
+                      <span className="shrink-0 text-muted-foreground/45" aria-hidden="true">·</span>
                     </>
                   )}
                   <span className="inline-flex shrink-0 items-center gap-1">
@@ -278,7 +280,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
                     <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
                   </span>
                 </span>
-                <span className="mt-1 line-clamp-1 text-sm font-medium text-foreground group-hover:text-primary">
+                <span className="mt-1.5 line-clamp-1 font-serif text-[15px] font-semibold tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
                   {nextChapter.title}
                 </span>
               </Link>
@@ -286,13 +288,15 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               <Link
                 href={`/series/${series.slug}`}
                 prefetch={false}
-                className="flex flex-col items-end rounded-xl border border-dashed border-border/80 p-4 text-right text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+                className="flex flex-col items-end rounded-xl border border-dashed border-border/85 bg-card/45 p-4 text-right text-muted-foreground transition-colors hover:border-foreground/15 hover:bg-card/80 hover:text-foreground"
               >
                 <span className="inline-flex items-center gap-1 text-xs">
                   已是最后一章
                   <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </span>
-                <span className="mt-1 line-clamp-1 text-sm">返回专题目录</span>
+                <span className="mt-1.5 line-clamp-1 font-serif text-[15px] font-semibold tracking-[-0.015em]">
+                  返回专题目录
+                </span>
               </Link>
             )}
           </nav>

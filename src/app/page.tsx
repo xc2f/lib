@@ -28,14 +28,14 @@ export default async function HomePage() {
   return (
     <div className="lib-container space-y-12 py-10 sm:py-12">
       {/* Editorial Intro */}
-      <section className="space-y-5 border-b border-border/80 pb-8">
+      <section className="space-y-5 border-b border-border pb-8">
         <div className="space-y-2.5">
           <div className="lib-eyebrow">LIBRARY</div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[36px] sm:leading-[1.15]">
-            Lib 文库
+          <h1 className="font-serif text-[32px] font-semibold tracking-[-0.025em] text-foreground sm:text-[40px] sm:leading-[1.12]">
+            Lib <span className="relative -top-[0.115em] text-[0.88em]">文库</span>
           </h1>
           <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-            收录计算机、AI、图形学与数理方向的中英双语教程与文章，方便对照原文慢读。
+            收录计算机、人工智能、图形学、数学与物理方向的双语教程与文章，方便对照原文慢读。
           </p>
         </div>
 
@@ -67,7 +67,7 @@ export default async function HomePage() {
         <div className="flex items-end justify-between">
           <div className="space-y-0.5">
             <div className="lib-eyebrow">SERIES</div>
-            <h2 className="text-lg font-semibold leading-tight tracking-[-0.015em] text-foreground">
+            <h2 className="lib-section-title">
               专题
             </h2>
           </div>
@@ -101,10 +101,10 @@ export default async function HomePage() {
 
       {/* Latest Deep Articles */}
       <section className="space-y-4">
-        <div className="flex items-end justify-between border-b border-border/80 pb-3.5">
+        <div className="flex items-end justify-between border-b border-border pb-3.5">
           <div className="space-y-0.5">
             <div className="lib-eyebrow">ARTICLES</div>
-            <h2 className="text-lg font-semibold leading-tight tracking-[-0.015em] text-foreground">
+            <h2 className="lib-section-title">
               最新文章
             </h2>
           </div>
@@ -119,7 +119,7 @@ export default async function HomePage() {
         </div>
 
         {articles.length > 0 ? (
-          <div className="divide-y divide-border/60">
+          <div className="divide-y divide-border/80">
             {articles.map((article) => (
               <ArticleCard key={article.id} article={article} />
             ))}
@@ -135,10 +135,10 @@ export default async function HomePage() {
       {/* Glossary quick index */}
       {glossaryTerms.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-end justify-between border-b border-border/80 pb-3.5">
+          <div className="flex items-end justify-between border-b border-border pb-3.5">
             <div className="space-y-0.5">
               <div className="lib-eyebrow">GLOSSARY</div>
-              <h2 className="text-lg font-semibold leading-tight tracking-[-0.015em] text-foreground">
+              <h2 className="lib-section-title">
                 常用术语
               </h2>
             </div>
@@ -153,24 +153,38 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-            {glossaryTerms.map((term) => {
+            {glossaryTerms.map((term, idx) => {
               const enTerm = stripInlineMarkdown(term.enTerm)
               const zhTerm = stripInlineMarkdown(term.zhTerm)
               const domain = getDomainMeta(term.domain)
               const definition = term.shortDefinition?.trim()
+              const total = glossaryTerms.length
+              const isLastMobile = idx === total - 1
+              const isLastSmRow = idx >= total - (total % 2 || 2)
+              const isLastLgRow = idx >= total - (total % 3 || 3)
 
               return (
-                <div key={term.id} className="border-b border-border/55 py-1">
+                <div
+                  key={term.id}
+                  className={[
+                    'border-b border-border/75 py-1',
+                    isLastMobile ? 'max-sm:border-b-0' : '',
+                    isLastSmRow ? 'sm:max-lg:border-b-0' : '',
+                    isLastLgRow ? 'lg:border-b-0' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
                   <Link
                     href={`/glossary?domain=${term.domain}&q=${encodeURIComponent(enTerm)}`}
                     prefetch={false}
-                    className="group -mx-2.5 block rounded-lg px-2.5 py-2.5 transition-colors hover:bg-muted/45"
+                    className="group -mx-2.5 block rounded-xl px-2.5 py-2.5 transition-colors hover:bg-card/85"
                   >
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-mono text-[14px] font-medium tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">
+                      <span className="truncate font-mono text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">
                         {enTerm}
                       </span>
-                      <span className="shrink-0 text-[11px] text-muted-foreground/70">
+                      <span className="shrink-0 text-[11px] text-muted-foreground/75">
                         {domain.shortLabel}
                       </span>
                     </div>
@@ -180,8 +194,8 @@ export default async function HomePage() {
                         {zhTerm}
                       </span>
                       {term.keepOriginal && (
-                        <span className="rounded bg-muted/80 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
-                          保留英文
+                        <span className="rounded-[5px] bg-muted/85 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground ring-1 ring-inset ring-border/80">
+                          保留原文
                         </span>
                       )}
                     </div>

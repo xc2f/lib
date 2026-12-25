@@ -6,7 +6,7 @@ export default function NotFound() {
       <p className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">
         404
       </p>
-      <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground">
+      <h1 className="mt-2 font-serif text-[28px] font-semibold tracking-[-0.02em] text-foreground">
         页面未找到
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -15,13 +15,13 @@ export default function NotFound() {
       <div className="mt-6 flex items-center gap-3">
         <Link
           href="/"
-          className="rounded-lg bg-foreground px-4 py-2 text-xs font-medium text-background hover:opacity-90"
+          className="rounded-lg bg-foreground px-4 py-2 text-xs font-medium text-background shadow-[0_1px_2px_rgba(28,24,18,0.2)] transition-opacity hover:opacity-90"
         >
           返回文库首页
         </Link>
         <Link
           href="/series"
-          className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-foreground hover:bg-accent"
+          className="lib-surface lib-surface-interactive rounded-lg px-4 py-2 text-xs font-medium text-foreground"
         >
           浏览专题
         </Link>

@@ -74,7 +74,7 @@ function resolvePrerequisiteLink(item: PrerequisiteItem): ResolvedLink | null {
 }
 
 const CHIP_CLASS =
-  'group/chip inline-flex items-center gap-1.5 rounded-lg border border-border/75 bg-background/95 px-2.5 py-1 text-[12.5px] leading-snug text-foreground/85 shadow-[0_1px_2px_rgba(0,0,0,0.025)] transition-all duration-150 hover:-translate-y-[0.5px] hover:border-primary/35 hover:bg-primary/[0.04] hover:text-primary hover:shadow-[0_4px_12px_-6px_hsl(var(--primary)/0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background dark:bg-muted/40 dark:hover:border-primary/45 dark:hover:bg-primary/[0.1]'
+  'group/chip inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[12.5px] leading-snug text-foreground/85 shadow-[0_1px_2px_rgba(28,24,18,0.045)] transition-all duration-150 hover:-translate-y-[0.5px] hover:border-primary/40 hover:bg-primary/[0.04] hover:text-primary hover:shadow-[0_4px_12px_-6px_hsl(var(--primary)/0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background dark:hover:border-primary/45 dark:hover:bg-primary/[0.1]'
 
 interface PrerequisiteChipProps {
   item: PrerequisiteItem
@@ -145,7 +145,7 @@ export function PrerequisiteChip({ item, className }: PrerequisiteChipProps) {
     >
       <span>{label}</span>
       <Search
-        className="h-3 w-3 shrink-0 opacity-35 transition-opacity duration-150 group-hover/chip:opacity-90"
+        className="h-3 w-3 shrink-0 opacity-55 transition-opacity duration-150 group-hover/chip:opacity-95"
         strokeWidth={1.75}
       />
     </Link>

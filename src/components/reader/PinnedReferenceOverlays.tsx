@@ -415,9 +415,9 @@ function SelectionPinPopover() {
             }
       }
       className={cn(
-        'animate-in fade-in-0 zoom-in-[0.98] z-50 inline-flex items-center gap-0.5 border border-border/85 bg-background/95 p-1 text-xs shadow-[0_8px_24px_-8px_rgba(0,0,0,0.16)] backdrop-blur-md duration-150 dark:bg-card/95 dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.62)]',
+        'lib-surface-popover animate-in fade-in-0 zoom-in-[0.98] z-50 inline-flex items-center gap-0.5 p-1 text-xs duration-150',
         isMobile
-          ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit rounded-full'
+          ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto w-fit rounded-xl'
           : 'rounded-lg',
       )}
     >
@@ -426,7 +426,7 @@ function SelectionPinPopover() {
         onClick={handlePin}
         className={cn(
           'inline-flex items-center gap-1.5 font-medium text-foreground/90 transition-colors hover:bg-muted/80 hover:text-primary active:scale-95',
-          isMobile ? 'h-8 rounded-full px-3' : 'rounded-md px-2.5 py-1',
+          isMobile ? 'h-8 rounded-lg px-2.5' : 'rounded-md px-2.5 py-1',
         )}
       >
         <Pin className="h-3.5 w-3.5 text-primary" strokeWidth={1.8} />
@@ -442,11 +442,11 @@ function SelectionPinPopover() {
         aria-label={copied ? '已复制' : '复制选中文本'}
         className={cn(
           'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95',
-          isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+          isMobile ? 'h-8 w-8 rounded-lg' : 'h-7 w-7 rounded-md',
         )}
       >
         {copied ? (
-          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
+          <Check className="h-3.5 w-3.5 text-[#4D8260] dark:text-[#78AE8B]" strokeWidth={2.25} />
         ) : (
           <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
         )}
@@ -459,11 +459,11 @@ function SelectionPinPopover() {
         aria-label={copiedPrompt ? '已复制 AI 提问模板' : '复制为带上下文的 AI 提问'}
         className={cn(
           'inline-flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted/80 hover:text-primary active:scale-95',
-          isMobile ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-md',
+          isMobile ? 'h-8 w-8 rounded-lg' : 'h-7 w-7 rounded-md',
         )}
       >
         {copiedPrompt ? (
-          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
+          <Check className="h-3.5 w-3.5 text-[#4D8260] dark:text-[#78AE8B]" strokeWidth={2.25} />
         ) : (
           <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
         )}
@@ -474,7 +474,7 @@ function SelectionPinPopover() {
           type="button"
           onClick={() => setDraft(null)}
           aria-label="关闭"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
         >
           <X className="h-3.5 w-3.5" strokeWidth={1.75} />
         </button>
@@ -678,7 +678,7 @@ function MarqueeSelectOverlay() {
           articleCenterX === null && 'inset-x-0 px-4',
         )}
       >
-        <div className="animate-in fade-in-0 slide-in-from-top-2 pointer-events-auto inline-flex items-center gap-2 rounded-full border border-primary/35 bg-background/95 py-1.5 pl-3.5 pr-2 text-xs shadow-[0_10px_28px_-10px_rgba(0,0,0,0.18)] backdrop-blur-md duration-150 dark:bg-card/95 dark:shadow-[0_14px_32px_-10px_rgba(0,0,0,0.68)]">
+        <div className="lib-surface-popover animate-in fade-in-0 slide-in-from-top-2 pointer-events-auto inline-flex items-center gap-2 rounded-xl border-primary/40 py-1.5 pl-3 pr-1.5 text-xs duration-150">
           <SquareDashedMousePointer
             className="h-3.5 w-3.5 shrink-0 text-primary"
             strokeWidth={1.8}
@@ -691,7 +691,7 @@ function MarqueeSelectOverlay() {
           <button
             type="button"
             onClick={() => pinnedCtx.setMarqueeActive(false)}
-            className="inline-flex items-center gap-0.5 rounded-full bg-muted/80 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-0.5 rounded-lg bg-muted/80 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <span>取消</span>
             <span className="hidden sm:inline opacity-70">Esc</span>
@@ -1225,7 +1225,7 @@ function FloatingPinnedPanel({
           }}
           className="pointer-events-none fixed z-30 flex items-center justify-center rounded-xl border border-dashed border-primary/50 bg-primary/[0.045] transition-all duration-150"
         >
-          <span className="rounded-full border border-primary/30 bg-background/90 px-3 py-1 text-xs font-medium text-primary shadow-sm dark:bg-card/90">
+          <span className="rounded-lg border border-primary/35 bg-card px-3 py-1 text-xs font-medium text-primary shadow-sm">
             {SNAP_LABELS[hoverSnapZone]}
           </span>
         </div>
@@ -1237,10 +1237,10 @@ function FloatingPinnedPanel({
         aria-label="已钉住参考浮窗"
         style={Object.keys(inlineStyle).length > 0 ? inlineStyle : undefined}
         className={cn(
-          'group/float fixed right-6 top-[76px] z-40 max-h-[calc(100vh-104px)] w-[min(460px,36vw)] flex-col overflow-hidden rounded-xl border border-border/70 bg-background shadow-[0_14px_38px_-14px_rgba(0,0,0,0.16),0_2px_10px_-2px_rgba(0,0,0,0.06)] dark:bg-card dark:shadow-[0_18px_46px_-14px_rgba(0,0,0,0.68)]',
+          'lib-surface-popover group/float fixed right-6 top-[76px] z-40 max-h-[calc(100vh-104px)] w-[min(460px,36vw)] flex-col overflow-hidden rounded-xl bg-card',
           !pos && !size && !pinnedCtx.floatingRestored && 'animate-in fade-in-0 slide-in-from-top-2 duration-150',
           (dragging || resizingDir) &&
-            'shadow-[0_22px_50px_-14px_rgba(0,0,0,0.24)] dark:shadow-[0_24px_56px_-14px_rgba(0,0,0,0.78)]',
+            'shadow-[0_22px_50px_-14px_rgba(28,24,18,0.26)] dark:shadow-[0_24px_56px_-14px_rgba(0,0,0,0.82)]',
           showDesktopFloatClass,
         )}
       >
@@ -1278,7 +1278,7 @@ function FloatingPinnedPanel({
           className="absolute bottom-0 right-0 z-30 h-3.5 w-3.5 cursor-nwse-resize"
         />
 
-        {/* Compact drag header (in-flow so it never overlaps the first pinned card) */}
+        {/* Drag header (in-flow so it never overlaps the first pinned card) */}
         <div
           onPointerDown={handleHeaderPointerDown}
           onDoubleClick={() => {
@@ -1288,15 +1288,15 @@ function FloatingPinnedPanel({
           }}
           title="拖拽移动或拖向边缘吸附，拉动边缘调整大小，双击恢复默认"
           className={cn(
-            'group/header relative z-20 flex shrink-0 select-none items-center justify-between gap-2 border-b border-border/45 bg-background px-2.5 py-1 text-[11px] dark:bg-card',
+            'group/header relative z-20 flex shrink-0 select-none items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 text-xs',
             dragging ? 'cursor-grabbing' : 'cursor-grab',
           )}
         >
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <GripVertical className="h-3.5 w-3.5 opacity-70" strokeWidth={1.75} />
-            <Pin className="h-3 w-3 text-primary/85" strokeWidth={1.8} />
-            <span className="font-medium text-foreground/85">已钉住</span>
-            <span className="tabular-nums text-[10.5px] text-muted-foreground/80">
+            <GripVertical className="h-3.5 w-3.5 opacity-60 transition-opacity group-hover/header:opacity-95" strokeWidth={1.75} />
+            <Pin className="h-3.5 w-3.5 text-primary/85" strokeWidth={1.8} />
+            <span className="font-semibold tracking-[-0.01em] text-foreground">已钉住</span>
+            <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-muted/90 px-1.5 font-mono text-[10px] font-medium leading-none tabular-nums text-muted-foreground ring-1 ring-inset ring-border/80">
               {items.length}
             </span>
           </div>
@@ -1314,10 +1314,10 @@ function FloatingPinnedPanel({
                     ? 'text-red-600 hover:bg-red-500/10 dark:text-red-400'
                     : storageStats.isNearLimit
                       ? 'text-amber-600 hover:bg-amber-500/10 dark:text-amber-400'
-                      : 'pointer-events-none text-muted-foreground opacity-0 hover:bg-muted/80 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/header:pointer-events-auto group-hover/header:opacity-100',
+                      : 'pointer-events-none text-muted-foreground opacity-0 hover:bg-muted/80 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/float:pointer-events-auto group-hover/float:opacity-100',
                 )}
               >
-                <HardDrive className="h-3 w-3" strokeWidth={1.75} />
+                <HardDrive className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
             )}
             <button
@@ -1336,11 +1336,11 @@ function FloatingPinnedPanel({
               className={cn(
                 'inline-flex h-6 items-center justify-center rounded-md transition-all',
                 confirmClear
-                  ? 'gap-1 bg-red-500/10 px-1.5 font-medium text-red-600 opacity-100 dark:text-red-400'
-                  : 'pointer-events-none w-6 text-muted-foreground opacity-0 hover:bg-muted/80 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/header:pointer-events-auto group-hover/header:opacity-100',
+                  ? 'gap-1 bg-red-500/10 px-1.5 text-[11px] font-medium text-red-600 opacity-100 dark:text-red-400'
+                  : 'pointer-events-none w-6 text-muted-foreground opacity-0 hover:bg-muted/80 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/float:pointer-events-auto group-hover/float:opacity-100',
               )}
             >
-              <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
               {confirmClear && <span>确认清空</span>}
             </button>
             <button
@@ -1350,12 +1350,12 @@ function FloatingPinnedPanel({
               aria-label="收回到侧栏"
               className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
             >
-              <Minimize2 className="h-3 w-3" strokeWidth={1.75} />
+              <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
             </button>
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col px-2.5 py-2">
+        <div className="flex min-h-0 flex-1 flex-col bg-background/85 px-3 py-3 dark:bg-background/55">
           <PinnedReferenceList variant="floating" className="min-h-0 flex-1" />
         </div>
 
@@ -1554,13 +1554,12 @@ function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
     <div
       data-annotation-ui="true"
       className={cn(
-        'animate-in fade-in-0 slide-in-from-top-2 fixed inset-x-0 top-0 z-50 border-b border-border/85 bg-background shadow-[0_10px_28px_-12px_rgba(0,0,0,0.16)] duration-150 dark:bg-card dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.68)]',
-        resizing && 'shadow-[0_16px_36px_-12px_rgba(0,0,0,0.22)] dark:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.78)]',
+        'animate-in fade-in-0 slide-in-from-top-2 fixed inset-x-0 top-0 z-50 border-b border-border bg-card pt-[env(safe-area-inset-top)] shadow-[0_10px_28px_-12px_rgba(28,24,18,0.18)] duration-150 dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.72)]',
+        resizing && 'shadow-[0_16px_36px_-12px_rgba(28,24,18,0.24)] dark:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.8)]',
         hideMobileBarClass,
       )}
     >
-      <div className="lib-container py-0">
-        <div className="flex h-10 items-center justify-between gap-2 text-xs">
+      <div className="lib-container flex h-10 items-center justify-between gap-2 text-xs">
           <div className="flex min-w-0 items-center gap-1.5 text-foreground/90">
             <Pin className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.8} />
             <span className="font-medium">已钉住</span>
@@ -1637,55 +1636,54 @@ function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
               <X className="h-4 w-4" strokeWidth={1.8} />
             </button>
           </div>
-        </div>
+      </div>
 
-        <div
-          ref={contentRef}
-          style={contentStyle}
+      <div
+        ref={contentRef}
+        style={contentStyle}
+        className={cn(
+          'flex min-h-0 flex-col border-t border-border/75 bg-background/85',
+          !contentStyle && 'max-h-[42vh]',
+        )}
+      >
+        {items.length === 0 ? (
+          <p className="px-4 py-3 text-xs leading-relaxed text-muted-foreground/80 sm:px-6">
+            点击公式、代码、插图或提示框旁的图钉，或划选任意正文文字即可钉住对照。
+          </p>
+        ) : (
+          <PinnedReferenceList variant="mobile" className="min-h-0 flex-1" />
+        )}
+      </div>
+
+      {/* Bottom drag handle to resize height (double-tap to reset, drag up past threshold to collapse) */}
+      <div
+        role="separator"
+        tabIndex={0}
+        aria-orientation="horizontal"
+        aria-label="上下拖动调整已钉住窗口高度，双击恢复默认"
+        aria-valuenow={savedHeightVh ?? 42}
+        aria-valuemin={MOBILE_TRAY_MIN_VH}
+        aria-valuemax={MOBILE_TRAY_MAX_VH}
+        title="上下拖动调整高度，双击恢复默认"
+        onPointerDown={handleResizePointerDown}
+        onPointerMove={handleResizePointerMove}
+        onPointerUp={(e) => finishResize(e, false)}
+        onPointerCancel={(e) => finishResize(e, true)}
+        onDoubleClick={() => persistHeightVh(null)}
+        onKeyDown={handleResizeKeyDown}
+        className="group/handle flex h-5 w-full cursor-ns-resize touch-none select-none items-center justify-center border-t border-border/65 bg-card focus-visible:outline-none"
+      >
+        <span
+          aria-hidden="true"
           className={cn(
-            'flex min-h-0 flex-col border-t border-border/60 pt-2.5',
-            !contentStyle && 'max-h-[42vh]',
+            'h-1 rounded-full transition-all duration-150',
+            willCollapse
+              ? 'w-6 bg-muted-foreground/35'
+              : resizing
+                ? 'w-12 bg-primary/65'
+                : 'w-9 bg-border/90 group-hover/handle:bg-muted-foreground/55 group-focus-visible/handle:bg-primary/65',
           )}
-        >
-          {items.length === 0 ? (
-            <p className="py-1.5 text-xs leading-relaxed text-muted-foreground/80">
-              点击公式、代码、插图或提示框旁的图钉，或划选任意正文文字即可钉住对照。
-            </p>
-          ) : (
-            <PinnedReferenceList variant="mobile" className="min-h-0 flex-1" />
-          )}
-        </div>
-
-        {/* Bottom drag handle to resize height (double-tap to reset, drag up past threshold to collapse) */}
-        <div
-          role="separator"
-          tabIndex={0}
-          aria-orientation="horizontal"
-          aria-label="上下拖动调整已钉住窗口高度，双击恢复默认"
-          aria-valuenow={savedHeightVh ?? 42}
-          aria-valuemin={MOBILE_TRAY_MIN_VH}
-          aria-valuemax={MOBILE_TRAY_MAX_VH}
-          title="上下拖动调整高度，双击恢复默认"
-          onPointerDown={handleResizePointerDown}
-          onPointerMove={handleResizePointerMove}
-          onPointerUp={(e) => finishResize(e, false)}
-          onPointerCancel={(e) => finishResize(e, true)}
-          onDoubleClick={() => persistHeightVh(null)}
-          onKeyDown={handleResizeKeyDown}
-          className="group/handle flex h-5 w-full cursor-ns-resize touch-none select-none items-center justify-center focus-visible:outline-none"
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'h-1 rounded-full transition-all duration-150',
-              willCollapse
-                ? 'w-6 bg-muted-foreground/35'
-                : resizing
-                  ? 'w-12 bg-primary/65'
-                  : 'w-9 bg-border/85 group-hover/handle:bg-muted-foreground/55 group-focus-visible/handle:bg-primary/65',
-            )}
-          />
-        </div>
+        />
       </div>
     </div>
   )
@@ -1773,7 +1771,7 @@ export function PinnedReferenceOverlays({
             jumpBackCenterX === null && 'inset-x-0 px-4',
           )}
         >
-          <div className="animate-in fade-in-0 slide-in-from-bottom-2 pointer-events-auto inline-flex h-8 max-w-[min(84vw,300px)] items-center gap-0.5 rounded-full border border-border/80 bg-background/95 pl-2.5 pr-1 text-[11.5px] shadow-[0_6px_20px_-6px_rgba(0,0,0,0.12),0_1px_4px_-1px_rgba(0,0,0,0.05)] backdrop-blur-md duration-150 supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_10px_26px_-6px_rgba(0,0,0,0.58)] dark:supports-[backdrop-filter]:bg-card/90">
+          <div className="lib-surface-popover animate-in fade-in-0 slide-in-from-bottom-2 pointer-events-auto inline-flex h-8 max-w-[min(84vw,300px)] items-center gap-0.5 rounded-xl pl-2.5 pr-1 text-[11.5px] duration-150">
             <button
               type="button"
               onClick={jumpBack}
@@ -1795,7 +1793,7 @@ export function PinnedReferenceOverlays({
               type="button"
               onClick={dismissJumpBack}
               aria-label="关闭返回提示"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-muted-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
             >
               <X className="h-3 w-3" strokeWidth={1.75} />
             </button>

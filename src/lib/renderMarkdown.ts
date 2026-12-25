@@ -49,7 +49,7 @@ function parseMarkdownMode(searchParams: URLSearchParams): MarkdownBilingualMode
 
 const SITE_NAME = 'Lib 文库'
 const SITE_DESCRIPTION =
-  '计算机、人工智能、图形学、数学与物理的中英双语技术文库。'
+  '计算机、人工智能、图形学、数学与物理的双语技术文库。'
 
 const CALLOUT_LABELS: Record<CalloutVariant, string> = {
   note: '提示',
@@ -457,7 +457,7 @@ async function renderHome(siteUrl: string): Promise<RenderedMarkdownPage> {
       `- [专题](${siteUrl}/series)：系统化的双语技术教程与合集`,
       `- [文章](${siteUrl}/articles)：单篇深度技术译文与导读`,
       `- [学科](${siteUrl}/topics)：按计算机、人工智能、图形学、数学、物理浏览`,
-      `- [术语](${siteUrl}/glossary)：跨学科中英双语技术术语对照表`,
+      `- [术语](${siteUrl}/glossary)：跨学科双语技术术语对照表`,
     ].join('\n'),
     [
       '## 学科',

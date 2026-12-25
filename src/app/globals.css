@@ -2,49 +2,120 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Align CJK serif optical weight & vertical metrics with Newsreader
+   (also resolves macOS Songti SC falling back to Regular 400 at font-weight 600) */
+@font-face {
+  font-family: 'Lib CJK Serif';
+  src:
+    local('Source Han Serif SC'),
+    local('Noto Serif SC'),
+    local('Songti SC Regular'),
+    local('STSongti-SC-Regular'),
+    local('STSong');
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 95%;
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+  unicode-range: U+2E80-2FFF, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
+@font-face {
+  font-family: 'Lib CJK Serif';
+  src:
+    local('Source Han Serif SC SemiBold'),
+    local('Source Han Serif SC Bold'),
+    local('Noto Serif SC SemiBold'),
+    local('Noto Serif SC Bold'),
+    local('Songti SC Bold'),
+    local('STSongti-SC-Bold');
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 95%;
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+  unicode-range: U+2E80-2FFF, U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
 @layer base {
   :root {
     color-scheme: light;
     --font-sans: var(--font-inter), 'PingFang SC', 'Hiragino Sans GB',
       'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --font-serif: var(--font-newsreader), 'Lib CJK Serif', 'Songti SC',
+      'Source Han Serif SC', 'Noto Serif SC', 'STSong', Georgia, serif;
     --font-mono: var(--font-jetbrains-mono), ui-monospace,
       SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-    --background: 40 25% 98.5%;
-    --foreground: 240 10% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 10%;
-    --primary: 224 64% 42%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 36 14% 94.5%;
-    --secondary-foreground: 240 8% 16%;
-    --muted: 36 14% 94.5%;
-    --muted-foreground: 240 4% 44%;
-    --accent: 36 16% 93%;
-    --accent-foreground: 240 10% 10%;
-    --border: 30 8% 92.5%;
-    --input: 30 8% 90%;
-    --ring: 224 64% 42%;
+    /* Warm archival paper & deep charcoal ink */
+    --background: 40 24% 96.4%;
+    --foreground: 28 14% 11%;
+    --card: 40 33% 99.4%;
+    --card-foreground: 28 14% 11%;
+    --primary: 222 58% 36%;
+    --primary-foreground: 40 25% 98.5%;
+    --secondary: 38 18% 92%;
+    --secondary-foreground: 28 12% 18%;
+    --muted: 38 18% 92.2%;
+    --muted-foreground: 30 7% 39%;
+    --accent: 38 20% 90%;
+    --accent-foreground: 28 14% 11%;
+    --border: 34 12% 89%;
+    --input: 34 12% 85%;
+    --ring: 222 58% 36%;
     --radius: 0.5rem;
+
+    /* Tactile paper-and-ink elevation system */
+    --surface-elevated: 0 1px 2px rgba(28, 24, 18, 0.055),
+      0 4px 12px -6px rgba(28, 24, 18, 0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    --surface-elevated-hover: 0 2px 6px -1px rgba(28, 24, 18, 0.08),
+      0 12px 26px -12px rgba(28, 24, 18, 0.13),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    --surface-recessed: inset 0 1px 2px rgba(28, 24, 18, 0.06),
+      0 1px 0 rgba(255, 255, 255, 0.65);
+    --surface-popover: 0 4px 12px -2px rgba(28, 24, 18, 0.08),
+      0 18px 40px -12px rgba(28, 24, 18, 0.17),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --surface-plate: 0 1px 2px rgba(28, 24, 18, 0.035),
+      inset 0 1px 0 rgba(255, 255, 255, 0.72);
   }
 
   .dark {
     color-scheme: dark;
-    --background: 240 7% 6.5%;
-    --foreground: 40 12% 93%;
-    --card: 240 6% 9.2%;
-    --card-foreground: 40 12% 93%;
-    --primary: 218 82% 68%;
-    --primary-foreground: 240 8% 7%;
-    --secondary: 240 5% 13.5%;
-    --secondary-foreground: 40 10% 91%;
-    --muted: 240 5% 12.5%;
-    --muted-foreground: 240 4% 58%;
-    --accent: 240 5% 14.5%;
-    --accent-foreground: 40 12% 94%;
-    --border: 240 5% 13.5%;
-    --input: 240 5% 16%;
-    --ring: 218 82% 68%;
+    /* Deep matte charcoal & warm parchment ink */
+    --background: 230 9% 8%;
+    --foreground: 38 18% 92%;
+    --card: 230 8% 11.4%;
+    --card-foreground: 38 18% 92%;
+    --primary: 216 78% 70%;
+    --primary-foreground: 230 12% 9%;
+    --secondary: 230 7% 15.2%;
+    --secondary-foreground: 38 14% 90%;
+    --muted: 230 7% 14.6%;
+    --muted-foreground: 34 8% 62%;
+    --accent: 230 7% 17.5%;
+    --accent-foreground: 38 18% 94%;
+    --border: 230 8% 17.5%;
+    --input: 230 8% 20.5%;
+    --ring: 216 78% 70%;
+
+    /* Specular edge highlights & grounded dark elevation */
+    --surface-elevated: 0 1px 2px rgba(0, 0, 0, 0.42),
+      0 6px 18px -8px rgba(0, 0, 0, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.065);
+    --surface-elevated-hover: 0 4px 10px -2px rgba(0, 0, 0, 0.52),
+      0 16px 32px -12px rgba(0, 0, 0, 0.74),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --surface-recessed: inset 0 1px 2px rgba(0, 0, 0, 0.46),
+      0 1px 0 rgba(255, 255, 255, 0.045);
+    --surface-popover: 0 6px 16px -2px rgba(0, 0, 0, 0.58),
+      0 22px 48px -12px rgba(0, 0, 0, 0.8),
+      inset 0 1px 0 rgba(255, 255, 255, 0.085);
+    --surface-plate: 0 1px 3px rgba(0, 0, 0, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   * {
@@ -71,15 +142,47 @@
   }
 
   .lib-eyebrow {
-    @apply font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground/75;
+    @apply font-mono text-[10.5px] font-medium uppercase tracking-[0.13em] text-muted-foreground/85;
   }
 
   .lib-meta-tag {
-    @apply inline-flex items-center rounded-[5px] bg-muted/75 px-1.5 py-[3px] font-mono text-[10.5px] font-medium leading-none tracking-[0.02em] text-muted-foreground ring-1 ring-inset ring-border/70 dark:bg-muted/55;
+    @apply inline-flex items-center rounded-[5px] bg-muted/85 px-1.5 py-[3px] font-mono text-[10.5px] font-medium leading-none tracking-[0.02em] text-muted-foreground ring-1 ring-inset ring-border/90 dark:bg-muted/70;
   }
 
   .lib-page-title {
-    @apply text-[26px] font-semibold tracking-[-0.025em] text-foreground sm:text-[30px];
+    @apply font-serif text-[28px] font-semibold leading-[1.22] tracking-[-0.02em] text-foreground sm:text-[34px];
+  }
+
+  .lib-section-title {
+    @apply font-serif text-[19px] font-semibold leading-tight tracking-[-0.015em] text-foreground sm:text-[21px];
+  }
+
+  .lib-surface {
+    @apply border border-border/80 bg-card;
+    box-shadow: var(--surface-elevated);
+  }
+
+  .lib-surface-interactive {
+    @apply transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-foreground/15;
+  }
+
+  .lib-surface-interactive:hover {
+    box-shadow: var(--surface-elevated-hover);
+  }
+
+  .lib-surface-recessed {
+    @apply border border-border/75 bg-muted/70 dark:bg-muted/65;
+    box-shadow: var(--surface-recessed);
+  }
+
+  .lib-surface-popover {
+    @apply border border-border/80 bg-card;
+    box-shadow: var(--surface-popover);
+  }
+
+  .lib-plate {
+    @apply border border-border/75 bg-card/85 dark:bg-card/80;
+    box-shadow: var(--surface-plate);
   }
 }
 
@@ -172,6 +275,21 @@ html.dark .shiki-wrapper pre.shiki span {
   background-color: hsl(var(--muted-foreground) / 0.45);
 }
 
+.lib-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.lib-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  html[data-mobile-dock='true'] .lib-back-to-top {
+    display: none;
+  }
+}
+
 /* KaTeX typography polish */
 .katex-display {
   margin: 0 !important;
@@ -217,48 +335,48 @@ html.dark .shiki-wrapper pre.shiki span {
   transition: none !important;
 }
 
-/* CSS Custom Highlight API — low-saturation academic highlighter palette */
+/* CSS Custom Highlight API — low-saturation mineral highlighter palette */
 ::highlight(lib-hl-amber) {
-  background-color: rgba(242, 194, 72, 0.28);
+  background-color: rgba(224, 174, 68, 0.28);
 }
 ::highlight(lib-hl-sage) {
-  background-color: rgba(108, 178, 132, 0.25);
+  background-color: rgba(107, 162, 126, 0.25);
 }
 ::highlight(lib-hl-sky) {
-  background-color: rgba(98, 160, 218, 0.24);
+  background-color: rgba(93, 146, 196, 0.24);
 }
 ::highlight(lib-hl-rose) {
-  background-color: rgba(224, 128, 142, 0.24);
+  background-color: rgba(206, 124, 138, 0.24);
 }
 ::highlight(lib-hl-flash) {
-  background-color: rgba(242, 176, 56, 0.48);
+  background-color: rgba(224, 164, 54, 0.46);
 }
 ::highlight(lib-hl-noted),
 ::highlight(lib-glossary-term) {
   text-decoration-line: underline;
   text-decoration-style: dotted;
-  text-decoration-color: rgba(120, 113, 108, 0.55);
+  text-decoration-color: rgba(108, 100, 92, 0.58);
   text-underline-offset: 3px;
 }
 
 .dark ::highlight(lib-hl-amber) {
-  background-color: rgba(235, 180, 60, 0.24);
+  background-color: rgba(221, 169, 75, 0.24);
 }
 .dark ::highlight(lib-hl-sage) {
-  background-color: rgba(92, 178, 124, 0.23);
+  background-color: rgba(112, 172, 134, 0.23);
 }
 .dark ::highlight(lib-hl-sky) {
-  background-color: rgba(90, 158, 224, 0.24);
+  background-color: rgba(104, 158, 210, 0.24);
 }
 .dark ::highlight(lib-hl-rose) {
-  background-color: rgba(220, 114, 134, 0.24);
+  background-color: rgba(212, 128, 142, 0.24);
 }
 .dark ::highlight(lib-hl-flash) {
-  background-color: rgba(242, 184, 72, 0.42);
+  background-color: rgba(224, 172, 68, 0.42);
 }
 .dark ::highlight(lib-hl-noted),
 .dark ::highlight(lib-glossary-term) {
-  text-decoration-color: rgba(168, 162, 158, 0.55);
+  text-decoration-color: rgba(176, 168, 158, 0.58);
 }
 
 /* WebKit / fallback highlight overlay (uniform line height across wrapped lines) */
@@ -277,38 +395,38 @@ html.dark .shiki-wrapper pre.shiki span {
 }
 
 .lib-ann-rect--amber {
-  background-color: rgba(242, 194, 72, 0.3);
-  --lib-ann-private-bg: rgba(242, 194, 72, 0.14);
-  --lib-ann-private-stripe: rgba(242, 194, 72, 0.34);
+  background-color: rgba(224, 174, 68, 0.3);
+  --lib-ann-private-bg: rgba(224, 174, 68, 0.08);
+  --lib-ann-private-stripe: rgba(212, 156, 48, 0.3);
 }
 .lib-ann-rect--sage {
-  background-color: rgba(108, 178, 132, 0.27);
-  --lib-ann-private-bg: rgba(108, 178, 132, 0.12);
-  --lib-ann-private-stripe: rgba(108, 178, 132, 0.31);
+  background-color: rgba(107, 162, 126, 0.27);
+  --lib-ann-private-bg: rgba(107, 162, 126, 0.07);
+  --lib-ann-private-stripe: rgba(96, 150, 115, 0.28);
 }
 .lib-ann-rect--sky {
-  background-color: rgba(98, 160, 218, 0.26);
-  --lib-ann-private-bg: rgba(98, 160, 218, 0.12);
-  --lib-ann-private-stripe: rgba(98, 160, 218, 0.3);
+  background-color: rgba(93, 146, 196, 0.26);
+  --lib-ann-private-bg: rgba(93, 146, 196, 0.07);
+  --lib-ann-private-stripe: rgba(84, 136, 186, 0.27);
 }
 .lib-ann-rect--rose {
-  background-color: rgba(224, 128, 142, 0.26);
-  --lib-ann-private-bg: rgba(224, 128, 142, 0.12);
-  --lib-ann-private-stripe: rgba(224, 128, 142, 0.3);
+  background-color: rgba(206, 124, 138, 0.26);
+  --lib-ann-private-bg: rgba(206, 124, 138, 0.07);
+  --lib-ann-private-stripe: rgba(196, 114, 128, 0.27);
 }
 .lib-ann-rect--private {
   background-color: var(--lib-ann-private-bg);
   background-image: repeating-linear-gradient(
     -45deg,
-    var(--lib-ann-private-stripe) 0 3px,
-    transparent 3px 7px
+    var(--lib-ann-private-stripe) 0 1.75px,
+    transparent 1.75px 6px
   );
 }
 .lib-ann-rect--flash {
-  background-color: rgba(242, 176, 56, 0.48);
+  background-color: rgba(224, 164, 54, 0.46);
 }
 .lib-ann-rect--noted {
-  border-bottom: 1.5px dotted rgba(120, 113, 108, 0.6);
+  border-bottom: 1.5px dotted rgba(108, 100, 92, 0.52);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
@@ -317,30 +435,30 @@ html.dark .shiki-wrapper pre.shiki span {
   mix-blend-mode: screen;
 }
 .dark .lib-ann-rect--amber {
-  background-color: rgba(235, 180, 60, 0.24);
-  --lib-ann-private-bg: rgba(235, 180, 60, 0.1);
-  --lib-ann-private-stripe: rgba(235, 180, 60, 0.28);
+  background-color: rgba(221, 169, 75, 0.24);
+  --lib-ann-private-bg: rgba(221, 169, 75, 0.06);
+  --lib-ann-private-stripe: rgba(221, 169, 75, 0.27);
 }
 .dark .lib-ann-rect--sage {
-  background-color: rgba(92, 178, 124, 0.23);
-  --lib-ann-private-bg: rgba(92, 178, 124, 0.1);
-  --lib-ann-private-stripe: rgba(92, 178, 124, 0.27);
+  background-color: rgba(112, 172, 134, 0.23);
+  --lib-ann-private-bg: rgba(112, 172, 134, 0.06);
+  --lib-ann-private-stripe: rgba(120, 174, 139, 0.26);
 }
 .dark .lib-ann-rect--sky {
-  background-color: rgba(90, 158, 224, 0.24);
-  --lib-ann-private-bg: rgba(90, 158, 224, 0.1);
-  --lib-ann-private-stripe: rgba(90, 158, 224, 0.28);
+  background-color: rgba(104, 158, 210, 0.24);
+  --lib-ann-private-bg: rgba(104, 158, 210, 0.06);
+  --lib-ann-private-stripe: rgba(111, 162, 209, 0.26);
 }
 .dark .lib-ann-rect--rose {
-  background-color: rgba(220, 114, 134, 0.24);
-  --lib-ann-private-bg: rgba(220, 114, 134, 0.1);
-  --lib-ann-private-stripe: rgba(220, 114, 134, 0.28);
+  background-color: rgba(212, 128, 142, 0.24);
+  --lib-ann-private-bg: rgba(212, 128, 142, 0.06);
+  --lib-ann-private-stripe: rgba(212, 136, 149, 0.26);
 }
 .dark .lib-ann-rect--flash {
-  background-color: rgba(242, 184, 72, 0.42);
+  background-color: rgba(224, 172, 68, 0.42);
 }
 .dark .lib-ann-rect--noted {
-  border-bottom-color: rgba(168, 162, 158, 0.6);
+  border-bottom-color: rgba(176, 168, 158, 0.52);
 }
 
 /* WebKit / fallback glossary term dotted underline overlay */
@@ -361,39 +479,95 @@ html.dark .shiki-wrapper pre.shiki span {
   border-bottom-color: rgba(168, 162, 158, 0.6);
 }
 
-/* Soft flash highlight when jumping to a glossary term's source paragraph */
+/* Soft flash highlight when jumping to a glossary term, heading, or pinned block */
 @keyframes lib-term-locate-flash {
   0% {
-    background-color: rgba(242, 176, 56, 0.22);
-    box-shadow: -10px 0 0 0 rgba(242, 176, 56, 0.22), 10px 0 0 0 rgba(242, 176, 56, 0.22);
+    background-color: rgba(224, 174, 68, 0.22);
+    box-shadow: 0 0 0 6px rgba(224, 174, 68, 0.22);
   }
   70% {
-    background-color: rgba(242, 176, 56, 0.12);
-    box-shadow: -10px 0 0 0 rgba(242, 176, 56, 0.12), 10px 0 0 0 rgba(242, 176, 56, 0.12);
+    background-color: rgba(224, 174, 68, 0.11);
+    box-shadow: 0 0 0 6px rgba(224, 174, 68, 0.11);
   }
   100% {
     background-color: transparent;
-    box-shadow: -10px 0 0 0 transparent, 10px 0 0 0 transparent;
+    box-shadow: 0 0 0 6px transparent;
   }
 }
 
 @keyframes lib-term-locate-flash-dark {
   0% {
-    background-color: rgba(235, 180, 60, 0.2);
-    box-shadow: -10px 0 0 0 rgba(235, 180, 60, 0.2), 10px 0 0 0 rgba(235, 180, 60, 0.2);
+    background-color: rgba(221, 169, 75, 0.2);
+    box-shadow: 0 0 0 6px rgba(221, 169, 75, 0.2);
   }
   70% {
-    background-color: rgba(235, 180, 60, 0.11);
-    box-shadow: -10px 0 0 0 rgba(235, 180, 60, 0.11), 10px 0 0 0 rgba(235, 180, 60, 0.11);
+    background-color: rgba(221, 169, 75, 0.1);
+    box-shadow: 0 0 0 6px rgba(221, 169, 75, 0.1);
   }
   100% {
     background-color: transparent;
-    box-shadow: -10px 0 0 0 transparent, 10px 0 0 0 transparent;
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@keyframes lib-heading-locate-flash {
+  0% {
+    background-color: rgba(224, 174, 68, 0.22);
+  }
+  70% {
+    background-color: rgba(224, 174, 68, 0.11);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes lib-heading-locate-flash-dark {
+  0% {
+    background-color: rgba(221, 169, 75, 0.2);
+  }
+  70% {
+    background-color: rgba(221, 169, 75, 0.1);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes lib-card-locate-flash {
+  0% {
+    box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.72),
+      0 0 0 6px rgba(224, 174, 68, 0.18),
+      var(--surface-elevated);
+  }
+  70% {
+    box-shadow: 0 0 0 1.5px rgba(217, 164, 65, 0.42),
+      0 0 0 4px rgba(224, 174, 68, 0.1),
+      var(--surface-elevated);
+  }
+  100% {
+    box-shadow: var(--surface-elevated);
+  }
+}
+
+@keyframes lib-card-locate-flash-dark {
+  0% {
+    box-shadow: 0 0 0 2px rgba(221, 169, 75, 0.68),
+      0 0 0 6px rgba(221, 169, 75, 0.16),
+      var(--surface-elevated);
+  }
+  70% {
+    box-shadow: 0 0 0 1.5px rgba(221, 169, 75, 0.38),
+      0 0 0 4px rgba(221, 169, 75, 0.08),
+      var(--surface-elevated);
+  }
+  100% {
+    box-shadow: var(--surface-elevated);
   }
 }
 
 .lib-term-locate-flash {
-  border-radius: 6px;
+  border-radius: 4px;
   animation: lib-term-locate-flash 2.8s ease-out forwards;
 }
 
@@ -401,15 +575,56 @@ html.dark .shiki-wrapper pre.shiki span {
   animation-name: lib-term-locate-flash-dark;
 }
 
+/* Keep H2 headings vertically centered and cleanly above their bottom rule */
+.lib-term-locate-flash:has(> [data-reader-heading='h2']) {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.lib-term-locate-flash > [data-reader-heading='h2'] {
+  isolation: isolate;
+}
+
+.lib-term-locate-flash > [data-reader-heading='h2']::before {
+  content: '';
+  position: absolute;
+  inset: -5px -8px 5px -8px;
+  z-index: -1;
+  border-radius: 8px;
+  pointer-events: none;
+  animation: lib-heading-locate-flash 2.8s ease-out forwards;
+}
+
+.dark .lib-term-locate-flash > [data-reader-heading='h2']::before {
+  animation-name: lib-heading-locate-flash-dark;
+}
+
+/* Preserve card/plate elevation while flashing code, math, figure, or callout blocks */
+.lib-surface.lib-term-locate-flash,
+.lib-plate.lib-term-locate-flash {
+  border-radius: 0.75rem;
+  animation: lib-card-locate-flash 2.8s ease-out forwards;
+}
+
+.lib-plate.lib-term-locate-flash {
+  border-radius: 0.5rem;
+}
+
+.dark .lib-surface.lib-term-locate-flash,
+.dark .lib-plate.lib-term-locate-flash {
+  animation-name: lib-card-locate-flash-dark;
+}
+
 /* Compact inline flash highlight when jumping back to a footnote superscript */
 @keyframes lib-fnref-locate-flash {
   0% {
-    background-color: rgba(242, 176, 56, 0.34);
-    box-shadow: 0 0 0 3px rgba(242, 176, 56, 0.34);
+    background-color: rgba(224, 174, 68, 0.34);
+    box-shadow: 0 0 0 3px rgba(224, 174, 68, 0.34);
   }
   70% {
-    background-color: rgba(242, 176, 56, 0.16);
-    box-shadow: 0 0 0 3px rgba(242, 176, 56, 0.16);
+    background-color: rgba(224, 174, 68, 0.16);
+    box-shadow: 0 0 0 3px rgba(224, 174, 68, 0.16);
   }
   100% {
     background-color: transparent;
@@ -419,12 +634,12 @@ html.dark .shiki-wrapper pre.shiki span {
 
 @keyframes lib-fnref-locate-flash-dark {
   0% {
-    background-color: rgba(235, 180, 60, 0.3);
-    box-shadow: 0 0 0 3px rgba(235, 180, 60, 0.3);
+    background-color: rgba(221, 169, 75, 0.3);
+    box-shadow: 0 0 0 3px rgba(221, 169, 75, 0.3);
   }
   70% {
-    background-color: rgba(235, 180, 60, 0.14);
-    box-shadow: 0 0 0 3px rgba(235, 180, 60, 0.14);
+    background-color: rgba(221, 169, 75, 0.14);
+    box-shadow: 0 0 0 3px rgba(221, 169, 75, 0.14);
   }
   100% {
     background-color: transparent;
@@ -647,6 +862,13 @@ html[data-reader-font='lg'] [data-reader-heading='h4'] {
 
   .lib-ai-summary-body > div {
     overflow: visible !important;
+  }
+
+  .lib-surface,
+  .lib-plate,
+  .lib-surface-recessed,
+  .lib-surface-popover {
+    box-shadow: none !important;
   }
 
   .lib-container {

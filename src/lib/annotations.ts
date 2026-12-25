@@ -65,53 +65,53 @@ export const ANNOTATION_COLORS: AnnotationColorMeta[] = [
   {
     id: 'amber',
     label: '琥珀',
-    dotClass: 'bg-amber-400/90 dark:bg-amber-400/80',
+    dotClass: 'bg-[#D9A441]/95 dark:bg-[#DDA94B]/85',
     privateDotClass:
-      'bg-amber-400/35 text-amber-400/90 dark:bg-amber-400/30 dark:text-amber-400/80',
-    barClass: 'bg-amber-400/85 dark:bg-amber-400/75',
-    barTextClass: 'text-amber-400/90 dark:text-amber-400/80',
-    softBgClass: 'bg-amber-500/12',
+      'bg-[#D9A441]/14 text-[#D49C30]/95 ring-1 ring-inset ring-[#D9A441]/35 dark:bg-[#DDA94B]/12 dark:text-[#DDA94B]/90 dark:ring-[#DDA94B]/30',
+    barClass: 'bg-[#D9A441]/90 dark:bg-[#DDA94B]/80',
+    barTextClass: 'text-[#D49C30]/95 dark:text-[#DDA94B]/90',
+    softBgClass: 'bg-[#D9A441]/10',
   },
   {
     id: 'sage',
     label: '鼠尾草',
-    dotClass: 'bg-emerald-500/80 dark:bg-emerald-400/75',
+    dotClass: 'bg-[#6B9E7D]/95 dark:bg-[#78AE8B]/85',
     privateDotClass:
-      'bg-emerald-500/30 text-emerald-500/80 dark:bg-emerald-400/30 dark:text-emerald-400/75',
-    barClass: 'bg-emerald-500/75 dark:bg-emerald-400/70',
-    barTextClass: 'text-emerald-500/85 dark:text-emerald-400/75',
-    softBgClass: 'bg-emerald-500/12',
+      'bg-[#6B9E7D]/14 text-[#609673]/95 ring-1 ring-inset ring-[#6B9E7D]/35 dark:bg-[#78AE8B]/12 dark:text-[#78AE8B]/90 dark:ring-[#78AE8B]/30',
+    barClass: 'bg-[#6B9E7D]/90 dark:bg-[#78AE8B]/80',
+    barTextClass: 'text-[#609673]/95 dark:text-[#78AE8B]/90',
+    softBgClass: 'bg-[#6B9E7D]/10',
   },
   {
     id: 'sky',
     label: '柔雾蓝',
-    dotClass: 'bg-sky-500/80 dark:bg-sky-400/75',
+    dotClass: 'bg-[#5D8FBF]/95 dark:bg-[#6FA2D1]/85',
     privateDotClass:
-      'bg-sky-500/30 text-sky-500/80 dark:bg-sky-400/30 dark:text-sky-400/75',
-    barClass: 'bg-sky-500/75 dark:bg-sky-400/70',
-    barTextClass: 'text-sky-500/85 dark:text-sky-400/75',
-    softBgClass: 'bg-sky-500/12',
+      'bg-[#5D8FBF]/14 text-[#5488BA]/95 ring-1 ring-inset ring-[#5D8FBF]/35 dark:bg-[#6FA2D1]/12 dark:text-[#6FA2D1]/90 dark:ring-[#6FA2D1]/30',
+    barClass: 'bg-[#5D8FBF]/90 dark:bg-[#6FA2D1]/80',
+    barTextClass: 'text-[#5488BA]/95 dark:text-[#6FA2D1]/90',
+    softBgClass: 'bg-[#5D8FBF]/10',
   },
   {
     id: 'rose',
     label: '浅玫瑰',
-    dotClass: 'bg-rose-400/85 dark:bg-rose-400/75',
+    dotClass: 'bg-[#C97A87]/95 dark:bg-[#D48895]/85',
     privateDotClass:
-      'bg-rose-400/35 text-rose-400/85 dark:bg-rose-400/30 dark:text-rose-400/75',
-    barClass: 'bg-rose-400/80 dark:bg-rose-400/70',
-    barTextClass: 'text-rose-400/90 dark:text-rose-400/80',
-    softBgClass: 'bg-rose-500/12',
+      'bg-[#C97A87]/14 text-[#C47280]/95 ring-1 ring-inset ring-[#C97A87]/35 dark:bg-[#D48895]/12 dark:text-[#D48895]/90 dark:ring-[#D48895]/30',
+    barClass: 'bg-[#C97A87]/90 dark:bg-[#D48895]/80',
+    barTextClass: 'text-[#C47280]/95 dark:text-[#D48895]/90',
+    softBgClass: 'bg-[#C97A87]/10',
   },
 ]
 
 export const PRIVATE_BAR_STRIPE_STYLE = {
   backgroundImage:
-    'repeating-linear-gradient(-45deg, currentColor 0 2.5px, transparent 2.5px 5px)',
+    'repeating-linear-gradient(-45deg, currentColor 0 1.75px, transparent 1.75px 5px)',
 } as const
 
 export const PRIVATE_DOT_STRIPE_STYLE = {
   backgroundImage:
-    'repeating-linear-gradient(-45deg, currentColor 0 2.5px, transparent 2.5px 4.5px)',
+    'repeating-linear-gradient(-45deg, currentColor 0 1.75px, transparent 1.75px 4.5px)',
 } as const
 
 export function getAnnotationColorMeta(color: LibAnnotationColor): AnnotationColorMeta {
@@ -441,7 +441,7 @@ function formatAnnotationItemMarkdown(
         : ANNOTATION_LANG_LABELS[item.anchor.lang]
   const metaParts = [langLabel, colorMeta.label]
   if (item.visibility === 'private') {
-    metaParts.push('私密')
+    metaParts.push('私有')
   }
 
   const lines: string[] = [

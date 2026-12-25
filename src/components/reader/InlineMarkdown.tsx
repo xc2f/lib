@@ -24,13 +24,13 @@ const INLINE_TOKEN_RE =
   /(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)|\[([^\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~])/g
 
 const INLINE_BASE_CLASS =
-  '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:font-medium'
+  '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/55 [&_a]:decoration-[1px] [&_a]:underline-offset-[3px] [&_a]:transition-colors hover:[&_a]:decoration-primary [&_a_code]:text-primary'
 
 const BLOCK_BASE_CLASS = cn(
   'bi-prose prose prose-zinc dark:prose-invert max-w-none',
   'prose-p:leading-[1.85] prose-p:my-2',
   'prose-strong:font-semibold prose-strong:text-foreground',
-  'prose-a:font-normal prose-a:text-primary prose-a:underline prose-a:decoration-primary/35 prose-a:underline-offset-4 hover:prose-a:decoration-primary',
+  'prose-a:font-normal prose-a:text-primary prose-a:underline prose-a:decoration-primary/55 prose-a:decoration-[1px] prose-a:underline-offset-[3px] prose-a:transition-colors hover:prose-a:decoration-primary [&_a_code]:text-primary',
   'prose-code:before:content-none prose-code:after:content-none prose-code:rounded-[5px] prose-code:bg-muted/80 prose-code:px-1.5 prose-code:py-[2px] prose-code:font-mono prose-code:text-[0.875em] prose-code:font-normal prose-code:text-foreground/90',
   'prose-pre:rounded-lg prose-pre:border prose-pre:border-border/80 prose-pre:bg-muted/45 prose-pre:px-3.5 prose-pre:py-2.5 prose-pre:text-[13px] prose-pre:leading-[1.7] prose-pre:text-foreground/90 dark:prose-pre:bg-muted/35',
   '[&_pre_code]:rounded-none [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[inherit] [&_pre_code]:text-inherit',

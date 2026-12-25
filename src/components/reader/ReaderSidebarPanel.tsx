@@ -77,7 +77,7 @@ export function MobileReaderBar({ toc, className }: MobileReaderBarProps) {
               )}
               {unlocked && (
                 <span
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                  className="h-1.5 w-1.5 rounded-full bg-[#6B9E7D] dark:bg-[#78AE8B]"
                   aria-label="已解锁编辑"
                 />
               )}
@@ -211,7 +211,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
   }
 
   return (
-    <aside className={cn('flex max-h-[calc(100vh-7.5rem)] flex-col', className)}>
+    <aside className={cn('flex max-h-[calc(100vh-6.75rem)] flex-col', className)}>
       <div className="shrink-0">
         <ReaderSidebarControls />
       </div>
@@ -220,7 +220,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
         <div
           role="tablist"
           aria-label="侧栏视图切换"
-          className="mb-3 flex shrink-0 items-center gap-4 border-b border-border/60 text-xs"
+          className="mb-3 flex shrink-0 items-center gap-4 border-b border-border/85 text-xs"
         >
           {hasToc && (
             <button
@@ -299,7 +299,7 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
         </div>
 
         {activeTab === 'toc' && hasToc ? (
-          <div className="lib-scrollbar min-h-0 flex-1 overflow-y-auto pr-1">
+          <div className="lib-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
             <TableOfContents items={toc} variant="sidebar" bare />
           </div>
         ) : activeTab === 'pins' && pinnedCtx ? (

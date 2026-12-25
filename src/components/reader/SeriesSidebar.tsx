@@ -31,6 +31,7 @@ interface SeriesSidebarProps {
 }
 
 interface SidebarContentProps extends SeriesSidebarProps {
+  variant?: 'sidebar' | 'popover' | 'drawer'
   onNavigate?: () => void
   onPinDesktop?: () => void
   hideHeader?: boolean
@@ -41,6 +42,7 @@ function SidebarContent({
   series,
   groups,
   currentChapterSlug,
+  variant = 'sidebar',
   onNavigate,
   onCollapseDesktop,
   onPinDesktop,
@@ -50,6 +52,20 @@ function SidebarContent({
   const [collapsed, setCollapsed] = React.useState<Record<string, boolean>>({})
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null)
   const activeLinkRef = React.useRef<HTMLAnchorElement | null>(null)
+
+  const { totalChapters, chapterNumbers } = React.useMemo(() => {
+    const map = new Map<string | number, number>()
+    let running = 0
+    for (const group of groups) {
+      for (const chapter of group.chapters) {
+        running += 1
+        map.set(chapter.id, running)
+      }
+    }
+    return { totalChapters: running, chapterNumbers: map }
+  }, [groups])
+
+  const isPopover = variant === 'popover'
 
   const toggleGroup = (title: string) => {
     setCollapsed((prev) => ({ ...prev, [title]: !prev[title] }))
@@ -84,22 +100,39 @@ function SidebarContent({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {!hideHeader && (
-        <div className="mb-4 flex shrink-0 items-start justify-between gap-2 border-b border-border/70 pb-3">
-          <Link
-            href={`/series/${series.slug}`}
-            prefetch={false}
-            onClick={onNavigate}
-            className="line-clamp-2 text-sm font-semibold leading-snug text-foreground hover:text-primary"
-          >
-            {series.title}
-          </Link>
+        <div
+          className={cn(
+            'flex shrink-0 items-start justify-between gap-3 border-b',
+            isPopover
+              ? 'border-border/80 bg-muted/35 px-4 py-3'
+              : 'mb-3 border-border/75 pb-3',
+          )}
+        >
+          <div className="min-w-0 flex-1">
+            <Link
+              href={`/series/${series.slug}`}
+              prefetch={false}
+              onClick={onNavigate}
+              className={cn(
+                'line-clamp-2 font-serif font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors hover:text-primary',
+                isPopover ? 'text-[14.5px]' : 'text-[15px]',
+              )}
+            >
+              {series.title}
+            </Link>
+            {totalChapters > 0 && (
+              <div className="mt-0.5 text-[11px] tabular-nums text-muted-foreground/80">
+                共 {totalChapters} 篇
+              </div>
+            )}
+          </div>
           {onCollapseDesktop && (
             <button
               type="button"
               onClick={onCollapseDesktop}
               aria-label="收起章节目录"
               title="收起章节目录"
-              className="-mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
+              className="-mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-muted/80 hover:text-foreground"
             >
               <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.7} />
             </button>
@@ -108,11 +141,12 @@ function SidebarContent({
             <button
               type="button"
               onClick={onPinDesktop}
-              aria-label="固定章节目录"
-              title="固定章节目录"
-              className="-mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground"
+              aria-label="固定到左侧栏"
+              title="固定到左侧栏"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border/85 bg-card px-2 text-[11px] font-medium text-muted-foreground shadow-[0_1px_0_rgba(28,24,18,0.06)] transition-colors hover:border-foreground/20 hover:text-foreground"
             >
-              <PanelLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+              <PanelLeft className="h-3 w-3" strokeWidth={1.75} />
+              <span>固定</span>
             </button>
           )}
         </div>
@@ -120,9 +154,12 @@ function SidebarContent({
 
       <div
         ref={scrollContainerRef}
-        className="lib-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
+        className={cn(
+          'lib-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain',
+          isPopover ? 'p-2' : '-mx-2 px-2 pr-1',
+        )}
       >
-        <nav aria-label="章节目录" className="space-y-4 pb-2">
+        <nav aria-label="章节目录" className={cn(isPopover ? 'space-y-2.5' : 'space-y-3.5 pb-2')}>
           {groups.map((group) => {
             const isCollapsed = Boolean(collapsed[group.title])
             const showGroupHeader = groups.length > 1 || group.title !== '全部章节'
@@ -133,21 +170,27 @@ function SidebarContent({
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.title)}
-                    className="flex w-full items-center justify-between py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-muted/55 hover:text-foreground"
                   >
                     <span className="truncate">{group.title}</span>
                     {isCollapsed ? (
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-70" strokeWidth={1.75} />
                     ) : (
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" strokeWidth={1.75} />
                     )}
                   </button>
                 )}
 
                 {!isCollapsed && (
-                  <ul className="space-y-0.5 border-l border-border/60 pl-2.5">
+                  <ul
+                    className={cn(
+                      'space-y-0.5',
+                      showGroupHeader && 'ml-2 border-l border-border/65 pl-2',
+                    )}
+                  >
                     {group.chapters.map((chapter) => {
                       const active = chapter.slug === currentChapterSlug
+                      const chapterNumber = chapterNumbers.get(chapter.id) ?? 1
                       return (
                         <li key={chapter.id}>
                           <Link
@@ -155,14 +198,25 @@ function SidebarContent({
                             href={`/series/${series.slug}/${chapter.slug}`}
                             prefetch={false}
                             onClick={onNavigate}
+                            aria-current={active ? 'page' : undefined}
                             className={cn(
-                              'block rounded py-1.5 text-[13.5px] leading-snug transition-colors',
+                              'group/ch flex items-baseline gap-2.5 rounded-lg px-2.5 py-2 text-[13px] leading-snug transition-colors',
                               active
-                                ? 'font-medium text-primary'
-                                : 'text-muted-foreground hover:text-foreground',
+                                ? 'bg-primary/[0.08] font-medium text-primary'
+                                : 'text-foreground/80 hover:bg-muted/65 hover:text-foreground',
                             )}
                           >
-                            <span className="line-clamp-2">{chapter.title}</span>
+                            <span
+                              className={cn(
+                                'w-4 shrink-0 font-mono text-[11px] tabular-nums transition-colors',
+                                active
+                                  ? 'font-medium text-primary/85'
+                                  : 'text-muted-foreground/65 group-hover/ch:text-muted-foreground',
+                              )}
+                            >
+                              {String(chapterNumber).padStart(2, '0')}
+                            </span>
+                            <span className="line-clamp-2 min-w-0 flex-1">{chapter.title}</span>
                           </Link>
                         </li>
                       )
@@ -243,7 +297,7 @@ export function SeriesMobileNavBar({
           </Link>
           {sectionGroup && (
             <>
-              <span className="shrink-0 text-border">/</span>
+              <span className="shrink-0 text-muted-foreground/45" aria-hidden="true">/</span>
               <span className="truncate text-muted-foreground/85">{sectionGroup}</span>
             </>
           )}
@@ -253,32 +307,28 @@ export function SeriesMobileNavBar({
       {mobileOpen && (
         <div
           data-annotation-ui="true"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-[2px] sm:p-5 lg:hidden"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-[2px] sm:p-5 lg:hidden"
           onClick={() => setMobileOpen(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label="章节目录"
-            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border/80 bg-background px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.65)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
+            className="flex max-h-[75vh] w-full flex-col rounded-t-2xl border-t border-border bg-card px-5 pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-3.5 shadow-[0_-12px_40px_-12px_rgba(28,24,18,0.18)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:shadow-[0_-16px_44px_-12px_rgba(0,0,0,0.7)] sm:max-w-lg sm:rounded-2xl sm:border sm:pb-5 sm:pt-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div
               onTouchStart={handleHeaderTouchStart}
               onTouchEnd={handleHeaderTouchEnd}
-              className="mb-3 shrink-0 border-b border-border/60 pb-2.5"
+              className="mb-3 shrink-0 border-b border-border/80 pb-2.5"
             >
-              <div
-                aria-hidden="true"
-                className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-border/80 sm:hidden"
-              />
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-baseline gap-2">
                   <Link
                     href={`/series/${series.slug}`}
                     prefetch={false}
                     onClick={() => setMobileOpen(false)}
-                    className="truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
+                    className="truncate font-serif text-[15px] font-semibold tracking-[-0.015em] text-foreground transition-colors hover:text-primary"
                   >
                     {series.title}
                   </Link>
@@ -292,7 +342,7 @@ export function SeriesMobileNavBar({
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="关闭章节目录"
-                  className="-mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
+                  className="-mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground active:scale-95"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -302,6 +352,7 @@ export function SeriesMobileNavBar({
               series={series}
               groups={groups}
               currentChapterSlug={currentChapterSlug}
+              variant="drawer"
               hideHeader
               visible={mobileOpen}
               onNavigate={() => setMobileOpen(false)}
@@ -389,11 +440,12 @@ export function SeriesCollapsedBar({
                 : 'pointer-events-none -translate-y-1 opacity-0',
             )}
           >
-            <div className="flex max-h-[min(70vh,540px)] w-[320px] flex-col rounded-xl border border-border/80 bg-background/95 p-4 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.12),0_2px_8px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md supports-[backdrop-filter]:bg-background/90 dark:bg-card/95 dark:shadow-[0_16px_40px_-10px_rgba(0,0,0,0.6)]">
+            <div className="lib-surface-popover flex max-h-[min(68vh,500px)] w-[296px] flex-col overflow-hidden rounded-xl bg-card">
               <SidebarContent
                 series={series}
                 groups={groups}
                 currentChapterSlug={currentChapterSlug}
+                variant="popover"
                 visible={open}
                 onNavigate={() => setOpen(false)}
                 onPinDesktop={() => {
@@ -407,7 +459,7 @@ export function SeriesCollapsedBar({
 
         {sectionGroup && (
           <>
-            <span className="shrink-0 text-border">/</span>
+            <span className="shrink-0 text-muted-foreground/45" aria-hidden="true">/</span>
             <span className="truncate text-muted-foreground/85">{sectionGroup}</span>
           </>
         )}
@@ -427,7 +479,7 @@ export function SeriesSidebar({
 
   return (
     <aside className="hidden h-full lg:block">
-      <div className="sticky top-[84px] flex max-h-[calc(100vh-6.5rem)] flex-col pr-2">
+      <div className="sticky top-[85px] flex max-h-[calc(100vh-6.75rem)] flex-col pr-2 will-change-transform [backface-visibility:hidden] [transform:translate3d(0,0,0)]">
         <SidebarContent
           series={series}
           groups={groups}

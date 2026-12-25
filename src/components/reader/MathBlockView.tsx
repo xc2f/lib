@@ -135,9 +135,9 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
     <figure
       ref={figureRef}
       data-block-id={blockId}
-      className="my-6 scroll-mt-28 overflow-hidden rounded-xl bg-card ring-1 ring-border/75"
+      className="lib-surface my-6 scroll-mt-28 overflow-hidden rounded-xl"
     >
-      <div className="lib-print-hidden flex items-center justify-between gap-2 border-b border-border/50 bg-muted/35 px-3.5 py-2 text-xs sm:px-4">
+      <div className="lib-print-hidden flex items-center justify-between gap-2 border-b border-border/80 bg-muted/55 px-3.5 py-2 text-xs sm:px-4 dark:bg-muted/45">
         <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <Sigma className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
           <span className="text-[11.5px] font-medium">公式</span>
@@ -199,7 +199,7 @@ export function MathBlockView({ blockId, latex, caption }: MathBlockViewProps) {
       </div>
 
       {caption && (
-        <figcaption className="border-t border-border/60 bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground sm:px-4">
+        <figcaption className="border-t border-border/80 bg-muted/40 px-3.5 py-2 text-xs text-muted-foreground sm:px-4">
           {caption}
         </figcaption>
       )}

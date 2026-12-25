@@ -58,7 +58,7 @@ export function Pagination({
     cn(
       'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs tabular-nums transition-colors',
       active
-        ? 'bg-foreground font-medium text-background'
+        ? 'bg-foreground font-medium text-background shadow-[0_1px_2px_rgba(28,24,18,0.18)]'
         : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
     )
 
@@ -107,7 +107,7 @@ export function Pagination({
     <nav
       aria-label="分页导航"
       className={cn(
-        'mt-10 flex flex-col items-center justify-between gap-4 border-t border-border/70 pt-6 sm:flex-row',
+        'mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row',
         className,
       )}
     >
@@ -115,7 +115,7 @@ export function Pagination({
         第 {current} / {totalPages} 页
         {typeof totalItems === 'number' && (
           <>
-            <span className="mx-1.5 text-border">·</span>共 {totalItems} {itemUnit}
+            <span className="mx-1.5 text-muted-foreground/45" aria-hidden="true">·</span>共 {totalItems} {itemUnit}
           </>
         )}
       </div>

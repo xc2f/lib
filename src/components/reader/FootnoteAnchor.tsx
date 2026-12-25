@@ -268,9 +268,9 @@ export function FootnotePreviewProvider({
               key={`${active.id}-${active.openedAt}`}
               role="dialog"
               aria-label={`注释 ${active.number}`}
-              className="animate-in fade-in-0 zoom-in-[0.98] duration-150 rounded-lg border border-border/80 bg-background px-3.5 py-3 text-card-foreground shadow-[0_8px_24px_-8px_rgba(0,0,0,0.12),0_1px_4px_-1px_rgba(0,0,0,0.05)] dark:bg-card dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.52)]"
+              className="lib-surface-popover animate-in fade-in-0 zoom-in-[0.98] duration-150 rounded-xl bg-card px-3.5 py-3 text-card-foreground"
             >
-              <div className="mb-2 flex items-center justify-between gap-2 border-b border-border/55 pb-2">
+              <div className="mb-2 flex items-center justify-between gap-2 border-b border-border/75 pb-2">
                 <span className="text-[11.5px] font-medium tabular-nums text-muted-foreground">
                   注释 {active.number}
                 </span>
@@ -298,10 +298,10 @@ export function FootnotePreviewProvider({
                 </div>
               </div>
 
-              <div className="lib-scrollbar max-h-[38vh] space-y-1.5 overflow-y-auto text-[13px] leading-[1.7] text-foreground/90 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/35 [&_a]:underline-offset-4 hover:[&_a]:decoration-primary">
+              <div className="lib-scrollbar max-h-[38vh] space-y-1.5 overflow-y-auto overscroll-contain text-[13px] leading-[1.7] text-foreground/90 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/55 [&_a]:decoration-[1px] [&_a]:underline-offset-[3px] [&_a]:transition-colors hover:[&_a]:decoration-primary [&_a_code]:text-primary">
                 {primaryText && <div>{renderBody(primaryText)}</div>}
                 {secondaryText && (
-                  <div className="border-t border-border/45 pt-1.5 text-[12px] leading-[1.65] text-muted-foreground">
+                  <div className="border-t border-border/70 pt-1.5 text-[12px] leading-[1.65] text-muted-foreground">
                     {renderBody(secondaryText)}
                   </div>
                 )}

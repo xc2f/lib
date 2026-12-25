@@ -103,8 +103,8 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
         <header
           className={
             coverUrl
-              ? 'grid grid-cols-1 gap-6 border-b border-border/80 pb-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center lg:gap-10'
-              : 'border-b border-border/80 pb-8'
+              ? 'grid grid-cols-1 gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center lg:gap-10'
+              : 'border-b border-border pb-8'
           }
         >
           <div className={coverUrl ? 'min-w-0 space-y-5' : 'max-w-3xl space-y-5'}>
@@ -160,7 +160,7 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
           </div>
 
           {coverUrl && (
-            <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+            <div className="lib-surface overflow-hidden rounded-xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={coverUrl}

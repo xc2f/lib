@@ -269,6 +269,12 @@ export interface ActivePopoverState {
   placement?: 'above' | 'below'
 }
 
+export interface DraftHighlightPreview {
+  anchor: LibAnnotationAnchor
+  color: LibAnnotationColor
+  visibility: LibAnnotationVisibility
+}
+
 interface AnnotationContextValue {
   entrySlug: string
   entryTitle: string
@@ -280,6 +286,7 @@ interface AnnotationContextValue {
   authChecked: boolean
   pendingSelection: CapturedSelection | null
   activePopover: ActivePopoverState | null
+  setDraftHighlight: (draft: DraftHighlightPreview | null) => void
   clearPendingSelection: () => void
   closePopover: () => void
   unlock: (passcode: string) => Promise<{ ok: boolean; error?: string }>
@@ -368,6 +375,7 @@ export function AnnotationProvider({
   const [privateLoaded, setPrivateLoaded] = React.useState(false)
   const [contentReady, setContentReady] = React.useState(false)
   const [pendingSelection, setPendingSelection] = React.useState<CapturedSelection | null>(null)
+  const [draftHighlight, setDraftHighlight] = React.useState<DraftHighlightPreview | null>(null)
   const [activePopover, setActivePopover] = React.useState<ActivePopoverState | null>(null)
 
   const rangeMapRef = React.useRef<Map<string, Range>>(new Map())
@@ -507,6 +515,24 @@ export function AnnotationProvider({
       }
     }
 
+    if (draftHighlight) {
+      const draftRange = resolveAnchorToRange(contentRoot, draftHighlight.anchor)
+      if (draftRange) {
+        const isPrivate = draftHighlight.visibility === 'private'
+        const rects = collectNormalizedRects(draftRange, rootRect)
+        for (const r of rects) {
+          const el = document.createElement('div')
+          el.dataset.annDraft = 'true'
+          el.className = `lib-ann-rect lib-ann-rect--${draftHighlight.color}${isPrivate ? ' lib-ann-rect--private' : ''}`
+          el.style.top = `${r.top}px`
+          el.style.left = `${r.left}px`
+          el.style.width = `${r.width}px`
+          el.style.height = `${r.height}px`
+          fragment.appendChild(el)
+        }
+      }
+    }
+
     rectsMapRef.current = nextRectsMap
 
     // Preserve any active flash rects while replacing base highlight rects
@@ -514,7 +540,7 @@ export function AnnotationProvider({
       overlay.querySelectorAll<HTMLElement>('[data-ann-flash="true"]'),
     )
     overlay.replaceChildren(fragment, ...activeFlashes)
-  }, [annotations])
+  }, [annotations, draftHighlight])
 
   // Re-sync highlights whenever annotations, bilingual mode, layout, or async blocks change
   React.useEffect(() => {
@@ -1226,8 +1252,10 @@ export function AnnotationProvider({
       authChecked,
       pendingSelection,
       activePopover,
+      setDraftHighlight,
       clearPendingSelection: () => {
         setPendingSelection(null)
+        setDraftHighlight(null)
         window.getSelection()?.removeAllRanges()
       },
       closePopover: () => setActivePopover(null),

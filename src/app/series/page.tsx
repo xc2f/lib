@@ -68,7 +68,7 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
   }
 
   return (
-    <div className="lib-container space-y-8 py-12">
+    <div className="lib-container space-y-8 py-10 sm:py-12">
       <div className="space-y-1.5">
         <div className="lib-eyebrow">SERIES</div>
         <h1 className="lib-page-title">专题</h1>
@@ -78,15 +78,15 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
       </div>
 
       {/* Unified underline tab bar */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
-        <div className="flex flex-wrap items-center gap-5 text-[13.5px]">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:border-b sm:border-border">
+        <div className="lib-no-scrollbar flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border text-[13.5px] sm:border-b-0">
           <Link
             href={rawType ? `/series?type=${rawType}` : '/series'}
             className={cn(
-              '-mb-px border-b-[1.5px] pb-3 transition-colors',
+              'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
               !activeDomain
-                ? 'border-foreground font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
+                ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             全部{' '}
@@ -104,10 +104,10 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
                 key={d.value}
                 href={href}
                 className={cn(
-                  '-mb-px border-b-[1.5px] pb-3 transition-colors',
+                  'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
                   active
-                    ? 'border-foreground font-medium text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                    ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {d.shortLabel}{' '}
@@ -119,7 +119,7 @@ export default async function SeriesIndexPage({ searchParams }: SeriesIndexPageP
           })}
         </div>
 
-        <div className="flex items-center gap-4 pb-3 text-xs">
+        <div className="flex shrink-0 items-center gap-4 text-xs sm:pb-3">
           {[
             { value: '', label: '全部' },
             { value: 'tutorial', label: '教程' },

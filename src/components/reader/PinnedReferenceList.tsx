@@ -13,9 +13,11 @@ import {
   Minimize2,
   SquareDashedMousePointer,
   Trash2,
+  WrapText,
   X,
 } from 'lucide-react'
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
@@ -23,8 +25,37 @@ import {
   type PinnedBlockItem,
   useOptionalPinnedBlocks,
 } from '@/components/reader/PinnedBlocksProvider'
+import { stripInlineMarkdown } from '@/lib/markdown'
 import { formatStorageBytes } from '@/lib/pinned-storage'
 import { cn } from '@/lib/utils'
+import type { CalloutVariant, HeadingLevel } from '@/types/cms'
+
+const CALLOUT_PREVIEW_META: Record<
+  CalloutVariant,
+  { label: string; borderClass: string }
+> = {
+  note: {
+    label: '提示',
+    borderClass: 'border-l-teal-700/65 dark:border-l-teal-400/65',
+  },
+  warning: {
+    label: '注意',
+    borderClass: 'border-l-amber-600/75 dark:border-l-amber-400/70',
+  },
+  translator: {
+    label: '译者按',
+    borderClass: 'border-l-foreground/45',
+  },
+}
+
+/** Remove raw `[^id]` footnote tokens outside inline code spans in pinned previews. */
+function cleanPinnedFootnoteRefs(markdown: string): string {
+  if (!markdown.includes('[^')) return markdown
+  return markdown.replace(
+    /(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)/g,
+    (full, ticks) => (ticks ? full : ''),
+  )
+}
 
 function PinnedMathPreview({
   latex,
@@ -34,6 +65,7 @@ function PinnedMathPreview({
   caption?: string | null
 }) {
   const [mathHtml, setMathHtml] = React.useState<string | null>(null)
+  const [copied, setCopied] = React.useState(false)
   const mathMarkup = React.useMemo(
     () => (mathHtml ? { __html: mathHtml } : null),
     [mathHtml],
@@ -53,11 +85,46 @@ function PinnedMathPreview({
     }
   }, [latex])
 
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(latex.trim())
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      // Clipboard unavailable
+    }
+  }
+
   return (
-    <div className="space-y-1.5">
+    <div className="group/math relative space-y-2 py-1">
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={copied ? '已复制 LaTeX' : '复制 LaTeX'}
+        title={copied ? '已复制 LaTeX' : '复制 LaTeX'}
+        className={cn(
+          'absolute right-0 top-0 z-10 inline-flex items-center gap-1 rounded-md bg-muted/85 px-1.5 py-0.5 text-[10.5px] font-medium transition-all',
+          copied
+            ? 'text-emerald-600 opacity-100 dark:text-emerald-400'
+            : 'text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground group-hover/math:opacity-100 focus-visible:opacity-100',
+        )}
+      >
+        {copied ? (
+          <>
+            <Check className="h-3 w-3" strokeWidth={1.85} />
+            <span>已复制</span>
+          </>
+        ) : (
+          <>
+            <Copy className="h-3 w-3" strokeWidth={1.65} />
+            <span>复制</span>
+          </>
+        )}
+      </button>
+
       {mathMarkup ? (
         <div
-          className="lib-scrollbar overflow-x-auto py-1 text-center text-[0.92em]"
+          className="lib-scrollbar overflow-x-auto py-1 text-center text-[0.95em]"
           dangerouslySetInnerHTML={mathMarkup}
         />
       ) : (
@@ -65,6 +132,7 @@ function PinnedMathPreview({
           {latex.trim()}
         </div>
       )}
+
       {caption && (
         <div className="text-center text-[11px] leading-snug text-muted-foreground">
           {caption}
@@ -79,7 +147,6 @@ function PinnedCodePreview({
   language,
   filename,
   caption,
-  wide,
 }: {
   rawCode: string
   language: string
@@ -89,6 +156,7 @@ function PinnedCodePreview({
 }) {
   const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
+  const [wrapped, setWrapped] = React.useState(false)
   const highlightedMarkup = React.useMemo(
     () => (highlightedHtml ? { __html: highlightedHtml } : null),
     [highlightedHtml],
@@ -121,46 +189,73 @@ function PinnedCodePreview({
 
   return (
     <div className="space-y-1.5">
-      <div className="relative overflow-hidden rounded-lg border border-border/65 bg-background/80">
-        <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/30 px-2.5 py-1 text-[11px] text-muted-foreground">
-          <span className="truncate font-mono">
+      <div className="relative overflow-hidden rounded-lg bg-muted/45 dark:bg-background/55">
+        <div className="flex items-center justify-between gap-2 px-3 pb-0 pt-2 text-[11px] text-muted-foreground">
+          <span className="truncate font-mono text-[11px] text-muted-foreground">
             {filename || language || 'Code'}
           </span>
-          <button
-            type="button"
-            onClick={handleCopy}
-            aria-label="复制代码"
-            className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" strokeWidth={1.8} />
-                <span className="text-emerald-600 dark:text-emerald-400">已复制</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3 w-3" strokeWidth={1.65} />
-                <span>复制</span>
-              </>
-            )}
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setWrapped((prev) => !prev)}
+              aria-pressed={wrapped}
+              aria-label={wrapped ? '关闭自动换行' : '开启自动换行'}
+              title={wrapped ? '关闭自动换行' : '开启自动换行'}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors',
+                wrapped
+                  ? 'bg-primary/[0.1] text-primary'
+                  : 'text-muted-foreground hover:bg-card/80 hover:text-foreground',
+              )}
+            >
+              <WrapText className="h-3 w-3" strokeWidth={1.7} />
+              <span>{wrapped ? '已换行' : '换行'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="复制代码"
+              className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground transition-colors hover:bg-card/80 hover:text-foreground"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" strokeWidth={1.8} />
+                  <span className="text-emerald-600 dark:text-emerald-400">已复制</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" strokeWidth={1.65} />
+                  <span>复制</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="lib-scrollbar overflow-x-auto">
           {highlightedMarkup ? (
             <div
-              className="shiki-wrapper [&_.shiki]:!px-3 [&_.shiki]:!py-2.5 [&_.shiki]:!text-[11.5px] [&_.shiki]:!leading-[1.6]"
+              className={cn(
+                'shiki-wrapper [&_.shiki]:!px-3 [&_.shiki]:!pb-2.5 [&_.shiki]:!pt-2 [&_.shiki]:!text-[11.5px] [&_.shiki]:!leading-[1.65]',
+                wrapped && 'shiki-wrapper--wrap',
+              )}
               dangerouslySetInnerHTML={highlightedMarkup}
             />
           ) : (
-            <pre className="m-0 overflow-x-auto px-3 py-2.5 font-mono text-[11.5px] leading-[1.6] text-foreground/90">
+            <pre
+              className={cn(
+                'm-0 overflow-x-auto px-3 pb-2.5 pt-2 font-mono text-[11.5px] leading-[1.65] text-foreground/90',
+                wrapped && 'whitespace-pre-wrap break-words',
+              )}
+            >
               <code>{rawCode}</code>
             </pre>
           )}
         </div>
       </div>
+
       {caption && (
-        <div className="text-[11px] leading-snug text-muted-foreground">
+        <div className="px-0.5 text-[11px] leading-snug text-muted-foreground">
           {caption}
         </div>
       )}
@@ -200,7 +295,7 @@ function PinnedFigurePreview({
   return (
     <>
       <div className="space-y-1.5">
-        <div className="group/fig relative flex items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-background/60 p-1.5">
+        <div className="group/fig relative flex items-center justify-center overflow-hidden rounded-lg bg-muted/40 p-2 dark:bg-background/45">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
@@ -216,7 +311,7 @@ function PinnedFigurePreview({
             type="button"
             onClick={() => setZoomed(true)}
             aria-label="放大查看图片"
-            className="absolute right-2 top-2 rounded border border-border/75 bg-background/90 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/fig:opacity-100"
+            className="absolute right-2 top-2 rounded border border-border bg-card/95 p-1 text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground group-hover/fig:opacity-100"
           >
             <Maximize2 className="h-3 w-3" />
           </button>
@@ -231,39 +326,42 @@ function PinnedFigurePreview({
         )}
       </div>
 
-      {zoomed && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setZoomed(false)}
-          className="animate-in fade-in-0 fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4 backdrop-blur-sm duration-150"
-        >
-          <button
-            type="button"
+      {zoomed &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
             onClick={() => setZoomed(false)}
-            aria-label="关闭预览"
-            className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+            className="animate-in fade-in-0 fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4 backdrop-blur-sm duration-150"
           >
-            <X className="h-5 w-5" />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt={alt}
-            referrerPolicy="no-referrer"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
-          />
-          {captionText && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="max-w-2xl text-center text-xs leading-relaxed text-white/80"
+            <button
+              type="button"
+              onClick={() => setZoomed(false)}
+              aria-label="关闭预览"
+              className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
             >
-              {captionText}
-            </div>
-          )}
-        </div>
-      )}
+              <X className="h-5 w-5" />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt={alt}
+              referrerPolicy="no-referrer"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+            />
+            {captionText && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-2xl text-center text-xs leading-relaxed text-white/80"
+              >
+                {captionText}
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
     </>
   )
 }
@@ -282,28 +380,30 @@ function PinnedTextPreview({
   const englishFirst = mode === 'en' || mode === 'en-zh'
   const showBoth = hasEn && (mode === 'en-zh' || mode === 'zh-en')
 
-  const primary = englishFirst && hasEn ? en! : zh
-  const secondary = showBoth ? (englishFirst ? zh : en!) : null
+  const primary = cleanPinnedFootnoteRefs(englishFirst && hasEn ? en! : zh)
+  const secondary = showBoth
+    ? cleanPinnedFootnoteRefs(englishFirst ? zh : en!)
+    : null
 
   return (
     <div className="space-y-2">
       <InlineMarkdown
         content={primary}
-        className="text-[12.5px] leading-[1.7] text-foreground/90 [&_p]:my-1 [&_p]:leading-[1.7] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
+        className="text-[13px] leading-[1.75] text-foreground/90 [&_p]:my-1.5 [&_p]:leading-[1.75] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
       />
       {secondary && (
-        <div className="border-t border-border/50 pt-1.5">
+        <div className="border-t border-border/70 pt-1.5">
           <InlineMarkdown
             content={secondary}
-            className="text-[11.5px] leading-[1.65] text-muted-foreground [&_p]:my-1 [&_p]:leading-[1.65] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
+            className="text-[12px] leading-[1.68] text-muted-foreground [&_p]:my-1 [&_p]:leading-[1.68] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
           />
         </div>
       )}
       {translatorNote && translatorNote.trim() && (
-        <div className="rounded-r border-l border-foreground/25 bg-muted/30 px-2.5 py-1.5 text-[11.5px] leading-[1.6] text-muted-foreground">
+        <div className="rounded-r-md border-l-2 border-l-foreground/30 bg-muted/35 px-2.5 py-1.5 text-[11.5px] leading-[1.6] text-muted-foreground">
           <span className="mr-1 font-medium text-foreground/80">译者注：</span>
           <InlineMarkdown
-            content={translatorNote}
+            content={cleanPinnedFootnoteRefs(translatorNote)}
             inline
             className="text-[11.5px] leading-[1.6] text-muted-foreground [&_code]:text-[0.88em]"
           />
@@ -313,18 +413,45 @@ function PinnedTextPreview({
   )
 }
 
+function PinnedCalloutPreview({
+  variant,
+  zh,
+  en,
+}: {
+  variant: CalloutVariant
+  zh: string
+  en?: string | null
+}) {
+  const meta = CALLOUT_PREVIEW_META[variant] ?? CALLOUT_PREVIEW_META.note
+  return (
+    <div
+      className={cn(
+        'rounded-r-md border-l-2 bg-muted/35 px-3 py-2 dark:bg-background/45',
+        meta.borderClass,
+      )}
+    >
+      <div className="mb-1 text-[11px] font-semibold text-foreground/80">
+        {meta.label}
+      </div>
+      <PinnedTextPreview zh={zh} en={en} />
+    </div>
+  )
+}
+
 function PinnedExcerptPreview({ text }: { text: string }) {
   return (
-    <div className="border-l-2 border-primary/35 pl-2.5 text-[12.5px] leading-[1.7] text-foreground/90 whitespace-pre-wrap break-words">
+    <div className="border-l-2 border-primary/45 pl-3 text-[13px] leading-[1.75] text-foreground/90 whitespace-pre-wrap break-words">
       {text}
     </div>
   )
 }
 
 function PinnedHeadingPreview({
+  level,
   zh,
   en,
 }: {
+  level?: HeadingLevel
   zh: string
   en?: string | null
 }) {
@@ -337,11 +464,18 @@ function PinnedHeadingPreview({
 
   return (
     <div className="space-y-0.5">
-      <div className="text-[13px] font-semibold leading-snug text-foreground">
+      <div
+        className={cn(
+          'leading-snug text-foreground',
+          level === 'h2'
+            ? 'font-serif text-[15.5px] font-semibold tracking-[-0.015em]'
+            : 'text-[13.5px] font-semibold tracking-[-0.01em]',
+        )}
+      >
         <InlineMarkdown content={primary} inline />
       </div>
       {secondary && (
-        <div className="text-[11px] leading-snug text-muted-foreground">
+        <div className="text-[11.5px] leading-snug text-muted-foreground">
           <InlineMarkdown content={secondary} inline />
         </div>
       )}
@@ -381,12 +515,21 @@ function PinnedPayloadContent({
       />
     )
   }
-  if (payload.kind === 'callout' || payload.kind === 'paragraph') {
+  if (payload.kind === 'callout') {
+    return (
+      <PinnedCalloutPreview
+        variant={payload.variant}
+        zh={payload.zh}
+        en={payload.en}
+      />
+    )
+  }
+  if (payload.kind === 'paragraph') {
     return (
       <PinnedTextPreview
         zh={payload.zh}
         en={payload.en}
-        translatorNote={payload.kind === 'paragraph' ? payload.translatorNote : undefined}
+        translatorNote={payload.translatorNote}
       />
     )
   }
@@ -394,11 +537,17 @@ function PinnedPayloadContent({
     return <PinnedExcerptPreview text={payload.text} />
   }
   if (payload.kind === 'heading') {
-    return <PinnedHeadingPreview zh={payload.zh} en={payload.en} />
+    return (
+      <PinnedHeadingPreview
+        level={payload.level}
+        zh={payload.zh}
+        en={payload.en}
+      />
+    )
   }
   if (payload.kind === 'group') {
     return (
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {payload.blocks.map((child, idx) => (
           <div key={`${child.blockId}-${idx}`}>
             <PinnedPayloadContent payload={child.payload} wide={wide} />
@@ -448,11 +597,19 @@ function PinnedBlockCard({
   const { payload } = item
   const isCrossEntry = item.entrySlug !== currentEntrySlug
   const canLocate = Boolean(item.blockId)
+  const isRedundantHeadingSection =
+    !isCrossEntry &&
+    payload.kind === 'heading' &&
+    Boolean(item.sectionTitle) &&
+    (item.sectionTitle?.trim() === stripInlineMarkdown(payload.zh).trim() ||
+      (payload.en ? item.sectionTitle?.trim() === stripInlineMarkdown(payload.en).trim() : false))
   const locateLabel = isCrossEntry
     ? wide && item.sectionTitle
       ? `${item.entryTitle} · ${item.sectionTitle}`
       : item.entryTitle || item.sectionTitle || '原处'
-    : item.sectionTitle || '原处'
+    : isRedundantHeadingSection
+      ? '定位原处'
+      : item.sectionTitle || '原处'
   const locateTitle = isCrossEntry
     ? `前往「${item.entryTitle}」${item.sectionTitle ? ` · ${item.sectionTitle}` : ''} 定位原处`
     : item.sectionTitle
@@ -460,6 +617,7 @@ function PinnedBlockCard({
       : '定位到正文原处'
   const canMoveTop = Boolean(onMoveToTop && index !== undefined && index > 0)
   const canDrag = Boolean(draggable && index !== undefined && (total ?? 1) > 1)
+  const showIndexBadge = Boolean(wide && (total ?? 1) > 1 && index !== undefined)
 
   const dragProps = canDrag && index !== undefined
     ? {
@@ -523,7 +681,7 @@ function PinnedBlockCard({
             </span>
             {canLocate ? (
               <>
-                <span className="shrink-0 text-border">·</span>
+                <span aria-hidden="true" className="shrink-0 text-muted-foreground/45">·</span>
                 <button
                   type="button"
                   onClick={() => onLocate(item.id)}
@@ -548,7 +706,7 @@ function PinnedBlockCard({
             ) : (
               item.sectionTitle && (
                 <>
-                  <span className="shrink-0 text-border">·</span>
+                  <span aria-hidden="true" className="shrink-0 text-muted-foreground/45">·</span>
                   <span title={item.sectionTitle} className="truncate">
                     {item.sectionTitle}
                   </span>
@@ -590,14 +748,15 @@ function PinnedBlockCard({
     <div
       {...dragProps}
       className={cn(
-        'group/card overflow-hidden rounded-lg border border-border/75 bg-card/85 transition-all hover:border-border',
+        'lib-surface group/card overflow-hidden transition-all hover:border-foreground/15',
+        wide ? 'rounded-xl px-3.5 pb-3 pt-2.5' : 'rounded-lg px-2.5 pb-2.5 pt-2',
         isDragging && 'opacity-45',
         isDragOver && 'border-primary/60 ring-1 ring-inset ring-primary/45',
       )}
     >
       <div
         className={cn(
-          'flex items-center justify-between gap-2 border-b border-border/50 px-2.5 py-1.5',
+          'mb-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground',
           canDrag && 'cursor-grab active:cursor-grabbing',
         )}
       >
@@ -608,50 +767,66 @@ function PinnedBlockCard({
               strokeWidth={1.75}
             />
           )}
-          <span className="shrink-0 rounded bg-muted/80 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-foreground/80">
+          {showIndexBadge && index !== undefined && (
+            <span className="font-mono text-[10.5px] font-medium tabular-nums text-muted-foreground/80">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+          )}
+          <span className="shrink-0 font-medium text-foreground/80">
             {item.kind === 'group' ? '组合' : item.label}
           </span>
           {canLocate ? (
-            <button
-              type="button"
-              onClick={() => onLocate(item.id)}
-              title={locateTitle}
-              aria-label={locateTitle}
-              className="group/locate -mx-1 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] text-muted-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground"
-            >
-              {isCrossEntry ? (
-                <ArrowRight
-                  className="h-3 w-3 shrink-0 opacity-75 transition-opacity group-hover/locate:opacity-100"
-                  strokeWidth={1.75}
-                />
-              ) : (
-                <LocateFixed
-                  className="h-2.5 w-2.5 shrink-0 opacity-70 transition-opacity group-hover/locate:opacity-100"
-                  strokeWidth={1.75}
-                />
-              )}
-              <span className="truncate">{locateLabel}</span>
-            </button>
-          ) : (
-            item.sectionTitle && (
-              <span
-                title={item.sectionTitle}
-                className="truncate text-[11px] text-muted-foreground/85"
+            <>
+              <span aria-hidden="true" className="shrink-0 text-muted-foreground/45">·</span>
+              <button
+                type="button"
+                onClick={() => onLocate(item.id)}
+                title={locateTitle}
+                aria-label={locateTitle}
+                className="group/locate -mx-1 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] text-muted-foreground/90 transition-colors hover:bg-muted/70 hover:text-foreground"
               >
-                {item.sectionTitle}
-              </span>
+                {isCrossEntry ? (
+                  <ArrowRight
+                    className="h-3 w-3 shrink-0 opacity-75 transition-opacity group-hover/locate:opacity-100"
+                    strokeWidth={1.75}
+                  />
+                ) : (
+                  <LocateFixed
+                    className="h-2.5 w-2.5 shrink-0 opacity-65 transition-opacity group-hover/locate:opacity-100"
+                    strokeWidth={1.75}
+                  />
+                )}
+                <span className="truncate">{locateLabel}</span>
+              </button>
+            </>
+          ) : (
+            item.sectionTitle && !isRedundantHeadingSection && (
+              <>
+                <span aria-hidden="true" className="shrink-0 text-muted-foreground/45">·</span>
+                <span
+                  title={item.sectionTitle}
+                  className="truncate text-[11px] text-muted-foreground/85"
+                >
+                  {item.sectionTitle}
+                </span>
+              </>
             )
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-0.5',
+            wide && 'opacity-75 transition-opacity duration-150 sm:opacity-50 sm:group-hover/card:opacity-100',
+          )}
+        >
           {canMoveTop && onMoveToTop && (
             <button
               type="button"
               onClick={() => onMoveToTop(item.id)}
               aria-label="置顶"
               title="置顶"
-              className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+              className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/75 hover:text-foreground"
             >
               <ArrowUpToLine className="h-3 w-3" strokeWidth={1.75} />
             </button>
@@ -661,16 +836,14 @@ function PinnedBlockCard({
             onClick={() => onUnpin(item.id)}
             aria-label="取消钉住"
             title="取消钉住"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/75 hover:text-foreground"
           >
-            <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <X className="h-3 w-3" strokeWidth={1.75} />
           </button>
         </div>
       </div>
 
-      <div className="p-2.5">
-        <PinnedPayloadContent payload={payload} wide={wide} />
-      </div>
+      <PinnedPayloadContent payload={payload} wide={wide} />
     </div>
   )
 }
@@ -807,8 +980,8 @@ export function PinnedReferenceList({
         {storageAlertBanner}
         <div
           className={cn(
-            'lib-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5',
-            isFloating ? 'divide-y divide-border/45' : 'space-y-2.5',
+            'lib-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain',
+            isFloating ? 'space-y-3 pb-1 pr-0.5' : 'space-y-2.5 px-3 py-2.5 sm:px-6',
           )}
         >
           {items.map((item, idx) => (
@@ -819,7 +992,7 @@ export function PinnedReferenceList({
               index={idx}
               total={items.length}
               wide={isWide}
-              frameless={isFloating}
+              frameless={false}
               draggable={isFloating}
               isDragging={dragIndex === idx}
               isDragOver={dragOverIndex === idx && dragIndex !== idx}
@@ -875,7 +1048,7 @@ export function PinnedReferenceList({
         )}
       </div>
 
-      <div className="mt-2 flex h-6 shrink-0 items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground box-content">
+      <div className="mt-2 flex h-6 shrink-0 items-center justify-between gap-2 border-t border-border/80 pt-2.5 text-[11px] text-muted-foreground box-content">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -890,7 +1063,7 @@ export function PinnedReferenceList({
           >
             <SquareDashedMousePointer className="h-3 w-3" strokeWidth={1.75} />
             <span>{marqueeActive ? '框选中' : '框选'}</span>
-            <kbd className="rounded border border-border/75 bg-muted/55 px-1 py-[1px] font-mono text-[9.5px] leading-none text-muted-foreground">
+            <kbd className="rounded border border-border bg-muted/70 px-1 py-[1px] font-mono text-[9.5px] leading-none text-muted-foreground shadow-[0_1px_0_hsl(var(--border))]">
               P
             </kbd>
           </button>

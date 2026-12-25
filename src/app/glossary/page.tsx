@@ -11,7 +11,7 @@ export const revalidate = 300
 
 export const metadata: Metadata = {
   title: '术语',
-  description: '跨学科隔离的专业名词中英对照词典，支持按学科切换与实时检索。',
+  description: '按学科区分的专业名词双语对照词典，支持按学科切换与实时检索。',
 }
 
 interface GlossaryPageProps {
@@ -67,7 +67,7 @@ export default async function GlossaryPage({ searchParams }: GlossaryPageProps) 
   }
 
   return (
-    <div className="lib-container space-y-8 py-12">
+    <div className="lib-container space-y-8 py-10 sm:py-12">
       <div className="space-y-1.5">
         <div className="lib-eyebrow">GLOSSARY</div>
         <h1 className="lib-page-title">术语</h1>

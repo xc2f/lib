@@ -135,7 +135,7 @@ export function SeriesChapterShell({
         </article>
 
         <div className="lib-series-toc hidden h-full xl:block">
-          <div className="sticky top-[84px] max-h-[calc(100vh-6.5rem)] pr-2">
+          <div className="sticky top-[85px] max-h-[calc(100vh-6.75rem)] pr-2 will-change-transform [backface-visibility:hidden] [transform:translate3d(0,0,0)]">
             {toc}
           </div>
         </div>

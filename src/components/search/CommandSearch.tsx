@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Clock,
+  CornerDownLeft,
   FileText,
   Languages,
   Layers,
@@ -168,16 +169,28 @@ export function CommandSearch({
     })).filter((g) => g.items.length > 0)
   }, [results, activeKind, trimmedQuery])
 
-  const flatItems = React.useMemo(
-    () => groups.flatMap((g) => g.items),
-    [groups],
-  )
+  const showRecent = !trimmedQuery && recentHistory.length > 0
+
+  const navigableItems = React.useMemo<Array<{ id: string; href: string }>>(() => {
+    const list: Array<{ id: string; href: string }> = []
+    if (showRecent) {
+      for (const item of recentHistory) {
+        list.push({ id: `recent:${item.href}`, href: `${item.href}?resume=1` })
+      }
+    }
+    for (const group of groups) {
+      for (const item of group.items) {
+        list.push({ id: item.id, href: item.href })
+      }
+    }
+    return list
+  }, [showRecent, recentHistory, groups])
 
   const indexById = React.useMemo(() => {
     const map = new Map<string, number>()
-    flatItems.forEach((item, idx) => map.set(item.id, idx))
+    navigableItems.forEach((item, idx) => map.set(item.id, idx))
     return map
-  }, [flatItems])
+  }, [navigableItems])
 
   if (!open) return null
 
@@ -197,7 +210,7 @@ export function CommandSearch({
   }
 
   const scrollItemIntoView = (index: number) => {
-    const target = flatItems[index]
+    const target = navigableItems[index]
     if (!target) return
     itemRefs.current.get(target.id)?.scrollIntoView({ block: 'nearest' })
   }
@@ -208,19 +221,19 @@ export function CommandSearch({
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      if (flatItems.length === 0) return
-      const next = (activeIndex + 1) % flatItems.length
+      if (navigableItems.length === 0) return
+      const next = (activeIndex + 1) % navigableItems.length
       setActiveIndex(next)
       scrollItemIntoView(next)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      if (flatItems.length === 0) return
-      const next = (activeIndex - 1 + flatItems.length) % flatItems.length
+      if (navigableItems.length === 0) return
+      const next = (activeIndex - 1 + navigableItems.length) % navigableItems.length
       setActiveIndex(next)
       scrollItemIntoView(next)
-    } else if (e.key === 'Enter' && flatItems[activeIndex]) {
+    } else if (e.key === 'Enter' && navigableItems[activeIndex]) {
       e.preventDefault()
-      navigate(flatItems[activeIndex].href)
+      navigate(navigableItems[activeIndex].href)
     }
   }
 
@@ -232,16 +245,16 @@ export function CommandSearch({
       role="dialog"
       aria-modal="true"
       aria-label="全局双语搜索"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[11vh] backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-4 backdrop-blur-[2px] sm:pt-[11vh]"
       onClick={() => onOpenChange(false)}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
-        className="w-full max-w-[600px] overflow-hidden rounded-xl border border-border bg-background shadow-xl"
+        className="lib-surface-popover w-full max-w-[600px] overflow-hidden rounded-xl bg-card"
       >
         {/* Search Input */}
-        <div className="flex items-center gap-3 border-b border-border/80 px-4 py-3">
+        <div className="flex items-center gap-3 border-b border-border/80 px-4 py-3.5">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
             ref={inputRef}
@@ -260,7 +273,7 @@ export function CommandSearch({
                 setCommittedQuery(next)
               }
             }}
-            placeholder="搜索标题、正文或中英术语..."
+            placeholder="搜索标题、正文或双语术语..."
             className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
           />
           {loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
@@ -281,14 +294,14 @@ export function CommandSearch({
               <X className="h-3.5 w-3.5" />
             </button>
           )}
-          <kbd className="hidden shrink-0 items-center rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground sm:inline-flex">
+          <kbd className="hidden shrink-0 items-center rounded border border-border bg-muted/70 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground shadow-[0_1px_0_hsl(var(--border))] sm:inline-flex">
             Esc
           </kbd>
         </div>
 
         {/* Category Filter Tabs (search mode with multiple categories) */}
         {showFilterBar && (
-          <div className="flex items-center gap-1 border-b border-border/60 bg-muted/20 px-3 py-1.5">
+          <div className="flex items-center gap-1 border-b border-border/80 bg-muted/40 px-3 py-1.5">
             <button
               type="button"
               onClick={() => {
@@ -298,7 +311,7 @@ export function CommandSearch({
               className={cn(
                 'rounded-md px-2 py-1 text-xs transition-colors',
                 activeKind === 'all'
-                  ? 'bg-background font-medium text-foreground shadow-sm ring-1 ring-border/70'
+                  ? 'bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.08)] ring-1 ring-border/85'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -316,7 +329,7 @@ export function CommandSearch({
                 className={cn(
                   'rounded-md px-2 py-1 text-xs transition-colors',
                   activeKind === kind
-                    ? 'bg-background font-medium text-foreground shadow-sm ring-1 ring-border/70'
+                    ? 'bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.08)] ring-1 ring-border/85'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -328,8 +341,8 @@ export function CommandSearch({
         )}
 
         {/* Results Body */}
-        <div className="lib-scrollbar max-h-[56vh] overflow-y-auto px-2 py-2">
-          {flatItems.length === 0 ? (
+        <div className="lib-scrollbar max-h-[min(60dvh,420px)] overflow-y-auto overscroll-contain px-2.5 pb-3 pt-2.5 sm:max-h-[56vh]">
+          {navigableItems.length === 0 ? (
             <div className="px-4 py-10 text-center">
               <p className="text-sm text-muted-foreground">
                 {loading
@@ -344,7 +357,7 @@ export function CommandSearch({
                   <button
                     type="button"
                     onClick={() => navigate(`/glossary?q=${encodedQuery}`)}
-                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
+                    className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
                   >
                     <span>在术语中查看</span>
                     <ArrowRight className="h-3 w-3 opacity-65" />
@@ -353,7 +366,7 @@ export function CommandSearch({
                     href={`https://zh.wikipedia.org/w/index.php?search=${encodedQuery}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
+                    className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
                   >
                     <span>维基百科</span>
                     <ArrowUpRight className="h-3 w-3 opacity-65" />
@@ -362,7 +375,7 @@ export function CommandSearch({
                     href={`https://www.google.com/search?q=${encodedQuery}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
+                    className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-muted/40 px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary"
                   >
                     <span>Google 搜索</span>
                     <ArrowUpRight className="h-3 w-3 opacity-65" />
@@ -371,37 +384,84 @@ export function CommandSearch({
               )}
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {!trimmedQuery && recentHistory.length > 0 && (
-                <section className="border-b border-border/60 pb-2.5">
-                  <div className="flex items-center justify-between px-2.5 pb-1">
-                    <span className="text-[11.5px] font-medium text-muted-foreground/85">
+            <div className="space-y-3">
+              {showRecent && (
+                <section className="border-b border-border/65 pb-3">
+                  <div className="flex items-center justify-between px-2.5 pb-1.5">
+                    <span className="text-[11px] font-medium text-muted-foreground/85">
                       最近阅读
                     </span>
                   </div>
                   <ul className="space-y-0.5">
                     {recentHistory.map((item) => {
+                      const itemId = `recent:${item.href}`
+                      const flatIdx = indexById.get(itemId) ?? 0
+                      const active = flatIdx === activeIndex
                       const domain = getDomainMeta(item.domain)
+                      const progressLabel =
+                        item.progress >= 95
+                          ? '已读完'
+                          : item.progress > 0
+                            ? `${item.progress}%`
+                            : null
+                      const hasSecondary = Boolean(item.seriesTitle)
+
                       return (
                         <li key={item.href}>
                           <button
+                            ref={(el) => {
+                              if (el) {
+                                itemRefs.current.set(itemId, el)
+                              } else {
+                                itemRefs.current.delete(itemId)
+                              }
+                            }}
                             type="button"
+                            onMouseEnter={() => setActiveIndex(flatIdx)}
                             onClick={() => navigate(`${item.href}?resume=1`)}
-                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-muted/70"
+                            className={cn(
+                              'flex w-full gap-3 rounded-lg px-2.5 py-2 text-left transition-colors',
+                              hasSecondary ? 'items-start' : 'items-center',
+                              active
+                                ? 'bg-accent/90 text-accent-foreground ring-1 ring-inset ring-border/70'
+                                : 'hover:bg-accent/45',
+                            )}
                           >
-                            <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
+                            <Clock
+                              className={cn(
+                                'h-4 w-4 shrink-0 transition-colors',
+                                hasSecondary && 'mt-0.5',
+                                active ? 'text-primary' : 'text-muted-foreground/75',
+                              )}
+                              strokeWidth={1.75}
+                            />
                             <div className="min-w-0 flex-1">
-                              <div className="truncate text-[13.5px] font-medium text-foreground">
+                              <div className="truncate text-[13.5px] font-medium leading-snug text-foreground">
                                 {item.title}
                               </div>
                               {item.seriesTitle && (
-                                <div className="truncate text-[11.5px] text-muted-foreground">
+                                <p className="mt-0.5 truncate text-xs text-muted-foreground/85">
                                   {item.seriesTitle}
-                                </div>
+                                </p>
                               )}
                             </div>
-                            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/75">
-                              {item.progress > 0 ? `${item.progress}%` : domain.label}
+                            <span
+                              className={cn(
+                                'inline-flex shrink-0 items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground/80',
+                                hasSecondary && 'mt-0.5',
+                              )}
+                            >
+                              <span>
+                                {progressLabel
+                                  ? `${domain.shortLabel} · ${progressLabel}`
+                                  : domain.shortLabel}
+                              </span>
+                              {active && (
+                                <CornerDownLeft
+                                  className="hidden h-3 w-3 text-muted-foreground/75 sm:inline-block"
+                                  strokeWidth={1.75}
+                                />
+                              )}
                             </span>
                           </button>
                         </li>
@@ -414,16 +474,16 @@ export function CommandSearch({
                 <section
                   key={group.kind}
                   className={cn(
-                    groupIdx > 0 && showGroupHeaders && 'border-t border-border/60 pt-2.5',
+                    groupIdx > 0 && showGroupHeaders && 'border-t border-border/65 pt-3',
                   )}
                 >
                   {showGroupHeaders && (
-                    <div className="flex items-center justify-between px-2.5 pb-1">
-                      <span className="text-[11.5px] font-medium text-muted-foreground/85">
+                    <div className="flex items-center justify-between px-2.5 pb-1.5">
+                      <span className="text-[11px] font-medium text-muted-foreground/85">
                         {group.heading}
                       </span>
                       {trimmedQuery && (
-                        <span className="text-[11px] tabular-nums text-muted-foreground/60">
+                        <span className="text-[11px] tabular-nums text-muted-foreground/65">
                           {group.items.length}
                         </span>
                       )}
@@ -475,14 +535,16 @@ export function CommandSearch({
                             className={cn(
                               'flex w-full gap-3 rounded-lg px-2.5 py-2 text-left transition-colors',
                               hasSecondary ? 'items-start' : 'items-center',
-                              active ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50',
+                              active
+                                ? 'bg-accent/90 text-accent-foreground ring-1 ring-inset ring-border/70'
+                                : 'hover:bg-accent/45',
                             )}
                           >
                             <Icon
                               className={cn(
                                 'h-4 w-4 shrink-0 transition-colors',
                                 hasSecondary && 'mt-0.5',
-                                active ? 'text-foreground/85' : 'text-muted-foreground/80',
+                                active ? 'text-primary' : 'text-muted-foreground/75',
                               )}
                             />
                             <div className="min-w-0 flex-1">
@@ -497,11 +559,17 @@ export function CommandSearch({
                             </div>
                             <span
                               className={cn(
-                                'shrink-0 text-right text-[11.5px] text-muted-foreground/80',
+                                'inline-flex shrink-0 items-center gap-1.5 text-right text-[11px] text-muted-foreground/80',
                                 hasSecondary && 'mt-0.5',
                               )}
                             >
-                              {domain.shortLabel}
+                              <span>{domain.shortLabel}</span>
+                              {active && (
+                                <CornerDownLeft
+                                  className="hidden h-3 w-3 text-muted-foreground/75 sm:inline-block"
+                                  strokeWidth={1.75}
+                                />
+                              )}
                             </span>
                           </button>
                         </li>
@@ -515,16 +583,16 @@ export function CommandSearch({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/20 px-4 py-2 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/80 bg-muted/40 px-4 py-2.5 text-[11px] text-muted-foreground">
           <div className="hidden items-center gap-3 sm:flex">
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-border/80 bg-background px-1 py-0.5 font-mono text-[10px] leading-none">
+              <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] leading-none shadow-[0_1px_0_hsl(var(--border))]">
                 ↑↓
               </kbd>
               <span>选择</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-border/80 bg-background px-1 py-0.5 font-mono text-[10px] leading-none">
+              <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] leading-none shadow-[0_1px_0_hsl(var(--border))]">
                 ↵
               </kbd>
               <span>打开</span>
@@ -582,7 +650,7 @@ export function CommandSearch({
                 onClick={() => navigate('/glossary')}
                 className="transition-colors hover:text-foreground"
               >
-                术语
+                全部术语
               </button>
             </div>
           )}

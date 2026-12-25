@@ -76,7 +76,7 @@ export async function buildRssXml(options: BuildRssOptions = {}): Promise<string
     : 'Lib 文库'
   const channelDescription = domainMeta
     ? `${domainMeta.label}（${domainMeta.enLabel}）：${domainMeta.description}`
-    : '计算机、人工智能、图形学、数学与物理的中英双语技术文库。'
+    : '计算机、人工智能、图形学、数学与物理的双语技术文库。'
   const channelLink = domain ? `${SITE_URL}/topics/${domain}` : SITE_URL
   const selfUrl = domain
     ? `${SITE_URL}/topics/${domain}/rss.xml`

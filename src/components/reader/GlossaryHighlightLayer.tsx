@@ -596,15 +596,15 @@ function GlossaryPopover({ popover, onClose }: GlossaryPopoverProps) {
             }
       }
       className={cn(
-        'z-50 animate-in fade-in-0 zoom-in-[0.98] duration-150 border border-border/80 bg-background/95 text-card-foreground shadow-[0_8px_24px_-8px_rgba(0,0,0,0.12),0_1px_4px_-1px_rgba(0,0,0,0.05)] backdrop-blur-md dark:bg-card/95 dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.52)]',
+        'lib-surface-popover z-50 animate-in fade-in-0 zoom-in-[0.98] duration-150 bg-card text-card-foreground',
         isMobile
           ? 'fixed inset-x-3 bottom-[max(1.25rem,calc(0.5rem+env(safe-area-inset-bottom)))] mx-auto max-w-md rounded-2xl px-4 py-3.5'
-          : 'rounded-lg px-3.5 py-2.5',
+          : 'rounded-xl px-3.5 py-3',
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[13.5px] font-semibold leading-snug tracking-[-0.01em] text-foreground">
+          <div className="font-mono text-[13.5px] font-semibold leading-snug tracking-[-0.01em] text-foreground">
             {term.enTerm}
           </div>
           <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 text-[12.5px] font-medium text-foreground/75">
@@ -622,8 +622,8 @@ function GlossaryPopover({ popover, onClose }: GlossaryPopoverProps) {
             href={glossaryHref}
             prefetch={false}
             onClick={onClose}
-            aria-label="在术语库中查看"
-            title="在术语库中查看"
+            aria-label="在术语页中查看"
+            title="在术语页中查看"
             className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted/70 hover:text-foreground"
           >
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -642,7 +642,7 @@ function GlossaryPopover({ popover, onClose }: GlossaryPopoverProps) {
       </div>
 
       {term.shortDefinition && (
-        <p className="mt-2 text-[12.5px] leading-[1.65] text-muted-foreground">
+        <p className="mt-2 border-t border-border/70 pt-2 text-[12.5px] leading-[1.68] text-muted-foreground">
           {term.shortDefinition}
         </p>
       )}

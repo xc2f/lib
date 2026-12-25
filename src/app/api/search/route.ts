@@ -56,7 +56,7 @@ function mapCmsSearchItem(item: CmsSearchResultItem): SearchResultItem {
       subtitle: item.shortDefinition || undefined,
       domain: item.domain,
       href: `/glossary?domain=${item.domain}&q=${encodeURIComponent(item.enTerm)}`,
-      badge: item.keepOriginal ? '保留英文' : '术语',
+      badge: item.keepOriginal ? '保留原文' : '术语',
     }
   }
 

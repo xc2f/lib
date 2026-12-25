@@ -111,7 +111,7 @@ export function SeriesReadingCta({ seriesSlug, chapters }: SeriesReadingCtaProps
             : `/series/${seriesSlug}/${targetChapter.slug}`
         }
         prefetch={false}
-        className="group inline-flex h-9 max-w-full items-center gap-1 rounded-md bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
+        className="group inline-flex h-9 max-w-full items-center gap-1 rounded-md bg-foreground px-4 text-xs font-medium text-background shadow-[0_1px_2px_rgba(28,24,18,0.2),inset_0_1px_0_rgba(255,255,255,0.14)] transition-all hover:opacity-92"
       >
         {resumedChapter ? (
           <>

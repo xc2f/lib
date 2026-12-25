@@ -55,7 +55,7 @@ export function ContinueReadingStrip() {
       <div className="flex items-end justify-between">
         <div className="space-y-0.5">
           <div className="lib-eyebrow">CONTINUE</div>
-          <h2 className="text-lg font-semibold leading-tight tracking-[-0.015em] text-foreground">
+          <h2 className="lib-section-title">
             继续阅读
           </h2>
         </div>
@@ -85,7 +85,7 @@ export function ContinueReadingStrip() {
           return (
             <div
               key={item.href}
-              className="group relative overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors duration-200 hover:border-foreground/20"
+              className="lib-surface lib-surface-interactive group relative overflow-hidden rounded-xl"
             >
               <button
                 type="button"
@@ -96,7 +96,7 @@ export function ContinueReadingStrip() {
                   removeReadingHistory(item.href)
                   setItems(getReadingHistory(3))
                 }}
-                className="absolute right-2.5 top-2.5 z-10 rounded-md p-1 text-muted-foreground/50 opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover:opacity-100 focus:opacity-100"
+                className="absolute right-2.5 top-2.5 z-10 rounded-md p-1 text-muted-foreground/70 opacity-65 transition-all hover:bg-muted/80 hover:text-foreground focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -113,43 +113,49 @@ export function ContinueReadingStrip() {
                     </span>
                     {item.seriesTitle ? (
                       <>
-                        <span className="shrink-0 text-border">·</span>
+                        <span aria-hidden="true" className="shrink-0 text-muted-foreground/45">·</span>
                         <span className="truncate">{item.seriesTitle}</span>
                       </>
                     ) : null}
                   </div>
-                  <div className="line-clamp-2 text-[15px] font-semibold leading-[1.4] tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-primary">
+                  <div className="line-clamp-2 font-serif text-[16px] font-semibold leading-[1.38] tracking-[-0.015em] text-foreground transition-colors duration-200 group-hover:text-primary">
                     {item.title}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-border/45 pt-2.5 text-[11.5px] tabular-nums text-muted-foreground">
-                  <span>
-                    {statusLabel && timeLabel
-                      ? `${statusLabel} · ${timeLabel}`
-                      : statusLabel || timeLabel || '最近阅读'}
-                  </span>
-                  <span className="inline-flex items-center gap-0.5 font-medium text-muted-foreground/80 transition-colors duration-200 group-hover:text-primary">
-                    <span>继续</span>
-                    <ChevronRight
-                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                      strokeWidth={1.75}
-                    />
-                  </span>
+                <div>
+                  <div
+                    aria-hidden="true"
+                    className="relative mb-2.5 h-px w-full bg-border/75"
+                  >
+                    {item.progress > 0 && (
+                      <div
+                        className={
+                          item.progress >= 95
+                            ? 'absolute -top-[0.5px] left-0 h-[2px] rounded-full bg-[#6B9E7D]/85 transition-all dark:bg-[#78AE8B]/80'
+                            : 'absolute -top-[0.5px] left-0 h-[2px] rounded-full bg-primary/75 transition-all'
+                        }
+                        style={{ width: `${Math.min(100, item.progress)}%` }}
+                      />
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11.5px] tabular-nums text-muted-foreground">
+                    <span>
+                      {statusLabel && timeLabel
+                        ? `${statusLabel} · ${timeLabel}`
+                        : statusLabel || timeLabel || '最近阅读'}
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 font-medium text-muted-foreground/80 transition-colors duration-200 group-hover:text-primary">
+                      <span>继续</span>
+                      <ChevronRight
+                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                        strokeWidth={1.75}
+                      />
+                    </span>
+                  </div>
                 </div>
               </Link>
-
-              {item.progress > 0 && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/35"
-                >
-                  <div
-                    className="h-full bg-primary/70 transition-all"
-                    style={{ width: `${item.progress}%` }}
-                  />
-                </div>
-              )}
             </div>
           )
         })}

@@ -92,7 +92,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
       <div
         role="radiogroup"
         aria-label="显示范围"
-        className="grid min-w-0 flex-1 grid-cols-3 gap-0.5 rounded-lg bg-muted/45 p-0.5"
+        className="lib-surface-recessed grid min-w-0 flex-1 grid-cols-3 gap-0.5 rounded-lg p-0.5"
       >
         {READING_SCOPES.map((item) => {
           const active = scope === item.value
@@ -107,7 +107,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
               className={cn(
                 'h-7 rounded-[6px] px-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                 active
-                  ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border/45 dark:bg-card'
+                  ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -159,7 +159,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
         <div
           role="dialog"
           aria-label="阅读显示设置"
-          className="absolute right-0 top-full z-40 mt-2 w-[240px] rounded-xl border border-border/80 bg-background/95 p-3 text-xs shadow-[0_8px_28px_-8px_rgba(0,0,0,0.12)] backdrop-blur-md animate-in fade-in-0 zoom-in-95 duration-150 dark:bg-card/95 dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.5)]"
+          className="lib-surface-popover absolute right-0 top-full z-40 mt-2 w-[240px] rounded-xl bg-card p-3 text-xs animate-in fade-in-0 zoom-in-95 duration-150"
         >
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-3">
@@ -167,7 +167,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
               <div
                 role="radiogroup"
                 aria-label="正文字号"
-                className="grid w-[148px] grid-cols-3 gap-0.5 rounded-md bg-muted/50 p-0.5"
+                className="lib-surface-recessed grid w-[148px] grid-cols-3 gap-0.5 rounded-md p-0.5"
               >
                 {FONT_OPTIONS.map((opt) => {
                   const active = fontSize === opt.value
@@ -181,7 +181,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
                       className={cn(
                         'h-6 rounded-[5px] text-[11.5px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                         active
-                          ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/45 dark:bg-card'
+                          ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
@@ -199,7 +199,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
                   <div
                     role="radiogroup"
                     aria-label="双语排版"
-                    className="grid w-[148px] grid-cols-2 gap-0.5 rounded-md bg-muted/50 p-0.5"
+                    className="lib-surface-recessed grid w-[148px] grid-cols-2 gap-0.5 rounded-md p-0.5"
                   >
                     <button
                       type="button"
@@ -209,7 +209,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
                       className={cn(
                         'inline-flex h-6 items-center justify-center gap-1 rounded-[5px] text-[11.5px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                         bilingualLayout === 'stacked'
-                          ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/45 dark:bg-card'
+                          ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
@@ -224,7 +224,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
                       className={cn(
                         'inline-flex h-6 items-center justify-center gap-1 rounded-[5px] text-[11.5px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                         bilingualLayout === 'split'
-                          ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/45 dark:bg-card'
+                          ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
@@ -239,7 +239,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
                   <div
                     role="radiogroup"
                     aria-label="双语顺序"
-                    className="grid w-[148px] grid-cols-2 gap-0.5 rounded-md bg-muted/50 p-0.5"
+                    className="lib-surface-recessed grid w-[148px] grid-cols-2 gap-0.5 rounded-md p-0.5"
                   >
                     {bilingualOrderOptions.map((item) => {
                       const active = mode === item.value
@@ -253,7 +253,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
                           className={cn(
                             'h-6 whitespace-nowrap rounded-[5px] px-1 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                             active
-                              ? 'bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/45 dark:bg-card'
+                              ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
                               : 'text-muted-foreground hover:text-foreground',
                           )}
                         >
@@ -267,15 +267,15 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
             )}
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between border-t border-border/50 pt-2 text-[11px] text-muted-foreground/75">
+          <div className="mt-2.5 flex items-center justify-between border-t border-border/75 pt-2 text-[11px] text-muted-foreground/85">
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-border/70 bg-muted/45 px-1 py-[1px] font-mono text-[10px] leading-none">
+              <kbd className="rounded border border-border bg-muted/70 px-1 py-[1px] font-mono text-[10px] leading-none shadow-[0_1px_0_hsl(var(--border))]">
                 B
               </kbd>
               <span>切换视图</span>
             </span>
             <span className="hidden items-center gap-1 lg:inline-flex">
-              <kbd className="rounded border border-border/70 bg-muted/45 px-1 py-[1px] font-mono text-[10px] leading-none">
+              <kbd className="rounded border border-border bg-muted/70 px-1 py-[1px] font-mono text-[10px] leading-none shadow-[0_1px_0_hsl(var(--border))]">
                 F
               </kbd>
               <span>专注阅读</span>

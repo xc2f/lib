@@ -15,9 +15,9 @@ async function buildLlmsTxt(): Promise<string> {
   const sections: string[] = [
     '# Lib 文库',
     [
-      '> Lib 文库是一个跨学科中英双语技术文库，涵盖计算机、人工智能、图形学、数学与物理。',
+      '> Lib 文库是一个跨学科双语技术文库，涵盖计算机、人工智能、图形学、数学与物理。',
       '>',
-      '> Lib is a bilingual (Chinese/English) technical library covering Computer Science, Artificial Intelligence, Computer Graphics, Mathematics, and Physics.',
+      '> Lib is a bilingual technical library covering Computer Science, Artificial Intelligence, Computer Graphics, Mathematics, and Physics.',
     ].join('\n'),
     '向任意公开页面 URL 发送 `Accept: text/markdown` 请求头可直接获取结构化 Markdown 正文（附带 YAML frontmatter 与 `X-Markdown-Tokens` 响应头）。检索内容优先使用 `GET /api/search?q=<query>`。',
     [
@@ -26,7 +26,7 @@ async function buildLlmsTxt(): Promise<string> {
       `- [专题](${SITE_URL}/series): 系统化的双语技术教程与合集。`,
       `- [文章](${SITE_URL}/articles): 单篇深度技术译文与导读。`,
       `- [学科](${SITE_URL}/topics): 按五大一级学科浏览全部内容。`,
-      `- [术语](${SITE_URL}/glossary): 跨学科中英双语技术术语对照表。`,
+      `- [术语](${SITE_URL}/glossary): 跨学科双语技术术语对照表。`,
     ].join('\n'),
     [
       '## 学科',

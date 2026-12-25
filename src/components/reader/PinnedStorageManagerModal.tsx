@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
-  ChevronRight,
   Trash2,
   X,
 } from 'lucide-react'
@@ -203,7 +202,7 @@ export function PinnedStorageManagerModal() {
         aria-modal="true"
         aria-label="钉住存储管理"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[80vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-border/80 bg-background shadow-[0_18px_48px_-14px_rgba(0,0,0,0.2)] animate-in fade-in-0 slide-in-from-bottom-4 duration-200 dark:bg-card dark:shadow-[0_22px_56px_-14px_rgba(0,0,0,0.72)] sm:max-w-[500px] sm:rounded-2xl sm:border sm:slide-in-from-bottom-0 sm:zoom-in-[0.98]"
+        className="lib-surface-popover flex max-h-[80vh] w-full flex-col overflow-hidden rounded-t-2xl bg-card animate-in fade-in-0 slide-in-from-bottom-4 duration-200 sm:max-w-[500px] sm:rounded-xl sm:slide-in-from-bottom-0 sm:zoom-in-[0.98]"
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-4">
@@ -248,18 +247,18 @@ export function PinnedStorageManagerModal() {
 
         {/* Batch toolbar (aligned cleanly with item checkboxes below) */}
         {scopes.length > 0 && (
-          <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-y border-border/55 px-5 text-xs">
+          <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-y border-border/75 bg-muted/35 px-5 text-xs">
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="inline-flex items-center gap-2.5 text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex items-center gap-3 text-muted-foreground transition-colors hover:text-foreground"
             >
               <span
                 className={cn(
                   'inline-flex h-3.5 w-3.5 items-center justify-center rounded-[4px] border transition-colors',
                   allSelected
                     ? 'border-foreground bg-foreground text-background'
-                    : 'border-foreground/25 bg-background hover:border-foreground/50',
+                    : 'border-foreground/25 bg-card hover:border-foreground/50',
                 )}
               >
                 {allSelected && <Check className="h-2.5 w-2.5" strokeWidth={2.5} />}
@@ -294,7 +293,7 @@ export function PinnedStorageManagerModal() {
               当前浏览器中没有已保存的钉住内容。
             </p>
           ) : (
-            <ul className="divide-y divide-border/55">
+            <ul className="divide-y divide-border/65">
               {scopes.map((scope) => {
                 const isCurrent = scope.storageKey === currentStorageKey
                 const isSelected = selectedKeys.has(scope.storageKey)
@@ -307,11 +306,11 @@ export function PinnedStorageManagerModal() {
                   <li
                     key={scope.storageKey}
                     className={cn(
-                      'transition-colors',
-                      isSelected && 'bg-muted/30',
+                      'group/row transition-colors hover:bg-muted/25',
+                      isSelected && 'bg-muted/35 hover:bg-muted/40',
                     )}
                   >
-                    <div className="flex items-start gap-2.5 px-5 py-3">
+                    <div className="flex items-start gap-3 px-5 py-3">
                       <button
                         type="button"
                         onClick={() => toggleSelect(scope.storageKey)}
@@ -321,7 +320,7 @@ export function PinnedStorageManagerModal() {
                           'mt-[3px] inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border transition-colors',
                           isSelected
                             ? 'border-foreground bg-foreground text-background'
-                            : 'border-foreground/25 bg-background hover:border-foreground/50',
+                            : 'border-foreground/25 bg-card hover:border-foreground/50',
                         )}
                       >
                         {isSelected && <Check className="h-2.5 w-2.5" strokeWidth={2.5} />}
@@ -329,31 +328,22 @@ export function PinnedStorageManagerModal() {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          {hasChapters && (
-                            <button
-                              type="button"
-                              onClick={() => toggleExpand(scope.storageKey)}
-                              aria-expanded={isExpanded}
-                              aria-label={isExpanded ? '收起章节' : '展开按章节清理'}
-                              title={isExpanded ? '收起章节' : '展开按章节清理'}
-                              className="-ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
-                            >
-                              {isExpanded ? (
-                                <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.8} />
-                              ) : (
-                                <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
-                              )}
-                            </button>
-                          )}
-
                           {hasChapters ? (
                             <button
                               type="button"
                               onClick={() => toggleExpand(scope.storageKey)}
-                              title={isExpanded ? '收起章节' : '展开章节'}
-                              className="min-w-0 cursor-pointer truncate text-left text-[13.5px] font-medium leading-snug text-foreground transition-colors hover:text-primary"
+                              aria-expanded={isExpanded}
+                              title={isExpanded ? '收起章节' : '展开按章节清理'}
+                              className="group/title inline-flex min-w-0 cursor-pointer items-center gap-1.5 text-left text-[13.5px] font-medium leading-snug text-foreground transition-colors hover:text-primary"
                             >
-                              {scope.title}
+                              <span className="truncate">{scope.title}</span>
+                              <ChevronDown
+                                className={cn(
+                                  'h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-150 group-hover/title:text-primary',
+                                  isExpanded && 'rotate-180',
+                                )}
+                                strokeWidth={1.8}
+                              />
                             </button>
                           ) : scope.href ? (
                             <Link
@@ -381,12 +371,7 @@ export function PinnedStorageManagerModal() {
                           )}
                         </div>
 
-                        <div
-                          className={cn(
-                            'mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums text-muted-foreground/85',
-                            hasChapters && 'pl-[22px]',
-                          )}
-                        >
+                        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums text-muted-foreground/85">
                           <span>{isSeries ? '专题' : '文章'}</span>
                           <span className="text-muted-foreground/35">·</span>
                           <span>{scope.itemCount} 处</span>
@@ -413,7 +398,7 @@ export function PinnedStorageManagerModal() {
                             'inline-flex h-6 items-center justify-center rounded-md text-[11px] transition-colors',
                             scopeConfirming
                               ? 'bg-red-500/15 px-2 font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400'
-                              : 'w-6 text-muted-foreground/75 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400',
+                              : 'w-6 text-muted-foreground/60 hover:bg-red-500/10 hover:text-red-600 group-hover/row:text-muted-foreground dark:hover:text-red-400',
                           )}
                         >
                           {scopeConfirming ? (
@@ -427,8 +412,8 @@ export function PinnedStorageManagerModal() {
 
                     {/* Expanded per-chapter breakdown for series */}
                     {hasChapters && isExpanded && (
-                      <div className="pb-3 pl-[50px] pr-5">
-                        <ul className="space-y-0.5 border-l border-border/65 pl-4">
+                      <div className="pb-3 pl-[46px] pr-5">
+                        <ul className="space-y-0.5 border-l border-border/75 pl-3.5">
                           {scope.chapters.map((chapter) => {
                             const chConfirming =
                               confirmTarget === `chapter:${scope.storageKey}:${chapter.entrySlug}`
@@ -497,7 +482,7 @@ export function PinnedStorageManagerModal() {
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-border/55 px-5 py-2.5 text-[11px] text-muted-foreground">
+        <div className="shrink-0 border-t border-border/75 bg-muted/30 px-5 py-2.5 text-[11px] text-muted-foreground">
           钉住数据仅保存在当前浏览器本地。
         </div>
       </div>

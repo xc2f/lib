@@ -3,6 +3,7 @@
 import { ChevronDown, Sparkles } from 'lucide-react'
 import * as React from 'react'
 
+import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { PrerequisiteChip } from '@/components/reader/PrerequisiteChip'
 import { cn } from '@/lib/utils'
 import type { AiSummary } from '@/types/cms'
@@ -29,14 +30,14 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
   return (
     <section
       aria-label="AI 核心导读"
-      className="mb-7 mt-4 overflow-hidden rounded-r-md border-l border-primary/50 bg-muted/25 dark:bg-muted/20"
+      className="lib-plate mb-7 mt-4 overflow-hidden rounded-xl"
     >
       {/* Header */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="group flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/40 sm:px-4"
+        className="group flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/35 sm:px-5"
       >
         <div className="flex min-w-0 items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary/75" strokeWidth={1.75} />
@@ -62,15 +63,15 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
         )}
       >
         <div className="overflow-hidden">
-          <div className="space-y-4 border-t border-border/50 px-3.5 pb-3.5 pt-3 sm:space-y-4 sm:px-4 sm:pb-4 sm:pt-3.5">
+          <div className="space-y-4 border-t border-border/70 px-4 pb-4 pt-3.5 sm:px-5">
             {hasTldr && (
               <p className="text-[14.5px] leading-[1.82] tracking-[-0.005em] text-foreground/90">
-                {aiSummary.tldr}
+                <InlineMarkdown content={aiSummary.tldr!} inline />
               </p>
             )}
 
             {prerequisites.length > 0 && (
-              <div className={cn('space-y-2.5', hasTldr && 'border-t border-border/55 pt-4')}>
+              <div className={cn('space-y-2', hasTldr && 'border-t border-border/60 pt-3.5')}>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-muted-foreground/85">
                     前置知识
@@ -79,7 +80,11 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
 
                 <div className="flex flex-wrap gap-2">
                   {prerequisites.map((item, idx) => (
-                    <PrerequisiteChip key={item.id ?? `${item.text}-${idx}`} item={item} />
+                    <PrerequisiteChip
+                      key={item.id ?? `${item.text}-${idx}`}
+                      item={item}
+                      className="bg-background/80 shadow-none dark:bg-background/45"
+                    />
                   ))}
                 </div>
               </div>
@@ -88,8 +93,8 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
             {takeaways.length > 0 && (
               <div
                 className={cn(
-                  'space-y-3',
-                  (hasTldr || prerequisites.length > 0) && 'border-t border-border/55 pt-4',
+                  'space-y-2.5',
+                  (hasTldr || prerequisites.length > 0) && 'border-t border-border/60 pt-3.5',
                 )}
               >
                 <div className="flex items-center">
@@ -98,11 +103,11 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
                   </span>
                 </div>
 
-                <ol className="divide-y divide-border/45">
+                <ol className="space-y-3.5">
                   {takeaways.map((item, idx) => (
                     <li
                       key={item.id ?? idx}
-                      className="grid grid-cols-[22px_minmax(0,1fr)] gap-3 py-2.5 first:pt-0.5 last:pb-0"
+                      className="grid grid-cols-[22px_minmax(0,1fr)] gap-3"
                     >
                       <span className="pt-[2px] font-mono text-[11px] font-medium tabular-nums text-primary/75">
                         {String(idx + 1).padStart(2, '0')}
@@ -110,12 +115,12 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
                       <div className="space-y-1">
                         {item.heading && (
                           <div className="text-[13.5px] font-medium leading-snug tracking-[-0.01em] text-foreground">
-                            {item.heading}
+                            <InlineMarkdown content={item.heading} inline />
                           </div>
                         )}
                         {item.detail && (
-                          <p className="text-[12.5px] leading-[1.68] text-muted-foreground">
-                            {item.detail}
+                          <p className="text-[13px] leading-[1.7] text-muted-foreground">
+                            <InlineMarkdown content={item.detail} inline />
                           </p>
                         )}
                       </div>
@@ -125,7 +130,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
               </div>
             )}
 
-            <div className="flex items-center justify-end border-t border-border/45 pt-3">
+            <div className="flex items-center justify-end pt-1">
               <span className="text-[11px] text-muted-foreground/65">
                 由 AI 提炼生成，仅供参考
               </span>

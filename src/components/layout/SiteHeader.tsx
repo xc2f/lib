@@ -68,6 +68,7 @@ export function SiteHeader() {
     }
 
     const onScroll = () => {
+      if (window.innerWidth >= 768) return
       if (!ticking) {
         ticking = true
         window.requestAnimationFrame(updateVisibility)
@@ -135,7 +136,7 @@ export function SiteHeader() {
     <>
       <header
         className={cn(
-          'sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-md transition-[transform,opacity] duration-200 ease-out will-change-transform motion-reduce:transition-none supports-[backdrop-filter]:bg-background/75',
+          'sticky top-0 z-40 w-full border-b border-border/90 bg-background/85 shadow-[0_1px_0_hsl(var(--border)/0.35)] backdrop-blur-md transition-[transform,opacity] duration-200 ease-out will-change-transform motion-reduce:transition-none supports-[backdrop-filter]:bg-background/80',
           hideOnMobile
             ? '-translate-y-full pointer-events-none opacity-0 md:pointer-events-auto md:translate-y-0 md:opacity-100'
             : 'translate-y-0 opacity-100',
@@ -149,17 +150,14 @@ export function SiteHeader() {
               prefetch={false}
               className="group flex shrink-0 items-center whitespace-nowrap text-foreground transition-opacity hover:opacity-85"
             >
-              <span className="flex items-baseline gap-1.5 tracking-[-0.02em]">
-                <span className="font-mono text-[14.5px] font-semibold">Lib</span>
-                <span className="text-[13.5px] font-medium text-muted-foreground">
-                  文库
-                </span>
+              <span className="font-serif text-[17px] font-semibold leading-none tracking-[-0.02em] text-foreground">
+                Lib <span className="relative -top-[0.115em] text-[0.88em]">文库</span>
               </span>
             </Link>
 
             <span
               aria-hidden="true"
-              className="hidden h-4 w-px bg-border/80 md:inline-block"
+              className="hidden h-4 w-px bg-border md:inline-block"
             />
 
             <nav aria-label="主导航" className="hidden h-full items-center gap-1 md:flex">
@@ -191,7 +189,7 @@ export function SiteHeader() {
               type="button"
               onClick={() => openSearch('')}
               aria-label="打开全局双语搜索"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-transparent px-0 text-xs text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground sm:w-64 sm:justify-between sm:bg-muted/55 sm:px-3 sm:hover:bg-muted/90 lg:w-72"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-transparent px-0 text-xs text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground active:scale-95 sm:w-64 sm:justify-between sm:border sm:border-border/85 sm:bg-muted/70 sm:px-3 sm:[box-shadow:var(--surface-recessed)] sm:hover:border-foreground/20 sm:hover:bg-card/90 sm:active:scale-100 lg:w-72"
             >
               <span className="hidden min-w-0 items-center gap-2 truncate sm:inline-flex">
                 <Search className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
@@ -202,7 +200,7 @@ export function SiteHeader() {
                 <kbd
                   aria-hidden="true"
                   className={cn(
-                    'hidden h-5 shrink-0 items-center rounded-[5px] border border-border/75 bg-background/90 px-1.5 font-sans font-medium leading-none text-muted-foreground/90 sm:inline-flex',
+                    'hidden h-5 shrink-0 items-center rounded-[5px] border border-border bg-card px-1.5 font-sans font-medium leading-none text-muted-foreground shadow-[0_1px_0_hsl(var(--border))] sm:inline-flex',
                     shortcutPlatform === 'mac' ? 'gap-[3px] text-[11px]' : 'gap-1 text-[10.5px]',
                   )}
                 >
@@ -235,8 +233,8 @@ export function SiteHeader() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-border/80 bg-background px-5 py-3 md:hidden">
-            <nav className="flex flex-col gap-1">
+          <div className="border-t border-border/80 bg-card px-5 py-3 shadow-[0_12px_28px_-12px_rgba(28,24,18,0.14)] dark:shadow-[0_16px_32px_-12px_rgba(0,0,0,0.65)] md:hidden">
+            <nav aria-label="移动端主导航" className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
                 const active =
                   pathname === item.href || pathname.startsWith(`${item.href}/`)
@@ -247,10 +245,10 @@ export function SiteHeader() {
                     prefetch={false}
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      'rounded-md px-2.5 py-2 text-sm transition-colors',
+                      'rounded-lg px-3 py-2.5 text-sm transition-colors',
                       active
-                        ? 'bg-muted/70 font-medium text-foreground'
-                        : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground',
+                        ? 'bg-primary/[0.08] font-medium text-primary'
+                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                     )}
                   >
                     {item.label}

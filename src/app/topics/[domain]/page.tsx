@@ -95,8 +95,8 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
       {/* Series */}
       <section className="space-y-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-            专题 <span className="text-sm font-normal text-muted-foreground">({seriesList.length})</span>
+          <h2 className="lib-section-title">
+            专题 <span className="font-sans text-sm font-normal text-muted-foreground">({seriesList.length})</span>
           </h2>
           <Link
             href={`/series?domain=${rawDomain}`}
@@ -120,16 +120,16 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
         ) : (
           <EmptyState
             title={`${domain.label}暂无专题`}
-            description="在后台创建属于该学科的专题后将自动展示在此处。"
+            description="发布该学科的专题后，会显示在这里。"
           />
         )}
       </section>
 
       {/* Deep articles */}
       <section className="space-y-3">
-        <div className="flex items-baseline justify-between border-b border-border/80 pb-3">
-          <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
-            文章 <span className="text-sm font-normal text-muted-foreground">({articles.length})</span>
+        <div className="flex items-baseline justify-between border-b border-border pb-3">
+          <h2 className="lib-section-title">
+            文章 <span className="font-sans text-sm font-normal text-muted-foreground">({articles.length})</span>
           </h2>
           <Link
             href={`/articles?domain=${rawDomain}`}
@@ -141,7 +141,7 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
         </div>
 
         {articles.length > 0 ? (
-          <div className="divide-y divide-border/60">
+          <div className="divide-y divide-border/80">
             {articles.map((article) => (
               <ArticleCard key={article.id} article={article} />
             ))}
@@ -149,7 +149,7 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
         ) : (
           <EmptyState
             title={`${domain.label}暂无文章`}
-            description="在后台发布属于该学科的文章后将自动展示在此处。"
+            description="发布该学科的文章后，会显示在这里。"
           />
         )}
       </section>
@@ -157,8 +157,8 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
       {/* Domain glossary preview */}
       {glossary.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-baseline justify-between border-b border-border/80 pb-3">
-            <h2 className="text-lg font-semibold tracking-[-0.015em] text-foreground">
+          <div className="flex items-baseline justify-between border-b border-border pb-3">
+            <h2 className="lib-section-title">
               术语
             </h2>
             <Link
@@ -172,49 +172,50 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
           </div>
 
           <div>
-            <div className="hidden grid-cols-[minmax(180px,230px)_minmax(140px,190px)_minmax(0,1fr)] gap-6 border-b border-border/60 py-2 text-xs font-medium text-muted-foreground/75 md:grid">
+            <div className="hidden grid-cols-[minmax(200px,240px)_minmax(140px,190px)_minmax(0,1fr)] gap-6 border-b border-border/80 py-2 text-xs font-medium text-muted-foreground md:grid">
               <span>英文术语</span>
               <span>中文译名</span>
               <span>释义</span>
             </div>
 
-            <div className="divide-y divide-border/55">
+            <div className="divide-y divide-border/80">
               {glossary.map((term) => {
                 const enTerm = stripInlineMarkdown(term.enTerm)
                 const zhTerm = stripInlineMarkdown(term.zhTerm)
                 const definition = term.shortDefinition?.trim()
 
                 return (
-                  <Link
-                    key={term.id}
-                    href={`/glossary?domain=${rawDomain}&q=${encodeURIComponent(enTerm)}`}
-                    prefetch={false}
-                    className="group -mx-3 grid grid-cols-1 gap-1.5 rounded-lg px-3 py-3.5 transition-colors hover:bg-muted/45 md:grid-cols-[minmax(180px,230px)_minmax(140px,190px)_minmax(0,1fr)] md:items-baseline md:gap-6"
-                  >
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 md:block">
-                      <div className="inline-flex flex-wrap items-baseline gap-1.5">
-                        <span className="font-mono text-[14px] font-medium tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">
-                          {enTerm}
-                        </span>
-                        {term.keepOriginal && (
-                          <span className="rounded bg-muted/80 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
-                            保留英文
+                  <div key={term.id}>
+                    <Link
+                      href={`/glossary?domain=${rawDomain}&q=${encodeURIComponent(enTerm)}`}
+                      prefetch={false}
+                      className="group -mx-3 grid grid-cols-1 gap-1.5 rounded-xl px-3 py-3.5 transition-colors hover:bg-card/85 md:grid-cols-[minmax(200px,240px)_minmax(140px,190px)_minmax(0,1fr)] md:items-baseline md:gap-6"
+                    >
+                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 md:block">
+                        <div className="inline-flex flex-wrap items-baseline gap-1.5">
+                          <span className="font-mono text-[14px] font-semibold tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">
+                            {enTerm}
                           </span>
-                        )}
+                          {term.keepOriginal && (
+                            <span className="rounded-[5px] bg-muted/85 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground ring-1 ring-inset ring-border/80">
+                              保留原文
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[13.5px] font-medium text-foreground/85 md:hidden">
+                          {zhTerm}
+                        </span>
                       </div>
-                      <span className="text-[13.5px] font-medium text-foreground/85 md:hidden">
+
+                      <div className="hidden text-[14px] font-medium text-foreground/90 md:block">
                         {zhTerm}
-                      </span>
-                    </div>
+                      </div>
 
-                    <div className="hidden text-[14px] font-medium text-foreground/90 md:block">
-                      {zhTerm}
-                    </div>
-
-                    <p className="line-clamp-2 text-[13px] leading-[1.65] text-muted-foreground">
-                      {definition || '—'}
-                    </p>
-                  </Link>
+                      <p className="line-clamp-2 text-[13px] leading-[1.65] text-foreground/80">
+                        {definition || '—'}
+                      </p>
+                    </Link>
+                  </div>
                 )
               })}
             </div>

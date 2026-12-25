@@ -31,7 +31,7 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
         {sourceMeta.originalTitle ? (
           <>
             <span className="text-xs text-muted-foreground/80">原文</span>
-            <span aria-hidden="true" className="text-border">·</span>
+            <span aria-hidden="true" className="text-muted-foreground/45">·</span>
             {primaryUrl ? (
               <a
                 href={primaryUrl}
@@ -73,7 +73,7 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted-foreground/80">
           {details.map((item, idx) => (
             <span key={`${item}-${idx}`} className="inline-flex items-center gap-2">
-              {idx > 0 && <span aria-hidden="true" className="text-border">·</span>}
+              {idx > 0 && <span aria-hidden="true" className="text-muted-foreground/45">·</span>}
               <span>{item}</span>
             </span>
           ))}

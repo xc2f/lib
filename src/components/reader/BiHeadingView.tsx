@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Hash, Languages } from 'lucide-react'
+import { Check, Hash, Languages, Pin } from 'lucide-react'
 import * as React from 'react'
 
 import {
@@ -8,6 +8,7 @@ import {
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { HeadingLevel } from '@/types/cms'
@@ -35,6 +36,7 @@ export function BiHeadingView({
 }: BiHeadingViewProps) {
   const { mode } = useBilingualMode()
   const annotationCtx = useOptionalAnnotations()
+  const pinnedCtx = useOptionalPinnedBlocks()
   const [expandedForMode, setExpandedForMode] = React.useState<BilingualMode | null>(null)
   if (expandedForMode !== null && expandedForMode !== mode) {
     setExpandedForMode(null)
@@ -43,6 +45,8 @@ export function BiHeadingView({
   const modeRef = React.useRef(mode)
   modeRef.current = mode
   const [copied, setCopied] = React.useState(false)
+  const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
+  const canPin = Boolean(blockId && pinnedCtx)
 
   const toggleExpanded = React.useCallback(() => {
     setExpandedForMode((prev) => (prev === modeRef.current ? null : modeRef.current))
@@ -91,7 +95,7 @@ export function BiHeadingView({
 
   const sizeClass =
     level === 'h2'
-      ? 'pb-2 border-b border-border/70 text-[1.3rem] font-semibold tracking-tight sm:text-[1.45rem]'
+      ? 'font-serif pb-2.5 border-b border-border text-[1.35rem] font-semibold tracking-[-0.015em] sm:text-[1.52rem]'
       : level === 'h3'
         ? 'text-[1.125rem] font-semibold tracking-tight sm:text-[1.2rem]'
         : 'text-[1.02rem] font-semibold sm:text-[1.05rem]'
@@ -131,12 +135,80 @@ export function BiHeadingView({
       data-block-id={blockId}
       onClick={handleMobileTap}
       className={cn(
-        'group scroll-mt-24',
+        'group relative scroll-mt-24',
         canToggle && 'cursor-pointer lg:cursor-auto',
         wrapperMarginClass,
         'first:mt-0 sm:first:mt-0',
       )}
     >
+      {(canToggle || canPin) && (
+        <div className="lib-print-hidden absolute right-full top-0.5 hidden flex-col gap-0.5 pr-2 lg:inline-flex">
+          {canToggle && (
+            <button
+              type="button"
+              onClick={toggleExpanded}
+              aria-expanded={expanded}
+              aria-label={
+                mode === 'en'
+                  ? expanded
+                    ? '收起中文标题'
+                    : '展开中文标题'
+                  : expanded
+                    ? '收起原文标题'
+                    : '展开原文标题'
+              }
+              title={
+                mode === 'en'
+                  ? expanded
+                    ? '收起中文标题'
+                    : '展开中文标题'
+                  : expanded
+                    ? '收起原文标题'
+                    : '展开原文标题'
+              }
+              className={cn(
+                'inline-flex h-[22px] w-[22px] items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                expanded
+                  ? 'bg-primary/[0.09] text-primary opacity-100'
+                  : 'text-muted-foreground/65 opacity-0 hover:bg-muted/70 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100',
+              )}
+            >
+              <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </button>
+          )}
+
+          {canPin && blockId && pinnedCtx && (
+            <button
+              type="button"
+              onClick={() =>
+                pinnedCtx.togglePin({
+                  blockId,
+                  kind: 'heading',
+                  label: '小节',
+                  payload: {
+                    kind: 'heading',
+                    level,
+                    zh,
+                    en,
+                  },
+                })
+              }
+              aria-pressed={pinned}
+              aria-label={pinned ? '取消钉住标题' : '钉住标题以便对照'}
+              title={pinned ? '取消钉住' : '钉住对照'}
+              className={cn(
+                'inline-flex h-[22px] w-[22px] items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                pinned
+                  ? 'bg-primary/[0.09] text-primary opacity-100'
+                  : 'text-muted-foreground/65 opacity-0 hover:bg-muted/70 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
+              )}
+            >
+              <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </button>
+          )}
+        </div>
+      )}
+
       <Tag
         data-reader-heading={level}
         className={cn('relative flex items-baseline gap-2 text-foreground', sizeClass)}
@@ -165,23 +237,6 @@ export function BiHeadingView({
             <Hash className="h-4 w-4" />
           )}
         </a>
-        {canToggle && (
-          <button
-            type="button"
-            onClick={toggleExpanded}
-            aria-expanded={expanded}
-            aria-label={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
-            title={expanded ? '收起中文标题' : mode === 'en' ? '展开中文标题' : '展开英文标题'}
-            className={cn(
-              'lib-print-hidden ml-auto hidden h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:inline-flex',
-              expanded
-                ? 'border-primary/35 bg-primary/[0.08] text-primary opacity-100'
-                : 'border-border/60 bg-background/70 text-muted-foreground/75 opacity-0 hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
-            )}
-          >
-            <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
-          </button>
-        )}
       </Tag>
 
       {en && (

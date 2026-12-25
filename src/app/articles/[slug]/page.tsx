@@ -103,21 +103,20 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         domain={entry.domain}
       />
       <div className="lib-container pb-24 pt-6 lg:pb-10">
-      <div className="lib-article-back lib-print-hidden mx-auto mb-4 max-w-[760px] sm:mb-5 lg:mx-0 lg:max-w-none">
-        <Link
-          href="/articles"
-          prefetch={false}
-          className="group inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.75} />
-          <span>返回文章</span>
-        </Link>
-      </div>
-
       {/* Keep a focused reading column and align the right rail with the header search bar */}
       <div className="lib-article-grid grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_332px] xl:grid-cols-[minmax(0,760px)_332px] xl:gap-11">
         <article className="lib-article-main mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">
-          <header className="space-y-3 border-b border-border/80 pb-5 sm:pb-6">
+          <div className="lib-article-back lib-print-hidden mb-4 sm:mb-5">
+            <Link
+              href="/articles"
+              prefetch={false}
+              className="group inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.75} />
+              <span>返回文章</span>
+            </Link>
+          </div>
+          <header className="space-y-3 border-b border-border pb-5 sm:pb-6">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Link
                 href={`/topics/${entry.domain}`}
@@ -128,25 +127,25 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
               </Link>
               {entry.difficulty && (
                 <>
-                  <span className="text-border">·</span>
+                  <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <DifficultyIndicator level={entry.difficulty} />
                 </>
               )}
               {entry.readingTime ? (
                 <>
-                  <span className="text-border">·</span>
+                  <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <span>约 {entry.readingTime} 分钟</span>
                 </>
               ) : null}
               {entry.publishedAt && (
                 <>
-                  <span className="text-border">·</span>
+                  <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <span>{formatDate(entry.publishedAt)}</span>
                 </>
               )}
             </div>
 
-            <h1 className="text-[22px] font-semibold leading-[1.3] tracking-[-0.025em] text-foreground sm:text-[32px] sm:leading-[1.22]">
+            <h1 className="font-serif text-[24px] font-semibold leading-[1.3] tracking-[-0.02em] text-foreground sm:text-[34px] sm:leading-[1.2]">
               {entry.title}
             </h1>
           </header>
@@ -182,7 +181,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           {relatedArticles.length > 0 && (
             <section className="lib-print-hidden mt-16 space-y-2 border-t border-border pt-10">
               <div className="flex items-baseline justify-between pb-2">
-                <h2 className="text-base font-semibold tracking-[-0.015em] text-foreground">
+                <h2 className="lib-section-title">
                   延伸阅读 · {domain.label}
                 </h2>
                 <Link
@@ -194,7 +193,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
                   <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
                 </Link>
               </div>
-              <div className="divide-y divide-border/60">
+              <div className="divide-y divide-border/80">
                 {relatedArticles.map((item) => (
                   <ArticleCard key={item.id} article={item} />
                 ))}
@@ -204,7 +203,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         </article>
 
         <div className="lib-article-rail hidden h-full lg:block">
-          <div className="sticky top-[84px] max-h-[calc(100vh-6.5rem)] pr-2">
+          <div className="sticky top-[85px] max-h-[calc(100vh-6.75rem)] pr-2 will-change-transform [backface-visibility:hidden] [transform:translate3d(0,0,0)]">
             <ReaderSidebarPanel toc={toc} />
           </div>
         </div>

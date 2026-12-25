@@ -130,15 +130,16 @@ export function ArticleFooterActions({
   return (
     <div
       data-print-hidden="true"
-      className="lib-print-hidden mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-4 text-xs text-muted-foreground"
+      className="lib-print-hidden mt-8 border-t border-border/70 pt-3.5 text-xs text-muted-foreground"
     >
+      <div className="-mx-2 flex flex-wrap items-center gap-x-1 gap-y-1.5">
       <button
         type="button"
         onClick={() => void handleCopyMarkdownCite()}
-        className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-muted/65 hover:text-foreground"
       >
         {copiedCite ? (
-          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2} />
+          <Check className="h-3.5 w-3.5 text-[#4D8260] dark:text-[#78AE8B]" strokeWidth={2} />
         ) : (
           <Quote className="h-3.5 w-3.5 opacity-75" strokeWidth={1.75} />
         )}
@@ -149,7 +150,7 @@ export function ArticleFooterActions({
         type="button"
         disabled={downloadingMd}
         onClick={() => void handleDownloadMarkdown()}
-        className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-muted/65 hover:text-foreground disabled:opacity-50"
       >
         {downloadingMd ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin opacity-75" strokeWidth={1.75} />
@@ -162,7 +163,7 @@ export function ArticleFooterActions({
       <button
         type="button"
         onClick={handlePrint}
-        className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-muted/65 hover:text-foreground"
       >
         <Printer className="h-3.5 w-3.5 opacity-75" strokeWidth={1.75} />
         <span>打印 / PDF</span>
@@ -170,11 +171,12 @@ export function ArticleFooterActions({
 
       <a
         href={feedbackHref}
-        className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-muted/65 hover:text-foreground"
       >
         <MessageSquareWarning className="h-3.5 w-3.5 opacity-75" strokeWidth={1.75} />
         <span>译文勘误</span>
       </a>
+      </div>
     </div>
   )
 }

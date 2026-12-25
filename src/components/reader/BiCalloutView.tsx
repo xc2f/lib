@@ -31,15 +31,15 @@ const VARIANT_CONFIG: Record<
 > = {
   note: {
     label: '提示',
-    borderClass: 'border-l-teal-600/50 dark:border-l-teal-400/50',
+    borderClass: 'border-l-teal-700/65 dark:border-l-teal-400/65',
   },
   warning: {
     label: '注意',
-    borderClass: 'border-l-amber-500/65',
+    borderClass: 'border-l-amber-600/75 dark:border-l-amber-400/70',
   },
   translator: {
     label: '译者按',
-    borderClass: 'border-l-foreground/30',
+    borderClass: 'border-l-foreground/45',
   },
 }
 
@@ -119,7 +119,7 @@ export function BiCalloutView({
       data-block-id={blockId}
       onClick={handleMobileTap}
       className={cn(
-        'group relative my-6 scroll-mt-28 rounded-r-md border-l bg-muted/25 px-4 py-3 text-[15px] leading-[1.85] dark:bg-muted/20',
+        'lib-plate group relative my-6 scroll-mt-28 rounded-lg border-l-[3px] px-4 py-3 text-[15px] leading-[1.85]',
         canToggle && 'max-lg:cursor-pointer',
         config.borderClass,
       )}
@@ -197,8 +197,24 @@ export function BiCalloutView({
               type="button"
               onClick={toggleExpanded}
               aria-expanded={expanded}
-              aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
-              title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+              aria-label={
+                mode === 'en'
+                  ? expanded
+                    ? '收起中文'
+                    : '展开中文'
+                  : expanded
+                    ? '收起原文'
+                    : '展开原文'
+              }
+              title={
+                mode === 'en'
+                  ? expanded
+                    ? '收起中文'
+                    : '展开中文'
+                  : expanded
+                    ? '收起原文'
+                    : '展开原文'
+              }
               className={cn(
                 'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                 expanded

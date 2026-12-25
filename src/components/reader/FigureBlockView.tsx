@@ -71,9 +71,9 @@ export function FigureBlockView({
     <>
       <figure
         data-block-id={blockId}
-        className="not-prose my-5 scroll-mt-28 overflow-hidden rounded-xl border border-border/80 bg-muted/20 sm:my-7"
+        className="lib-surface not-prose my-5 scroll-mt-28 overflow-hidden rounded-xl sm:my-7"
       >
-        <div className="group relative flex items-center justify-center bg-background/50 p-2 sm:p-3">
+        <div className="group relative flex items-center justify-center bg-muted/35 p-2 sm:p-3 dark:bg-background/40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
@@ -97,8 +97,8 @@ export function FigureBlockView({
                 className={cn(
                   'rounded-md border p-1.5 shadow-sm transition-all',
                   pinned
-                    ? 'border-primary/35 bg-primary/[0.1] text-primary opacity-100'
-                    : 'border-border/80 bg-background/90 text-muted-foreground opacity-80 hover:border-primary/35 hover:text-primary lg:opacity-0 lg:group-hover:opacity-100',
+                    ? 'border-primary/40 bg-card/95 text-primary opacity-100'
+                    : 'border-border bg-card/95 text-muted-foreground opacity-85 hover:border-primary/40 hover:text-primary lg:opacity-0 lg:group-hover:opacity-100',
                 )}
               >
                 <Pin className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -108,14 +108,14 @@ export function FigureBlockView({
               type="button"
               onClick={() => setZoomed(true)}
               aria-label="放大查看图片"
-              className="rounded-md border border-border/80 bg-background/90 p-1.5 text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground group-hover:opacity-100"
+              className="rounded-md border border-border bg-card/95 p-1.5 text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground group-hover:opacity-100"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
         {(caption || secondaryCaption) && (
-          <figcaption className="border-t border-border/60 px-3.5 py-2.5 text-center text-[13px] font-normal leading-relaxed text-muted-foreground sm:px-4 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
+          <figcaption className="border-t border-border/80 bg-card px-3.5 py-2.5 text-center text-[13px] font-normal leading-relaxed text-muted-foreground sm:px-4 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
             {caption && <div>{caption}</div>}
             {secondaryCaption && (
               <div className="mt-0.5 text-xs text-muted-foreground/75">

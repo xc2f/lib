@@ -171,7 +171,7 @@ export function BiParagraphView({
             </div>
             <div
               data-bilingual-split-right="true"
-              className="mt-1 min-w-0 lg:mt-0 lg:border-l lg:border-border/55 lg:pl-6"
+              className="mt-1 min-w-0 lg:mt-0 lg:border-l lg:border-border/80 lg:pl-6"
             >
               {englishFirst ? chineseBlock : englishBlock}
             </div>
@@ -190,8 +190,24 @@ export function BiParagraphView({
                 type="button"
                 onClick={toggleExpanded}
                 aria-expanded={expanded}
-                aria-label={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
-                title={expanded ? '收起中文' : mode === 'en' ? '展开中文' : '展开英文原文'}
+                aria-label={
+                  mode === 'en'
+                    ? expanded
+                      ? '收起中文'
+                      : '展开中文'
+                    : expanded
+                      ? '收起原文'
+                      : '展开原文'
+                }
+                title={
+                  mode === 'en'
+                    ? expanded
+                      ? '收起中文'
+                      : '展开中文'
+                    : expanded
+                      ? '收起原文'
+                      : '展开原文'
+                }
                 className={cn(
                   'inline-flex h-[22px] w-[22px] items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                   expanded
@@ -257,7 +273,7 @@ export function BiParagraphView({
       {translatorNoteNode && (
         <aside
           data-reader-prose="note"
-          className="mt-2.5 rounded-r-md border-l border-foreground/25 bg-muted/25 px-3.5 py-2 text-[13.5px] leading-[1.75] text-muted-foreground dark:border-foreground/30 dark:bg-muted/20"
+          className="lib-plate mt-2.5 rounded-lg border-l-[2.5px] border-l-foreground/35 px-3.5 py-2 text-[13.5px] leading-[1.75] text-muted-foreground dark:border-l-foreground/40"
         >
           <span className="mr-1.5 text-xs font-medium text-foreground/80">
             译者注：

@@ -170,9 +170,9 @@ export function CodeBlockView({
     <figure
       ref={figureRef}
       data-block-id={blockId}
-      className="my-6 scroll-mt-28 overflow-hidden rounded-xl bg-card ring-1 ring-border/75"
+      className="lib-surface my-6 scroll-mt-28 overflow-hidden rounded-xl"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/35 px-3.5 py-2 text-xs sm:px-4">
+      <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-muted/55 px-3.5 py-2 text-xs sm:px-4 dark:bg-muted/45">
         <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <FileCode2 className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
           {filename ? (
@@ -186,7 +186,7 @@ export function CodeBlockView({
           )}
           {filename && language && (
             <>
-              <span aria-hidden="true" className="hidden text-border sm:inline">
+              <span aria-hidden="true" className="hidden text-muted-foreground/45 sm:inline">
                 ·
               </span>
               <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground/80 sm:inline">
@@ -268,7 +268,7 @@ export function CodeBlockView({
       )}
 
       {caption && (
-        <figcaption className="border-t border-border/60 bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground sm:px-4">
+        <figcaption className="border-t border-border/80 bg-muted/40 px-3.5 py-2 text-xs text-muted-foreground sm:px-4">
           {caption}
         </figcaption>
       )}

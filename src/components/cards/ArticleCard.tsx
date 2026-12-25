@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
 import { getDomainMeta } from '@/lib/domains'
+import { stripInlineMarkdown } from '@/lib/markdown'
 import { formatDate } from '@/lib/utils'
 import type { LibEntry } from '@/types/cms'
 
@@ -11,29 +12,32 @@ interface ArticleCardProps {
 
 export function ArticleCard({ article }: ArticleCardProps) {
   const domain = getDomainMeta(article.domain)
+  const summaryText = article.aiSummary?.tldr
+    ? stripInlineMarkdown(article.aiSummary.tldr)
+    : null
 
   return (
     <article>
       <Link
         href={`/articles/${article.slug}`}
         prefetch={false}
-        className="group -mx-3 grid grid-cols-1 gap-2 rounded-lg px-3 py-5 transition-colors hover:bg-muted/45 md:grid-cols-[minmax(0,1fr)_180px] md:items-baseline md:gap-8"
+        className="group -mx-3 grid grid-cols-1 gap-2 rounded-xl px-3 py-5 transition-colors hover:bg-card/85 md:grid-cols-[minmax(0,1fr)_184px] md:items-baseline md:gap-8"
       >
         <div className="min-w-0 space-y-1.5">
-          <h3 className="text-[16.5px] font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
+          <h3 className="font-serif text-[18px] font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
             {article.title}
           </h3>
 
           {article.sourceMeta?.originalTitle && (
             <p className="truncate text-xs text-muted-foreground/90">
-              {article.sourceMeta.originalTitle}
+              <span className="italic">{article.sourceMeta.originalTitle}</span>
               {article.sourceMeta.author ? ` — ${article.sourceMeta.author}` : ''}
             </p>
           )}
 
-          {article.aiSummary?.tldr && (
+          {summaryText && (
             <p className="line-clamp-2 pt-0.5 text-[13.5px] leading-relaxed text-muted-foreground">
-              {article.aiSummary.tldr}
+              {summaryText}
             </p>
           )}
 
@@ -51,15 +55,15 @@ export function ArticleCard({ article }: ArticleCardProps) {
             <span className="font-medium">{domain.shortLabel}</span>
             {article.difficulty && (
               <>
-                <span className="text-border">·</span>
+                <span aria-hidden="true" className="text-muted-foreground/45">·</span>
                 <DifficultyIndicator level={article.difficulty} />
               </>
             )}
           </div>
           <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
-            {article.readingTime ? <span>{article.readingTime} min</span> : null}
+            {article.readingTime ? <span>{article.readingTime} 分钟</span> : null}
             {article.readingTime && article.publishedAt && (
-              <span className="text-border">·</span>
+              <span aria-hidden="true" className="text-muted-foreground/45">·</span>
             )}
             {article.publishedAt && <span>{formatDate(article.publishedAt)}</span>}
           </div>

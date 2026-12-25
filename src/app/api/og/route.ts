@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl
   const title = (searchParams.get('title') || 'Lib 文库').slice(0, 120)
   const eyebrow = (searchParams.get('eyebrow') || 'LIB 文库').slice(0, 48)
-  const subtitle = (searchParams.get('subtitle') || '中英双语技术文库').slice(0, 160)
+  const subtitle = (searchParams.get('subtitle') || '双语技术文库').slice(0, 160)
 
   const titleLines = wrapText(title, 18, 3)
   const subtitleLines = wrapText(subtitle, 34, 2)

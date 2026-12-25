@@ -83,37 +83,39 @@ export function KeyboardShortcutsModal() {
       role="dialog"
       aria-modal="true"
       aria-label="快捷键说明"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 p-4 backdrop-blur-[2px] dark:bg-black/50"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-[2px] animate-in fade-in-0 duration-150"
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-sm rounded-xl border border-border/90 bg-background p-5 shadow-xl dark:bg-card"
+        className="lib-surface-popover w-full max-w-[400px] overflow-hidden rounded-xl bg-card animate-in fade-in-0 zoom-in-[0.98] duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-border/60 pb-3">
-          <h2 className="text-sm font-semibold text-foreground">快捷键</h2>
+        <div className="flex items-center justify-between border-b border-border/80 px-5 py-3.5">
+          <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-foreground">
+            快捷键
+          </h2>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="关闭快捷键说明"
-            className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="-mr-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        <ul className="mt-3 divide-y divide-border/50 text-xs">
+        <ul className="divide-y divide-border/65 px-5 py-1.5 text-xs">
           {visibleShortcuts.map((item) => (
             <li
               key={item.label}
               className="flex items-center justify-between gap-4 py-2.5"
             >
-              <span className="text-muted-foreground">{item.label}</span>
+              <span className="text-foreground/85">{item.label}</span>
               <span className="flex shrink-0 items-center gap-1">
                 {item.keys.map((key) => (
                   <kbd
                     key={key}
-                    className="rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[10.5px] leading-none text-foreground/85"
+                    className="rounded border border-border bg-muted/65 px-1.5 py-0.5 font-mono text-[10.5px] leading-none text-foreground/85 shadow-[0_1px_0_hsl(var(--border))]"
                   >
                     {key}
                   </kbd>
@@ -122,6 +124,10 @@ export function KeyboardShortcutsModal() {
             </li>
           ))}
         </ul>
+
+        <div className="border-t border-border/75 bg-muted/35 px-5 py-2 text-[11px] text-muted-foreground">
+          按 <kbd className="mx-0.5 rounded border border-border bg-card px-1 py-[1px] font-mono text-[10px] leading-none shadow-[0_1px_0_hsl(var(--border))]">?</kbd> 可随时打开或关闭此面板
+        </div>
       </div>
     </div>
   )

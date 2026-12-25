@@ -14,7 +14,7 @@ export const revalidate = 300
 
 export const metadata: Metadata = {
   title: '文章',
-  description: '跨学科独立文章双语精读列表，支持按学科、难度与标签筛选。',
+  description: '跨学科单篇技术译文与双语文章，支持按学科、难度与标签筛选。',
 }
 
 const ARTICLES_PER_PAGE = 15
@@ -98,7 +98,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     .slice(0, 12)
 
   return (
-    <div className="lib-container py-12">
+    <div className="lib-container py-10 sm:py-12">
       <div className="space-y-1.5">
         <div className="lib-eyebrow">ARTICLES</div>
         <h1 className="lib-page-title">文章</h1>
@@ -109,15 +109,15 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 
       {/* Unified underline tab bar */}
       <div className="mt-8 space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
-          <div className="flex flex-wrap items-center gap-5 text-[13.5px]">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4 md:border-b md:border-border">
+          <div className="lib-no-scrollbar flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border text-[13.5px] md:border-b-0">
             <Link
               href={buildArticlesHref({ difficulty: activeDifficulty, tag: activeTag })}
               className={cn(
-                '-mb-px border-b-[1.5px] pb-3 transition-colors',
+                'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
                 !activeDomain
-                  ? 'border-foreground font-medium text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
+                  ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
               全部{' '}
@@ -136,10 +136,10 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                     tag: activeTag,
                   })}
                   className={cn(
-                    '-mb-px border-b-[1.5px] pb-3 transition-colors',
+                    'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
                     active
-                      ? 'border-foreground font-medium text-foreground'
-                      : 'border-transparent text-muted-foreground hover:text-foreground',
+                      ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {d.shortLabel}{' '}
@@ -151,7 +151,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
             })}
           </div>
 
-          <div className="flex items-center gap-4 pb-3 text-xs">
+          <div className="flex shrink-0 items-center gap-4 text-xs md:pb-3">
             <Link
               href={buildArticlesHref({ domain: activeDomain, tag: activeTag })}
               className={cn(
@@ -227,7 +227,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 
       {articles.length > 0 ? (
         <>
-          <div className="mt-3 divide-y divide-border/60">
+          <div className="mt-3 divide-y divide-border/80">
             {articles.map((article) => (
               <ArticleCard key={article.id} article={article} />
             ))}
