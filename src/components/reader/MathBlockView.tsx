@@ -119,7 +119,7 @@ function MathBlockViewInner({ blockId, latex, caption }: MathBlockViewProps) {
       <div className="lib-print-hidden flex items-center justify-between gap-2 border-b border-border/80 bg-muted/55 px-3.5 py-2 text-xs sm:px-4 dark:bg-muted/45">
         <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <Sigma className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
-          <span className="text-[11.5px] font-medium">公式</span>
+          <span className="font-mono text-[11.5px] font-medium">LaTeX</span>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
