@@ -165,10 +165,6 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
               </div>
             )}
 
-            <h1 className="font-serif text-[24px] font-semibold leading-[1.3] tracking-[-0.02em] text-foreground sm:text-[32px] sm:leading-[1.2]">
-              {entry.title}
-            </h1>
-
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Link
                 href={`/topics/${entry.domain}`}
@@ -189,16 +185,21 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
                   <span>约 {entry.readingTime} 分钟</span>
                 </>
               ) : null}
-              {entry.publishedAt && (
+              {entry.publishedAt && !entry.sourceMeta?.publishedDate && (
                 <>
                   <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <span>{formatDate(entry.publishedAt)}</span>
                 </>
               )}
             </div>
+
+            <h1 className="font-serif text-[24px] font-semibold leading-[1.3] tracking-[-0.02em] text-foreground sm:text-[32px] sm:leading-[1.2]">
+              {entry.title}
+            </h1>
+
+            <SourceMetaCard sourceMeta={entry.sourceMeta} />
           </header>
 
-          <SourceMetaCard sourceMeta={entry.sourceMeta} />
           <AiSummaryCard aiSummary={entry.aiSummary} />
 
           <div className="mt-8">

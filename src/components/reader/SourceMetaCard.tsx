@@ -49,7 +49,6 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
     text: string
     title?: string
     mono?: boolean
-    mobileOnly?: boolean
   }[] = []
 
   if (authorInfo) {
@@ -68,46 +67,40 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
   if (license) {
     metaItems.push({ key: 'license', text: license, mono: true })
   }
-  if (hostLabel) {
-    metaItems.push({ key: 'host', text: hostLabel, mono: true, mobileOnly: true })
+
+  const hasDetails = metaItems.length > 0
+
+  if (hasDetails && hostLabel) {
+    metaItems.push({ key: 'host', text: hostLabel, mono: true })
   }
 
-  if (!sourceMeta.originalTitle && !primaryUrl && metaItems.length === 0) {
+  if (!sourceMeta.originalTitle && !primaryUrl && !hasDetails) {
     return null
   }
 
-  const hasDesktopMeta = metaItems.some((item) => !item.mobileOnly)
-
   return (
-    <section
-      aria-label="原著溯源"
-      className="mb-4 mt-3.5 space-y-1 text-xs leading-relaxed text-muted-foreground"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="shrink-0 text-[11.5px] text-muted-foreground/70">原文</span>
-
+    <div aria-label="原著溯源" className="space-y-1.5 pt-0.5 text-muted-foreground">
+      {(sourceMeta.originalTitle || primaryUrl) && (
+        <div className="text-[13.5px] leading-[1.55] tracking-[-0.006em] text-muted-foreground/90 sm:text-[14.5px]">
           {sourceMeta.originalTitle ? (
             primaryUrl ? (
               <a
                 href={primaryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group min-w-0 text-[13px] font-medium leading-[1.55] tracking-[-0.008em] text-foreground/80 transition-colors hover:text-primary"
+                className="group transition-colors hover:text-primary"
               >
-                <span className="underline decoration-border underline-offset-[3px] transition-colors group-hover:decoration-primary/60">
+                <span className="underline decoration-transparent underline-offset-[3px] transition-colors group-hover:decoration-primary/50">
                   {sourceMeta.originalTitle}
                 </span>
                 <ArrowUpRight
                   aria-hidden="true"
-                  className="ml-1 inline-block h-3.5 w-3.5 shrink-0 align-[-2px] text-muted-foreground/65 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                  className="ml-1 inline-block h-3.5 w-3.5 shrink-0 align-[-2px] text-muted-foreground/60 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
                   strokeWidth={1.75}
                 />
               </a>
             ) : (
-              <span className="min-w-0 text-[13px] font-medium leading-[1.55] tracking-[-0.008em] text-foreground/80">
-                {sourceMeta.originalTitle}
-              </span>
+              <span>{sourceMeta.originalTitle}</span>
             )
           ) : (
             primaryUrl && (
@@ -115,41 +108,35 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
                 href={primaryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-1 text-[13px] font-medium leading-[1.55] text-foreground/80 transition-colors hover:text-primary"
+                className="group inline-flex items-center gap-1 transition-colors hover:text-primary"
               >
-                <span className="underline decoration-border underline-offset-[3px] transition-colors group-hover:decoration-primary/60">
+                <span className="underline decoration-transparent underline-offset-[3px] transition-colors group-hover:decoration-primary/50">
                   查看原文
                 </span>
                 <ArrowUpRight
                   aria-hidden="true"
-                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground/65 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
                   strokeWidth={1.75}
                 />
               </a>
             )
           )}
-        </div>
 
-        {hostLabel && (
-          <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground/60 sm:inline-block">
-            {hostLabel}
-          </span>
-        )}
-      </div>
+          {!hasDetails && hostLabel && (
+            <>
+              <span aria-hidden="true" className="mx-2 text-muted-foreground/45">
+                ·
+              </span>
+              <span className="font-mono text-[11px] text-muted-foreground/65">{hostLabel}</span>
+            </>
+          )}
+        </div>
+      )}
 
       {metaItems.length > 0 && (
-        <div
-          className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] tabular-nums text-muted-foreground/75${hasDesktopMeta ? '' : ' sm:hidden'}`}
-        >
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted-foreground/75">
           {metaItems.map((item, idx) => (
-            <span
-              key={item.key}
-              className={
-                item.mobileOnly
-                  ? 'inline-flex items-center gap-2 sm:hidden'
-                  : 'inline-flex items-center gap-2'
-              }
-            >
+            <span key={item.key} className="inline-flex items-center gap-2">
               {idx > 0 && (
                 <span aria-hidden="true" className="text-muted-foreground/45">
                   ·
@@ -167,6 +154,6 @@ export function SourceMetaCard({ sourceMeta }: SourceMetaCardProps) {
           ))}
         </div>
       )}
-    </section>
+    </div>
   )
 }

@@ -30,7 +30,7 @@ export function AiSummaryCard({ aiSummary }: AiSummaryCardProps) {
   return (
     <section
       aria-label="AI 核心导读"
-      className="lib-plate mb-7 mt-3 overflow-hidden rounded-xl"
+      className="lib-plate mb-7 mt-5 overflow-hidden rounded-xl"
     >
       {/* Header */}
       <button
