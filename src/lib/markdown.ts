@@ -23,8 +23,10 @@ export function normalizeMarkdownEmphasis(input: string): string {
     .replace(/(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2(?=\n|$)/g, (match) => stash(match))
     .replace(/(`+)([\s\S]*?)\1/g, (match) => stash(match))
     .replace(/\$\$[\s\S]*?\$\$/g, (match) => stash(match))
+    .replace(/(?<!\\)\\\\\[[\s\S]*?(?<!\\)\\\\\]/g, (match) => stash(match))
     .replace(/(?<!\\)\\\[[\s\S]*?(?<!\\)\\\]/g, (match) => stash(match))
     .replace(/(?<!\\)\$(?!\s)(?:\\\$|[^$\n])+?(?<!\s|\\)\$/g, (match) => stash(match))
+    .replace(/(?<!\\)\\\\\([^\n]*?(?<!\\)\\\\\)/g, (match) => stash(match))
     .replace(/(?<!\\)\\\([^\\\n]*(?:\\(?!\))[^\\\n]*)*\\\)/g, (match) => stash(match))
     .replace(/(\]\()([^)\n]+)(\))/g, (_m, open: string, dest: string, close: string) => {
       return `${open}${stash(dest)}${close}`
@@ -108,12 +110,22 @@ export function normalizeLatexDelimiters(
     .replace(/(`+)([\s\S]*?)\1/g, (match) => stash(match))
     .replace(/\$\$[\s\S]*?\$\$/g, (match) => stash(match))
 
+  text = text.replace(/(?<!\\)\\\\\[([\s\S]*?)(?<!\\)\\\\\]/g, (full, inner: string) => {
+    const trimmed = inner.trim()
+    if (!trimmed) return full
+    return options.inline ? `$$${trimmed}$$` : `\n\n$$\n${trimmed}\n$$\n\n`
+  })
   text = text.replace(/(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g, (full, inner: string) => {
     const trimmed = inner.trim()
     if (!trimmed) return full
     return options.inline ? `$$${trimmed}$$` : `\n\n$$\n${trimmed}\n$$\n\n`
   })
 
+  text = text.replace(/(?<!\\)\\\\\(([^\n]*?)(?<!\\)\\\\\)/g, (full, inner: string) => {
+    const trimmed = inner.trim()
+    if (!trimmed) return full
+    return `$${trimmed}$`
+  })
   text = text.replace(
     /(?<!\\)\\\(([^\\\n]*(?:\\(?!\))[^\\\n]*)*)\\\)/g,
     (full, inner: string) => {
