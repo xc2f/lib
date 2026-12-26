@@ -370,21 +370,21 @@ function PinnedTextPreview({
     : null
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <InlineMarkdown
         content={primary}
-        className="text-[13px] leading-[1.75] text-foreground/90 [&_p]:my-1.5 [&_p]:leading-[1.75] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
+        className="text-[13px] leading-[1.75] text-foreground/90 [&_p]:my-1.5 [&_p]:leading-[1.75] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_table]:text-xs [&_table]:leading-[1.55] [&_td]:min-w-[6.5rem] [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top [&_th]:min-w-[6.5rem] [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-[11.5px] [&_th]:align-top"
       />
       {secondary && (
-        <div className="border-t border-border/70 pt-1.5">
+        <div className="min-w-0 border-t border-border/70 pt-1.5">
           <InlineMarkdown
             content={secondary}
-            className="text-[12px] leading-[1.68] text-muted-foreground [&_p]:my-1 [&_p]:leading-[1.68] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0"
+            className="text-[12px] leading-[1.68] text-muted-foreground [&_p]:my-1 [&_p]:leading-[1.68] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_table]:text-xs [&_table]:leading-[1.55] [&_td]:min-w-[6.5rem] [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top [&_th]:min-w-[6.5rem] [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-[11.5px] [&_th]:align-top"
           />
         </div>
       )}
       {translatorNote && translatorNote.trim() && (
-        <div className="rounded-r-md border-l-2 border-l-foreground/30 bg-muted/35 px-2.5 py-1.5 text-[11.5px] leading-[1.6] text-muted-foreground">
+        <div className="rounded-md bg-muted/35 px-2.5 py-1.5 text-[11.5px] leading-[1.6] text-muted-foreground">
           <span className="mr-1 font-medium text-foreground/80">译者注：</span>
           <InlineMarkdown
             content={cleanPinnedFootnoteRefs(translatorNote)}
@@ -408,13 +408,8 @@ function PinnedCalloutPreview({
 }) {
   const meta = CALLOUT_VARIANT_META[variant] ?? CALLOUT_VARIANT_META.note
   return (
-    <div
-      className={cn(
-        'rounded-r-md border-l-2 bg-muted/35 px-3 py-2 dark:bg-background/45',
-        meta.borderClass,
-      )}
-    >
-      <div className="mb-1 text-[11px] font-semibold text-foreground/80">
+    <div className="min-w-0 rounded-md bg-muted/35 px-3 py-2 dark:bg-background/45">
+      <div className={cn('mb-1 text-[11px] font-semibold', meta.labelClass)}>
         {meta.label}
       </div>
       <PinnedTextPreview zh={zh} en={en} />

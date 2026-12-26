@@ -8,6 +8,7 @@ import { FigureBlockView, ImageLightbox } from '@/components/reader/FigureBlockV
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 import { observeNearViewport } from '@/lib/lazyViewport'
 import { stripInlinePlaceholderImages } from '@/lib/markdown'
+import { cn } from '@/lib/utils'
 
 interface ClientRichMarkdownProps {
   content: string
@@ -192,6 +193,19 @@ const ParagraphComponent: Components['p'] = ({ children }) => {
   return <p>{children}</p>
 }
 
+const TableComponent: Components['table'] = ({
+  node: _node,
+  children,
+  className,
+  ...props
+}) => (
+  <div className="my-3 w-full max-w-full overflow-x-auto overscroll-x-contain">
+    <table className={cn('!my-0 w-full', className)} {...props}>
+      {children}
+    </table>
+  </div>
+)
+
 const INLINE_COMPONENTS: Components = {
   p: ({ children }) => <>{children}</>,
   a: AnchorComponent,
@@ -202,6 +216,7 @@ const BLOCK_COMPONENTS: Components = {
   p: ParagraphComponent,
   a: AnchorComponent,
   img: ImageComponent,
+  table: TableComponent,
 }
 
 const MATH_DELIM_RE = /\$\$[\s\S]+?\$\$|(?<!\\)(?:\\\\)*\$[^$\n]+?(?<!\\)\$/

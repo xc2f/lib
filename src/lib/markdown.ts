@@ -315,6 +315,22 @@ function readHtmlAttr(attrs: string, name: string): string | undefined {
   return unquoted?.[1]?.trim()
 }
 
+function parsePixelHeight(raw?: string): number | undefined {
+  if (!raw) return undefined
+  const match = raw.trim().match(/^(\d+(?:\.\d+)?)(?:px)?$/i)
+  if (!match) return undefined
+  const value = Number.parseFloat(match[1]!)
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : undefined
+}
+
+function parseStylePixelHeight(style?: string): number | undefined {
+  if (!style) return undefined
+  const match = style.match(/(?:^|;)\s*(?:min-)?height\s*:\s*(\d+(?:\.\d+)?)\s*px\b/i)
+  if (!match) return undefined
+  const value = Number.parseFloat(match[1]!)
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : undefined
+}
+
 /**
  * Parses a standalone `<iframe ...></iframe>` block (commonly used in Hugging Face
  * Blog posts for interactive charts and visualizations) so the reader can render a
@@ -333,9 +349,9 @@ export function parseStandaloneIframeMarkdown(
   const attrs = match[1] ?? ''
   const title = readHtmlAttr(attrs, 'title') || undefined
 
-  const rawHeight = readHtmlAttr(attrs, 'height')
-  const parsedHeight = rawHeight ? Number.parseInt(rawHeight, 10) : NaN
-  const height = Number.isFinite(parsedHeight) && parsedHeight > 0 ? parsedHeight : undefined
+  const height =
+    parsePixelHeight(readHtmlAttr(attrs, 'height')) ??
+    parseStylePixelHeight(readHtmlAttr(attrs, 'style'))
 
   // Detect corrupted src from legacy placeholder leaks like `src="\uE0000\uE001 width="100%"`
   const rawSrcToken = attrs.match(/\bsrc\s*=\s*(?:"([^"\s]*)|'([^'\s]*)|([^\s>]+))/i)

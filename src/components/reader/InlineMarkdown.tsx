@@ -36,7 +36,7 @@ const BLOCK_BASE_CLASS = cn(
   '[&_pre_code]:rounded-none [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[inherit] [&_pre_code]:text-inherit',
   'prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5',
   'prose-blockquote:border-l-2 prose-blockquote:border-border prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:text-muted-foreground',
-  'prose-table:text-sm prose-th:border prose-th:border-border prose-th:bg-muted/50 prose-th:px-3 prose-th:py-1.5 prose-td:border prose-td:border-border prose-td:px-3 prose-td:py-1.5',
+  'prose-table:text-[13.5px] prose-table:leading-[1.65] [&_table]:tabular-nums prose-th:border prose-th:border-border/80 prose-th:bg-muted/40 prose-th:px-3 prose-th:py-2 prose-th:text-left prose-th:text-[13px] prose-th:font-medium prose-th:text-foreground/85 prose-th:align-top prose-td:border prose-td:border-border/80 prose-td:px-3 prose-td:py-2 prose-td:align-top [&_td_code]:text-[0.85em] [&_th_code]:text-[0.85em]',
 )
 
 function renderSimpleInline(

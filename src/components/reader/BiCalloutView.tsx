@@ -27,19 +27,19 @@ interface BiCalloutViewProps {
 
 export const CALLOUT_VARIANT_META: Record<
   CalloutVariant,
-  { label: string; borderClass: string }
+  { label: string; labelClass: string }
 > = {
   note: {
     label: '提示',
-    borderClass: 'border-l-teal-700/65 dark:border-l-teal-400/65',
+    labelClass: 'text-foreground/80',
   },
   warning: {
     label: '注意',
-    borderClass: 'border-l-amber-600/75 dark:border-l-amber-400/70',
+    labelClass: 'text-amber-700 dark:text-amber-400',
   },
   translator: {
     label: '译者按',
-    borderClass: 'border-l-foreground/45',
+    labelClass: 'text-foreground/80',
   },
 }
 
@@ -124,13 +124,12 @@ function BiCalloutViewInner({
       data-block-id={blockId}
       onClick={handleMobileTap}
       className={cn(
-        'lib-plate group relative my-6 scroll-mt-28 rounded-lg border-l-[3px] px-4 py-3 text-[15px] leading-[1.85]',
+        'lib-plate group relative my-6 scroll-mt-28 rounded-xl px-4 py-3 text-[15px] leading-[1.85]',
         canToggle && 'max-lg:cursor-pointer',
-        config.borderClass,
       )}
     >
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-foreground/80">
+        <span className={cn('text-xs font-semibold', config.labelClass)}>
           {config.label}
         </span>
 

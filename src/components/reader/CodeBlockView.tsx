@@ -44,6 +44,8 @@ const LANGUAGE_LABELS: Record<string, string> = {
   cuda: 'CUDA',
   tex: 'LaTeX',
   latex: 'LaTeX',
+  bib: 'BibTeX',
+  bibtex: 'BibTeX',
   text: 'Text',
   plaintext: 'Text',
   txt: 'Text',

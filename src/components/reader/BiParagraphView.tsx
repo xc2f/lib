@@ -278,7 +278,7 @@ function BiParagraphViewInner({
       {translatorNoteNode && (
         <aside
           data-reader-prose="note"
-          className="lib-plate mt-2.5 rounded-lg border-l-[2.5px] border-l-foreground/35 px-3.5 py-2 text-[13.5px] leading-[1.75] text-muted-foreground dark:border-l-foreground/40"
+          className="lib-plate mt-2.5 rounded-lg px-3.5 py-2 text-[13.5px] leading-[1.75] text-muted-foreground"
         >
           <span className="mr-1.5 text-xs font-medium text-foreground/80">
             译者注：
