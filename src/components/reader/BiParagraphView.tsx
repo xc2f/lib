@@ -16,6 +16,8 @@ import { cn } from '@/lib/utils'
 const EMPHASIS_CLASS =
   '[&_.bi-prose_strong]:font-semibold [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:font-semibold [&_.bi-prose_em]:not-italic [&_.bi-prose_em]:text-foreground'
 
+const LIST_BLOCK_RE = /^\s*(?:[-*+]\s+|\d+[.)]\s+)/
+
 interface BiParagraphViewProps {
   blockId?: string
   zhNode: React.ReactNode
@@ -152,12 +154,22 @@ function BiParagraphViewInner({
     </div>
   )
 
+  const isListBlock = Boolean(pinContent?.zh && LIST_BLOCK_RE.test(pinContent.zh))
+
   return (
     <div
       data-block-id={blockId}
       className={cn(
         'group relative scroll-mt-28',
-        mode === 'en' ? 'my-4' : mode === 'zh' ? 'my-6' : 'my-7',
+        isListBlock
+          ? mode === 'en' || mode === 'zh'
+            ? 'my-2.5'
+            : 'my-3.5'
+          : mode === 'en'
+            ? 'my-4'
+            : mode === 'zh'
+              ? 'my-6'
+              : 'my-7',
       )}
     >
       <div

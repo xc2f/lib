@@ -34,7 +34,7 @@ const BLOCK_BASE_CLASS = cn(
   'prose-code:before:content-none prose-code:after:content-none prose-code:rounded-[5px] prose-code:bg-muted/80 prose-code:px-1.5 prose-code:py-[2px] prose-code:font-mono prose-code:text-[0.875em] prose-code:font-normal prose-code:text-foreground/90',
   'prose-pre:rounded-lg prose-pre:border prose-pre:border-border/80 prose-pre:bg-muted/45 prose-pre:px-3.5 prose-pre:py-2.5 prose-pre:text-[13px] prose-pre:leading-[1.7] prose-pre:text-foreground/90 dark:prose-pre:bg-muted/35',
   '[&_pre_code]:rounded-none [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[inherit] [&_pre_code]:text-inherit',
-  'prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5',
+  'prose-ul:my-0 prose-ol:my-0 prose-li:my-1 [&_li>p]:my-0',
   'prose-blockquote:border-l-2 prose-blockquote:border-border prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:text-muted-foreground',
   'prose-table:text-[13.5px] prose-table:leading-[1.65] [&_table]:tabular-nums prose-th:border prose-th:border-border/80 prose-th:bg-muted/40 prose-th:px-3 prose-th:py-2 prose-th:text-left prose-th:text-[13px] prose-th:font-medium prose-th:text-foreground/85 prose-th:align-top prose-td:border prose-td:border-border/80 prose-td:px-3 prose-td:py-2 prose-td:align-top [&_td_code]:text-[0.85em] [&_th_code]:text-[0.85em]',
 )

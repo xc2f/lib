@@ -2,6 +2,11 @@ import type { ContentBlock, LibEntry } from '@/types/cms'
 
 const MARKDOWN_LINK_REGEX = /(?<!!)\[([^\]]+)\]\(([^)\s]+)((?:\s+"[^"]*")?)\)/g
 
+const ORIGINAL_SOURCE_LINK_LABEL_REGEX =
+  /^(?:查看原文|前往原文(?:查看)?|前往原站体验|原文(?:链接|地址|演示)?|view\s+in\s+original(?:\s+article)?|try\s+on\s+original\s+page|view\s+original|original\s+(?:article|post|source|demo))$/i
+
+const INTERACTIVE_DEMO_CALLOUT_REGEX = /(?:interactive\s+demo|交互(?:式)?演示)/i
+
 function normalizePathSegments(rawPath: string): string {
   let decoded = rawPath
   try {
@@ -208,6 +213,9 @@ function rewriteMarkdownInternalLinks(
   const rewritten = protectedText.replace(
     MARKDOWN_LINK_REGEX,
     (full, label: string, href: string, titlePart: string) => {
+      if (ORIGINAL_SOURCE_LINK_LABEL_REGEX.test(label.trim())) {
+        return full
+      }
       const internalHref = resolveInternalHref(href, linkMap)
       if (!internalHref) return full
       changed = true
@@ -247,6 +255,14 @@ export function rewriteBlocksInternalLinks(
       block.blockType !== 'biParagraph' &&
       block.blockType !== 'callout' &&
       block.blockType !== 'biHeading'
+    ) {
+      return block
+    }
+
+    if (
+      block.blockType === 'callout' &&
+      ((typeof block.en === 'string' && INTERACTIVE_DEMO_CALLOUT_REGEX.test(block.en)) ||
+        (typeof block.zh === 'string' && INTERACTIVE_DEMO_CALLOUT_REGEX.test(block.zh)))
     ) {
       return block
     }
