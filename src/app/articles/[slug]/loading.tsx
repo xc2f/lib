@@ -3,7 +3,7 @@ export default function ArticleDetailLoading() {
     <div
       aria-busy="true"
       aria-label="文章加载中"
-      className="lib-container pb-24 pt-6 animate-pulse lg:pb-10"
+      className="lib-container pb-4 pt-6 animate-pulse sm:pb-6"
     >
       <div className="mx-auto mb-5 max-w-[760px] lg:mx-0 lg:max-w-none">
         <div className="h-3.5 w-16 rounded bg-muted/65" />

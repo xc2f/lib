@@ -98,7 +98,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     .slice(0, 12)
 
   return (
-    <div className="lib-container py-10 sm:py-12">
+    <div className="lib-container pb-4 pt-10 sm:pb-6 sm:pt-12">
       <div className="space-y-1.5">
         <div className="lib-eyebrow">ARTICLES</div>
         <h1 className="lib-page-title">文章</h1>

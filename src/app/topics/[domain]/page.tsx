@@ -64,7 +64,7 @@ export default async function TopicDomainPage({ params }: TopicDomainPageProps) 
   ])
 
   return (
-    <div className="lib-container space-y-12 py-12">
+    <div className="lib-container space-y-12 pb-4 pt-10 sm:pb-6 sm:pt-12">
       <div className="space-y-6">
         <div className="flex flex-wrap items-center gap-5 border-b border-border text-[13.5px]">
           {DOMAIN_LIST.map((d) => (

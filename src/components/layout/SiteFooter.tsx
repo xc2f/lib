@@ -11,7 +11,7 @@ const FOOTER_SECTIONS = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-12 border-t border-border bg-muted/40 sm:mt-16 dark:bg-card/45">
+    <footer className="lib-site-footer mt-8 border-t border-border bg-muted/40 sm:mt-10 dark:bg-card/45">
       <div className="lib-container py-8 sm:py-9">
         {/* Top tier: brand wordmark & grouped navigation */}
         <div className="flex flex-col justify-between gap-4 pb-5 sm:flex-row sm:items-center">

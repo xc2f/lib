@@ -112,7 +112,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         title={entry.title}
         domain={entry.domain}
       />
-      <div className="lib-container pb-24 pt-6 lg:pb-10">
+      <div className="lib-container pb-4 pt-6 sm:pb-6">
       {/* Keep a focused reading column and align the right rail with the header search bar */}
       <div className="lib-article-grid grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_332px] xl:grid-cols-[minmax(0,760px)_332px] xl:gap-11">
         <article className="lib-article-main mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">

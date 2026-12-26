@@ -3,7 +3,7 @@ export default function Loading() {
     <div
       aria-busy="true"
       aria-label="页面加载中"
-      className="lib-container py-10 animate-pulse"
+      className="lib-container pb-4 pt-10 animate-pulse sm:pb-6 sm:pt-12"
     >
       <div className="space-y-3 border-b border-border/70 pb-7">
         <div className="h-3 w-20 rounded bg-muted/70" />

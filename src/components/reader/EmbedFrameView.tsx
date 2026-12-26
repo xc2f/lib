@@ -147,7 +147,7 @@ export function EmbedLightboxModal({ src, title, onClose }: EmbedLightboxModalPr
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 bg-white">
+        <div className="min-h-0 flex-1 bg-card">
           <iframe
             src={src}
             title={title}
@@ -337,7 +337,7 @@ function EmbedFrameViewInner({
           </div>
         ) : isAllowedHost ? (
           <>
-            <div className="relative w-full bg-white">
+            <div className="relative w-full bg-card">
               <iframe
                 ref={iframeRef}
                 src={src}

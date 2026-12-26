@@ -343,6 +343,10 @@ html.dark .shiki-wrapper pre.shiki span {
   }
 }
 
+html[data-mobile-dock='true'] .lib-site-footer {
+  padding-bottom: max(3.5rem, calc(2.75rem + env(safe-area-inset-bottom)));
+}
+
 /* KaTeX typography polish */
 .katex-display {
   margin: 0 !important;

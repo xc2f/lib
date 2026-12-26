@@ -3,7 +3,7 @@ export default function SeriesDetailLoading() {
     <div
       aria-busy="true"
       aria-label="专题加载中"
-      className="lib-container py-10 animate-pulse"
+      className="lib-container pb-4 pt-10 animate-pulse sm:pb-6"
     >
       <div className="grid grid-cols-1 gap-6 border-b border-border/70 pb-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center lg:gap-10">
         <div className="min-w-0 space-y-4">

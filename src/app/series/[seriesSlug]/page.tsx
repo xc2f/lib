@@ -98,7 +98,7 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
 
   return (
     <SeriesProgressProvider seriesSlug={series.slug}>
-      <div className="lib-container py-10">
+      <div className="lib-container pb-4 pt-10 sm:pb-6">
         {/* Header hero */}
         <header
           className={

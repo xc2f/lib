@@ -3,7 +3,7 @@ export default function SeriesChapterLoading() {
     <div
       aria-busy="true"
       aria-label="章节加载中"
-      className="lib-container pb-24 pt-6 animate-pulse xl:pb-10"
+      className="lib-container pb-4 pt-6 animate-pulse sm:pb-6"
     >
       <div className="lib-series-grid grid grid-cols-1 gap-4 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[210px_minmax(0,1fr)_200px]">
         <aside className="lib-series-left hidden lg:block">

@@ -485,7 +485,7 @@ function PinnedEmbedPreview({
           </div>
         ) : isAllowedHost ? (
           <>
-            <div className="relative w-full bg-white">
+            <div className="relative w-full bg-card">
               <iframe
                 src={src}
                 title={displayTitle}

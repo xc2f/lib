@@ -150,7 +150,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
         seriesTitle={series.title}
         domain={entry.domain}
       />
-      <div className="lib-container pb-24 pt-6 xl:pb-10">
+      <div className="lib-container pb-4 pt-6 sm:pb-6">
         <SeriesChapterShell
           series={sidebarSeries}
           groups={sidebarGroups}

@@ -34,7 +34,7 @@ export default async function TopicsIndexPage() {
   }
 
   return (
-    <div className="lib-container space-y-8 py-12">
+    <div className="lib-container space-y-8 pb-4 pt-10 sm:pb-6 sm:pt-12">
       <div className="space-y-1.5">
         <div className="lib-eyebrow">TOPICS</div>
         <h1 className="lib-page-title">学科</h1>

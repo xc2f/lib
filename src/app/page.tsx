@@ -26,7 +26,7 @@ export default async function HomePage() {
   ])
 
   return (
-    <div className="lib-container space-y-12 py-10 sm:py-12">
+    <div className="lib-container space-y-12 pb-4 pt-10 sm:pb-6 sm:pt-12">
       {/* Editorial Intro */}
       <section className="space-y-5 border-b border-border pb-8">
         <div className="space-y-2.5">
