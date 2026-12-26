@@ -38,6 +38,7 @@ export type PinnedBlockPayload =
       rawCode: string
       language: string
       filename?: string | null
+      highlightLines?: string | null
       caption?: string | null
     }
   | {

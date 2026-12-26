@@ -236,6 +236,49 @@
   overflow-x: visible;
 }
 
+.shiki-wrapper pre.shiki.has-highlighted-lines {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.shiki-wrapper pre.shiki.has-highlighted-lines code {
+  display: inline-block;
+  min-width: 100%;
+}
+
+.shiki-wrapper--wrap pre.shiki.has-highlighted-lines code {
+  width: 100%;
+}
+
+.shiki-wrapper pre.shiki.has-highlighted-lines .line {
+  display: inline-block;
+  width: 100%;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  box-sizing: border-box;
+}
+
+@media (min-width: 640px) {
+  .shiki-wrapper pre.shiki.has-highlighted-lines .line {
+    padding-left: 1.35rem;
+    padding-right: 1.35rem;
+  }
+}
+
+.shiki-wrapper pre.shiki.has-highlighted-lines .line:empty::after {
+  content: ' ';
+}
+
+.shiki-wrapper pre.shiki.has-highlighted-lines .line.highlighted {
+  background-color: hsl(var(--primary) / 0.085);
+  box-shadow: inset 2.5px 0 0 hsl(var(--primary) / 0.65);
+}
+
+html.dark .shiki-wrapper pre.shiki.has-highlighted-lines .line.highlighted {
+  background-color: hsl(var(--primary) / 0.16);
+  box-shadow: inset 2.5px 0 0 hsl(var(--primary) / 0.85);
+}
+
 html.dark .shiki-wrapper pre.shiki,
 html.dark .shiki-wrapper pre.shiki span {
   color: var(--shiki-dark) !important;

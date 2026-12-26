@@ -129,11 +129,13 @@ function PinnedCodePreview({
   rawCode,
   language,
   filename,
+  highlightLines,
   caption,
 }: {
   rawCode: string
   language: string
   filename?: string | null
+  highlightLines?: string | null
   caption?: string | null
 }) {
   const [highlightedHtml, setHighlightedHtml] = React.useState<string | null>(null)
@@ -147,7 +149,7 @@ function PinnedCodePreview({
   React.useEffect(() => {
     let cancelled = false
     void import('@/lib/shiki')
-      .then(({ highlightCode }) => highlightCode(rawCode, language))
+      .then(({ highlightCode }) => highlightCode(rawCode, language, highlightLines))
       .then((rendered) => {
         if (!cancelled) setHighlightedHtml(rendered)
       })
@@ -157,7 +159,7 @@ function PinnedCodePreview({
     return () => {
       cancelled = true
     }
-  }, [rawCode, language])
+  }, [rawCode, language, highlightLines])
 
   const handleCopy = async () => {
     try {
@@ -218,7 +220,7 @@ function PinnedCodePreview({
           {highlightedMarkup ? (
             <div
               className={cn(
-                'shiki-wrapper [&_.shiki]:!px-3 [&_.shiki]:!pb-2.5 [&_.shiki]:!pt-2 [&_.shiki]:!text-[11.5px] [&_.shiki]:!leading-[1.65]',
+                'shiki-wrapper [&_.shiki]:!px-3 [&_.shiki]:!pb-2.5 [&_.shiki]:!pt-2 [&_.shiki]:!text-[11.5px] [&_.shiki]:!leading-[1.65] [&_.shiki.has-highlighted-lines]:!px-0 [&_.shiki.has-highlighted-lines_.line]:!px-3',
                 wrapped && 'shiki-wrapper--wrap',
               )}
               dangerouslySetInnerHTML={highlightedMarkup}
@@ -478,6 +480,7 @@ function PinnedPayloadContent({
         rawCode={payload.rawCode}
         language={payload.language}
         filename={payload.filename}
+        highlightLines={payload.highlightLines}
         caption={payload.caption}
       />
     )

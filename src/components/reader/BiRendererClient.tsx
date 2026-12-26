@@ -597,6 +597,7 @@ export function BiRendererClient({
               rawCode: block.code,
               language: block.language,
               filename: block.filename,
+              highlightLines: block.highlightLines,
               caption: block.caption,
             },
           })
@@ -1060,6 +1061,7 @@ export function BiRendererClient({
                 rawCode={block.code}
                 language={block.language}
                 filename={block.filename}
+                highlightLines={block.highlightLines}
                 caption={block.caption}
               />
             )

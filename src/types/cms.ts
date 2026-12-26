@@ -56,6 +56,7 @@ export interface CodeBlock {
   blockType: 'codeBlock'
   language: string
   filename?: string | null
+  highlightLines?: string | null
   code: string
   caption?: string | null
 }

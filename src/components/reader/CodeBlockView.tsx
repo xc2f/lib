@@ -62,6 +62,7 @@ interface CodeBlockViewProps {
   rawCode: string
   language: string
   filename?: string | null
+  highlightLines?: string | null
   caption?: string | null
 }
 
@@ -70,6 +71,7 @@ function CodeBlockViewInner({
   rawCode,
   language,
   filename,
+  highlightLines,
   caption,
 }: CodeBlockViewProps) {
   const pinnedCtx = useOptionalBlockPin()
@@ -95,6 +97,7 @@ function CodeBlockViewInner({
         rawCode,
         language,
         filename,
+        highlightLines,
         caption,
       },
     })
@@ -116,7 +119,7 @@ function CodeBlockViewInner({
 
     let cancelled = false
     void import('@/lib/shiki')
-      .then(({ highlightCode }) => highlightCode(rawCode, language))
+      .then(({ highlightCode }) => highlightCode(rawCode, language, highlightLines))
       .then((rendered) => {
         if (!cancelled) {
           setHighlightedHtml(rendered)
@@ -129,7 +132,7 @@ function CodeBlockViewInner({
     return () => {
       cancelled = true
     }
-  }, [shouldHighlight, rawCode, language])
+  }, [shouldHighlight, rawCode, language, highlightLines])
 
   const handleCopy = async () => {
     try {

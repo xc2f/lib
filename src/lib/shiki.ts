@@ -53,11 +53,41 @@ const LANGUAGE_ALIASES: Record<string, string> = {
 const MAX_HIGHLIGHT_CHARS = 24_000
 const MAX_CACHE_ENTRIES = 100
 const MAX_CACHED_CODE_CHARS = 12_000
+const MAX_HIGHLIGHTED_LINES = 500
 
 let highlighterPromise: Promise<HighlighterCore> | null = null
 const loadedLangs = new Set<string>()
 const loadingLangs = new Map<string, Promise<void>>()
 const highlightCache = new Map<string, string>()
+
+export function parseHighlightLines(spec?: string | null): Set<number> {
+  const result = new Set<number>()
+  if (!spec) return result
+
+  const cleaned = spec.trim().replace(/^\{|\}$/g, '').trim()
+  if (!cleaned) return result
+
+  for (const rawPart of cleaned.split(',')) {
+    const part = rawPart.replace(/\s+/g, '')
+    if (!part) continue
+    const match = part.match(/^(\d+)(?:-(\d+))?$/)
+    if (!match) continue
+    const start = Number(match[1])
+    const end = match[2] ? Number(match[2]) : start
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) {
+      continue
+    }
+    const cappedEnd = Math.min(end, start + MAX_HIGHLIGHTED_LINES - 1)
+    for (let line = start; line <= cappedEnd; line += 1) {
+      result.add(line)
+      if (result.size >= MAX_HIGHLIGHTED_LINES) {
+        return result
+      }
+    }
+  }
+
+  return result
+}
 
 function escapeHtml(raw: string): string {
   return raw
@@ -66,8 +96,20 @@ function escapeHtml(raw: string): string {
     .replace(/>/g, '&gt;')
 }
 
-function renderPlainCodeHtml(code: string): string {
-  return `<pre class="shiki" style="color:#24292e;--shiki-dark:#e1e4e8"><code>${escapeHtml(code)}</code></pre>`
+function renderPlainCodeHtml(code: string, highlightedLines?: Set<number>): string {
+  if (!highlightedLines || highlightedLines.size === 0) {
+    return `<pre class="shiki" style="color:#24292e;--shiki-dark:#e1e4e8"><code>${escapeHtml(code)}</code></pre>`
+  }
+
+  const linesHtml = code
+    .split('\n')
+    .map((line, index) => {
+      const cls = highlightedLines.has(index + 1) ? 'line highlighted' : 'line'
+      return `<span class="${cls}">${escapeHtml(line)}</span>`
+    })
+    .join('\n')
+
+  return `<pre class="shiki has-highlighted-lines" style="color:#24292e;--shiki-dark:#e1e4e8"><code>${linesHtml}</code></pre>`
 }
 
 function getHighlighter(): Promise<HighlighterCore> {
@@ -140,15 +182,26 @@ function normalizeLanguage(language?: string | null): string {
 export async function highlightCode(
   code: string,
   language?: string | null,
+  highlightLines?: string | null,
 ): Promise<string> {
   const lang = normalizeLanguage(language)
+  const highlightedSet = parseHighlightLines(highlightLines)
 
   // Skip Shiki entirely for plaintext, empty blocks, or unusually huge blocks
   if (lang === 'plaintext' || !code || code.length > MAX_HIGHLIGHT_CHARS) {
-    return renderPlainCodeHtml(code)
+    return renderPlainCodeHtml(code, highlightedSet)
   }
 
-  const cacheKey = code.length <= MAX_CACHED_CODE_CHARS ? `${lang}\0${code}` : null
+  const normalizedLinesKey =
+    highlightedSet.size > 0
+      ? Array.from(highlightedSet)
+          .sort((a, b) => a - b)
+          .join(',')
+      : ''
+  const cacheKey =
+    code.length <= MAX_CACHED_CODE_CHARS
+      ? `${lang}\0${normalizedLinesKey}\0${code}`
+      : null
   if (cacheKey) {
     const cached = getCachedHighlight(cacheKey)
     if (cached !== undefined) return cached
@@ -158,7 +211,7 @@ export async function highlightCode(
     const highlighter = await getHighlighter()
     const ok = await ensureLanguageLoaded(highlighter, lang)
     if (!ok) {
-      return renderPlainCodeHtml(code)
+      return renderPlainCodeHtml(code, highlightedSet)
     }
 
     const html = highlighter.codeToHtml(code, {
@@ -168,6 +221,22 @@ export async function highlightCode(
         dark: 'github-dark',
       },
       defaultColor: 'light',
+      ...(highlightedSet.size > 0
+        ? {
+            transformers: [
+              {
+                pre(node) {
+                  this.addClassToHast(node, 'has-highlighted-lines')
+                },
+                line(node, line) {
+                  if (highlightedSet.has(line)) {
+                    this.addClassToHast(node, 'highlighted')
+                  }
+                },
+              },
+            ],
+          }
+        : {}),
     })
 
     if (cacheKey) {
@@ -175,6 +244,6 @@ export async function highlightCode(
     }
     return html
   } catch {
-    return renderPlainCodeHtml(code)
+    return renderPlainCodeHtml(code, highlightedSet)
   }
 }
