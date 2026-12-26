@@ -11,6 +11,7 @@ import { BiCalloutView } from '@/components/reader/BiCalloutView'
 import { BiHeadingView } from '@/components/reader/BiHeadingView'
 import { BiParagraphView } from '@/components/reader/BiParagraphView'
 import { CodeBlockView } from '@/components/reader/CodeBlockView'
+import { EmbedFrameView } from '@/components/reader/EmbedFrameView'
 import { BilingualFigureView, FigureBlockView } from '@/components/reader/FigureBlockView'
 import {
   FootnoteBackLink,
@@ -29,6 +30,7 @@ import { parseFootnoteDefinition } from '@/lib/footnotes'
 import type { ReaderGlossaryTerm } from '@/lib/glossaryHighlight'
 import {
   parseStandaloneFigureMarkdown,
+  parseStandaloneIframeMarkdown,
   stripDuplicateImagesFromMarkdown,
   stripInlineMarkdown,
 } from '@/lib/markdown'
@@ -912,6 +914,33 @@ export function BiRendererClient({
             }
 
             if (!hasNote) {
+              const zhIframe = parseStandaloneIframeMarkdown(block.zh)
+              const enIframe = hasEn ? parseStandaloneIframeMarkdown(block.en) : null
+              if (zhIframe && (!hasEn || enIframe)) {
+                const resolved =
+                  !zhIframe.isCorruptedSrc
+                    ? zhIframe
+                    : enIframe && !enIframe.isCorruptedSrc
+                      ? enIframe
+                      : zhIframe
+                const englishFirstIframe = mode === 'en' || mode === 'en-zh'
+                const iframeTitle = englishFirstIframe
+                  ? (enIframe?.title ?? zhIframe.title)
+                  : (zhIframe.title ?? enIframe?.title)
+                return (
+                  <EmbedFrameView
+                    key={key}
+                    blockId={key}
+                    src={resolved.src}
+                    hostname={resolved.hostname}
+                    title={iframeTitle}
+                    height={resolved.height ?? enIframe?.height ?? zhIframe.height}
+                    isAllowedHost={resolved.isAllowedHost}
+                    isCorruptedSrc={resolved.isCorruptedSrc}
+                  />
+                )
+              }
+
               const zhFig = parseStandaloneFigureMarkdown(block.zh)
               const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
               if (zhFig && (!hasEn || (enFig && enFig.src === zhFig.src))) {

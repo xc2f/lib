@@ -3,7 +3,7 @@ import * as React from 'react'
 
 import { ClientRichMarkdown } from '@/components/reader/ClientRichMarkdown'
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
-import { normalizeMarkdownEmphasis } from '@/lib/markdown'
+import { normalizeLatexDelimiters, normalizeMarkdownEmphasis } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
 interface InlineMarkdownProps {
@@ -174,7 +174,9 @@ export function InlineMarkdown({
     return inline ? <span className={cn(INLINE_BASE_CLASS, className)} /> : null
   }
 
-  const normalized = normalizeMarkdownEmphasis(content)
+  const normalized = normalizeMarkdownEmphasis(
+    normalizeLatexDelimiters(content, { inline }),
+  )
   const wrapperClassName = inline
     ? cn(INLINE_BASE_CLASS, className)
     : cn(BLOCK_BASE_CLASS, className)

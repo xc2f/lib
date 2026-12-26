@@ -23,12 +23,16 @@ export function normalizeMarkdownEmphasis(input: string): string {
     .replace(/(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2(?=\n|$)/g, (match) => stash(match))
     .replace(/(`+)([\s\S]*?)\1/g, (match) => stash(match))
     .replace(/\$\$[\s\S]*?\$\$/g, (match) => stash(match))
+    .replace(/(?<!\\)\\\[[\s\S]*?(?<!\\)\\\]/g, (match) => stash(match))
     .replace(/(?<!\\)\$(?!\s)(?:\\\$|[^$\n])+?(?<!\s|\\)\$/g, (match) => stash(match))
+    .replace(/(?<!\\)\\\([^\\\n]*(?:\\(?!\))[^\\\n]*)*\\\)/g, (match) => stash(match))
     .replace(/(\]\()([^)\n]+)(\))/g, (_m, open: string, dest: string, close: string) => {
       return `${open}${stash(dest)}${close}`
     })
-    .replace(/\b(?:https?:\/\/|mailto:)[^\s<>()]+/gi, (match) => stash(match))
+    // Protect HTML tags before bare URLs so src="https://..." is stashed atomically
     .replace(/<\/?[a-zA-Z][^>\n]*>/g, (match) => stash(match))
+    // Exclude quotes so bare URL matching never swallows closing attribute quotes
+    .replace(/\b(?:https?:\/\/|mailto:)[^\s<>()"']+/gi, (match) => stash(match))
 
   const replaceDelimiter = (source: string, delimiter: '___' | '__' | '_'): string => {
     const replacementMarker = '*'.repeat(delimiter.length)
@@ -65,9 +69,70 @@ export function normalizeMarkdownEmphasis(input: string): string {
 
   if (protectedSpans.length > 0) {
     const restoreRegex = new RegExp(`${PLACEHOLDER_START}(\\d+)${PLACEHOLDER_END}`, 'g')
-    text = text.replace(restoreRegex, (_m, idxStr: string) => {
-      return protectedSpans[Number(idxStr)] ?? ''
-    })
+    for (let pass = 0; pass < 4 && text.includes(PLACEHOLDER_START); pass += 1) {
+      text = text.replace(restoreRegex, (_m, idxStr: string) => {
+        return protectedSpans[Number(idxStr)] ?? ''
+      })
+    }
+  }
+
+  return text
+}
+
+const LATEX_PLACEHOLDER_START = '\uE020'
+const LATEX_PLACEHOLDER_END = '\uE021'
+
+/**
+ * Normalizes LaTeX math delimiters `\(...\)` -> `$...$` and `\[...\]` -> `$$...$$`
+ * outside fenced code blocks and inline code spans so remark-math + KaTeX render
+ * them cleanly in both newly imported and previously imported entries.
+ */
+export function normalizeLatexDelimiters(
+  input: string,
+  options: { inline?: boolean } = {},
+): string {
+  if (!input || (!input.includes('\\(') && !input.includes('\\['))) {
+    return input
+  }
+
+  const protectedSpans: string[] = []
+  const stash = (segment: string): string => {
+    const idx = protectedSpans.length
+    protectedSpans.push(segment)
+    return `${LATEX_PLACEHOLDER_START}${idx}${LATEX_PLACEHOLDER_END}`
+  }
+
+  let text = input
+    .replace(/\r\n/g, '\n')
+    .replace(/(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2(?=\n|$)/g, (match) => stash(match))
+    .replace(/(`+)([\s\S]*?)\1/g, (match) => stash(match))
+    .replace(/\$\$[\s\S]*?\$\$/g, (match) => stash(match))
+
+  text = text.replace(/(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g, (full, inner: string) => {
+    const trimmed = inner.trim()
+    if (!trimmed) return full
+    return options.inline ? `$$${trimmed}$$` : `\n\n$$\n${trimmed}\n$$\n\n`
+  })
+
+  text = text.replace(
+    /(?<!\\)\\\(([^\\\n]*(?:\\(?!\))[^\\\n]*)*)\\\)/g,
+    (full, inner: string) => {
+      const trimmed = inner.trim()
+      if (!trimmed) return full
+      return `$${trimmed}$`
+    },
+  )
+
+  if (protectedSpans.length > 0) {
+    const restoreRegex = new RegExp(
+      `${LATEX_PLACEHOLDER_START}(\\d+)${LATEX_PLACEHOLDER_END}`,
+      'g',
+    )
+    for (let pass = 0; pass < 4 && text.includes(LATEX_PLACEHOLDER_START); pass += 1) {
+      text = text.replace(restoreRegex, (_m, idxStr: string) => {
+        return protectedSpans[Number(idxStr)] ?? ''
+      })
+    }
   }
 
   return text
@@ -203,4 +268,120 @@ export function stripDuplicateImagesFromMarkdown(
     .replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]*$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
+
+export interface ParsedStandaloneIframe {
+  src: string
+  hostname?: string
+  title?: string
+  height?: number
+  isAllowedHost: boolean
+  isCorruptedSrc: boolean
+}
+
+const STANDALONE_IFRAME_RE = /^<iframe\b([^>]*?)(?:\/>|>\s*<\/iframe>)$/i
+
+const ALLOWED_EMBED_HOST_SUFFIXES = [
+  'hf.space',
+  'huggingface.co',
+  'codepen.io',
+  'codesandbox.io',
+  'stackblitz.com',
+  'jsfiddle.net',
+  'observablehq.com',
+  'desmos.com',
+  'geogebra.org',
+  'distill.pub',
+  'wandb.ai',
+  'youtube.com',
+  'youtube-nocookie.com',
+  'player.vimeo.com',
+  'player.bilibili.com',
+] as const
+
+export function isAllowedEmbedHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase().replace(/\.$/, '')
+  return ALLOWED_EMBED_HOST_SUFFIXES.some(
+    (suffix) => lower === suffix || lower.endsWith(`.${suffix}`),
+  )
+}
+
+function readHtmlAttr(attrs: string, name: string): string | undefined {
+  const quoted = attrs.match(
+    new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'),
+  )
+  if (quoted) return (quoted[1] ?? quoted[2] ?? '').trim()
+  const unquoted = attrs.match(new RegExp(`\\b${name}\\s*=\\s*([^\\s"'>]+)`, 'i'))
+  return unquoted?.[1]?.trim()
+}
+
+/**
+ * Parses a standalone `<iframe ...></iframe>` block (commonly used in Hugging Face
+ * Blog posts for interactive charts and visualizations) so the reader can render a
+ * safe sandboxed embed frame or a clean fallback link card instead of raw HTML text.
+ */
+export function parseStandaloneIframeMarkdown(
+  raw?: string | null,
+): ParsedStandaloneIframe | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('<iframe') && !trimmed.startsWith('<IFRAME')) return null
+
+  const match = trimmed.match(STANDALONE_IFRAME_RE)
+  if (!match) return null
+
+  const attrs = match[1] ?? ''
+  const title = readHtmlAttr(attrs, 'title') || undefined
+
+  const rawHeight = readHtmlAttr(attrs, 'height')
+  const parsedHeight = rawHeight ? Number.parseInt(rawHeight, 10) : NaN
+  const height = Number.isFinite(parsedHeight) && parsedHeight > 0 ? parsedHeight : undefined
+
+  // Detect corrupted src from legacy placeholder leaks like `src="\uE0000\uE001 width="100%"`
+  const rawSrcToken = attrs.match(/\bsrc\s*=\s*(?:"([^"\s]*)|'([^'\s]*)|([^\s>]+))/i)
+  const candidateSrc = (
+    rawSrcToken?.[1] ??
+    rawSrcToken?.[2] ??
+    rawSrcToken?.[3] ??
+    ''
+  ).trim()
+
+  if (!candidateSrc || /[\uE000-\uF8FF]/.test(candidateSrc)) {
+    return {
+      src: '',
+      title,
+      height,
+      isAllowedHost: false,
+      isCorruptedSrc: true,
+    }
+  }
+
+  try {
+    const parsed = new URL(candidateSrc)
+    if (parsed.protocol !== 'https:') {
+      return {
+        src: '',
+        title,
+        height,
+        isAllowedHost: false,
+        isCorruptedSrc: true,
+      }
+    }
+    return {
+      src: parsed.toString(),
+      hostname: parsed.hostname,
+      title,
+      height,
+      isAllowedHost: isAllowedEmbedHost(parsed.hostname),
+      isCorruptedSrc: false,
+    }
+  } catch {
+    return {
+      src: '',
+      title,
+      height,
+      isAllowedHost: false,
+      isCorruptedSrc: true,
+    }
+  }
 }
