@@ -49,6 +49,16 @@ export type PinnedBlockPayload =
       secondaryCaptionText?: string | null
     }
   | {
+      kind: 'embed'
+      src: string
+      hostname?: string | null
+      title?: string | null
+      enTitle?: string | null
+      height?: number | null
+      isAllowedHost: boolean
+      isCorruptedSrc?: boolean
+    }
+  | {
       kind: 'callout'
       variant: CalloutVariant
       zh: string

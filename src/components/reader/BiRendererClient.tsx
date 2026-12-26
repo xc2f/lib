@@ -35,7 +35,40 @@ import {
   stripInlineMarkdown,
 } from '@/lib/markdown'
 import { escapeRegExp } from '@/lib/utils'
-import type { ContentBlock } from '@/types/cms'
+import type { BiParagraphBlock, ContentBlock } from '@/types/cms'
+
+interface ResolvedStandaloneIframe {
+  src: string
+  hostname?: string
+  zhTitle?: string
+  enTitle?: string
+  height?: number
+  isAllowedHost: boolean
+  isCorruptedSrc: boolean
+}
+
+function resolveStandaloneIframe(
+  block: BiParagraphBlock,
+): ResolvedStandaloneIframe | null {
+  const hasEn = Boolean(block.en && block.en.trim())
+  const zhIframe = parseStandaloneIframeMarkdown(block.zh)
+  const enIframe = hasEn ? parseStandaloneIframeMarkdown(block.en) : null
+  if (!zhIframe || (hasEn && !enIframe)) return null
+  const resolved = !zhIframe.isCorruptedSrc
+    ? zhIframe
+    : enIframe && !enIframe.isCorruptedSrc
+      ? enIframe
+      : zhIframe
+  return {
+    src: resolved.src,
+    hostname: resolved.hostname,
+    zhTitle: zhIframe.title,
+    enTitle: enIframe?.title,
+    height: resolved.height ?? enIframe?.height ?? zhIframe.height,
+    isAllowedHost: resolved.isAllowedHost,
+    isCorruptedSrc: resolved.isCorruptedSrc,
+  }
+}
 
 /**
  * Number of blocks rendered during initial SSR so Worker CPU stays O(1)
@@ -539,6 +572,26 @@ export function BiRendererClient({
           if ((zhFnDef || enFnDef) && !hasNote) return
 
           if (!hasNote) {
+            const iframe = resolveStandaloneIframe(block)
+            if (iframe) {
+              catalog.set(key, {
+                blockId: key,
+                kind: 'embed',
+                label: '交互',
+                payload: {
+                  kind: 'embed',
+                  src: iframe.src,
+                  hostname: iframe.hostname ?? null,
+                  title: iframe.zhTitle ?? null,
+                  enTitle: iframe.enTitle ?? null,
+                  height: iframe.height ?? null,
+                  isAllowedHost: iframe.isAllowedHost,
+                  isCorruptedSrc: iframe.isCorruptedSrc,
+                },
+              })
+              return
+            }
+
             const zhFig = parseStandaloneFigureMarkdown(block.zh)
             const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
             if (zhFig && (!hasEn || (enFig && enFig.src === zhFig.src))) {
@@ -915,29 +968,24 @@ export function BiRendererClient({
             }
 
             if (!hasNote) {
-              const zhIframe = parseStandaloneIframeMarkdown(block.zh)
-              const enIframe = hasEn ? parseStandaloneIframeMarkdown(block.en) : null
-              if (zhIframe && (!hasEn || enIframe)) {
-                const resolved =
-                  !zhIframe.isCorruptedSrc
-                    ? zhIframe
-                    : enIframe && !enIframe.isCorruptedSrc
-                      ? enIframe
-                      : zhIframe
+              const iframe = resolveStandaloneIframe(block)
+              if (iframe) {
                 const englishFirstIframe = mode === 'en' || mode === 'en-zh'
                 const iframeTitle = englishFirstIframe
-                  ? (enIframe?.title ?? zhIframe.title)
-                  : (zhIframe.title ?? enIframe?.title)
+                  ? (iframe.enTitle ?? iframe.zhTitle)
+                  : (iframe.zhTitle ?? iframe.enTitle)
                 return (
                   <EmbedFrameView
                     key={key}
                     blockId={key}
-                    src={resolved.src}
-                    hostname={resolved.hostname}
+                    src={iframe.src}
+                    hostname={iframe.hostname}
                     title={iframeTitle}
-                    height={resolved.height ?? enIframe?.height ?? zhIframe.height}
-                    isAllowedHost={resolved.isAllowedHost}
-                    isCorruptedSrc={resolved.isCorruptedSrc}
+                    zhTitle={iframe.zhTitle}
+                    enTitle={iframe.enTitle}
+                    height={iframe.height}
+                    isAllowedHost={iframe.isAllowedHost}
+                    isCorruptedSrc={iframe.isCorruptedSrc}
                   />
                 )
               }

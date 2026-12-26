@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Languages, Pin } from 'lucide-react'
+import { AlertTriangle, Feather, Info, Languages, Pin, type LucideIcon } from 'lucide-react'
 
 import {
   type BilingualMode,
@@ -27,19 +27,22 @@ interface BiCalloutViewProps {
 
 export const CALLOUT_VARIANT_META: Record<
   CalloutVariant,
-  { label: string; labelClass: string }
+  { label: string; labelClass: string; Icon: LucideIcon }
 > = {
   note: {
     label: '提示',
     labelClass: 'text-foreground/80',
+    Icon: Info,
   },
   warning: {
     label: '注意',
     labelClass: 'text-amber-700 dark:text-amber-400',
+    Icon: AlertTriangle,
   },
   translator: {
     label: '译者按',
     labelClass: 'text-foreground/80',
+    Icon: Feather,
   },
 }
 
@@ -91,6 +94,7 @@ function BiCalloutViewInner({
 
   const canToggle = (mode === 'zh' || mode === 'en') && hasEn
   const config = CALLOUT_VARIANT_META[variant] ?? CALLOUT_VARIANT_META.note
+  const VariantIcon = config.Icon
   const englishFirst = mode === 'en' || mode === 'en-zh'
   const showSecondary = englishFirst
     ? mode === 'en-zh' || (mode === 'en' && expanded)
@@ -124,159 +128,154 @@ function BiCalloutViewInner({
       data-block-id={blockId}
       onClick={handleMobileTap}
       className={cn(
-        'lib-plate group relative my-6 scroll-mt-28 rounded-xl px-4 py-3 text-[15px] leading-[1.85]',
+        'lib-surface my-6 scroll-mt-28 overflow-hidden rounded-xl',
         canToggle && 'max-lg:cursor-pointer',
       )}
     >
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={cn('text-xs font-semibold', config.labelClass)}>
-          {config.label}
-        </span>
+      <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-muted/55 px-3.5 py-2 text-xs sm:px-4 dark:bg-muted/45">
+        <div
+          className={cn(
+            'flex min-w-0 items-center gap-1.5',
+            config.labelClass,
+          )}
+        >
+          <VariantIcon
+            aria-hidden="true"
+            className="h-3.5 w-3.5 shrink-0 opacity-80"
+            strokeWidth={1.7}
+          />
+          <span className="text-[12px] font-medium">{config.label}</span>
+        </div>
 
-        {blockId && pinnedCtx && pinContent && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation()
-              pinnedCtx.togglePin({
-                blockId,
-                kind: 'callout',
-                label: config.label,
-                payload: {
-                  kind: 'callout',
-                  variant,
-                  zh: pinContent.zh,
-                  en: pinContent.en,
-                },
-              })
-            }}
-            aria-pressed={pinned}
-            aria-label={pinned ? '取消钉住提示框' : '钉住提示框以便对照'}
-            title={pinned ? '取消钉住' : '钉住对照'}
-            className={cn(
-              'lib-print-hidden inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:hidden',
-              pinned
-                ? 'bg-primary/[0.08] text-primary'
-                : 'text-muted-foreground/75 hover:text-primary',
+        {(canToggle || (blockId && pinnedCtx && pinContent)) && (
+          <div className="lib-print-hidden flex shrink-0 items-center gap-1">
+            {blockId && pinnedCtx && pinContent && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  pinnedCtx.togglePin({
+                    blockId,
+                    kind: 'callout',
+                    label: config.label,
+                    payload: {
+                      kind: 'callout',
+                      variant,
+                      zh: pinContent.zh,
+                      en: pinContent.en,
+                    },
+                  })
+                }}
+                aria-pressed={pinned}
+                aria-label={pinned ? '取消钉住提示框' : '钉住提示框以便对照'}
+                title={pinned ? '取消钉住' : '钉住对照'}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                  pinned
+                    ? 'bg-primary/[0.09] text-primary'
+                    : 'text-muted-foreground hover:bg-background hover:text-foreground',
+                )}
+              >
+                <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+                <span>{pinned ? '已钉' : '钉住'}</span>
+              </button>
             )}
-          >
-            <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
-          </button>
+            {canToggle && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  toggleExpanded()
+                }}
+                aria-expanded={expanded}
+                aria-label={
+                  mode === 'en'
+                    ? expanded
+                      ? '收起中文'
+                      : '展开中文'
+                    : expanded
+                      ? '收起原文'
+                      : '展开原文'
+                }
+                title={
+                  mode === 'en'
+                    ? expanded
+                      ? '收起中文'
+                      : '展开中文'
+                    : expanded
+                      ? '收起原文'
+                      : '展开原文'
+                }
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                  expanded
+                    ? 'bg-primary/[0.09] text-primary'
+                    : 'text-muted-foreground hover:bg-background hover:text-foreground',
+                )}
+              >
+                <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
+                <span>
+                  {mode === 'en'
+                    ? expanded
+                      ? '收起'
+                      : '中文'
+                    : expanded
+                      ? '收起'
+                      : '原文'}
+                </span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
-      {(canToggle || (blockId && pinnedCtx && pinContent)) && (
-        <div className="lib-print-hidden absolute right-3 top-2.5 hidden items-center gap-1 lg:inline-flex">
-          {blockId && pinnedCtx && pinContent && (
-            <button
-              type="button"
-              onClick={() =>
-                pinnedCtx.togglePin({
-                  blockId,
-                  kind: 'callout',
-                  label: config.label,
-                  payload: {
-                    kind: 'callout',
-                    variant,
-                    zh: pinContent.zh,
-                    en: pinContent.en,
-                  },
-                })
-              }
-              aria-pressed={pinned}
-              aria-label={pinned ? '取消钉住提示框' : '钉住提示框以便对照'}
-              title={pinned ? '取消钉住' : '钉住对照'}
-              className={cn(
-                'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                pinned
-                  ? 'bg-primary/[0.08] text-primary opacity-100'
-                  : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
-              )}
-            >
-              <Pin aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
-            </button>
-          )}
-          {canToggle && (
-            <button
-              type="button"
-              onClick={toggleExpanded}
-              aria-expanded={expanded}
-              aria-label={
-                mode === 'en'
-                  ? expanded
-                    ? '收起中文'
-                    : '展开中文'
-                  : expanded
-                    ? '收起原文'
-                    : '展开原文'
-              }
-              title={
-                mode === 'en'
-                  ? expanded
-                    ? '收起中文'
-                    : '展开中文'
-                  : expanded
-                    ? '收起原文'
-                    : '展开原文'
-              }
-              className={cn(
-                'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                expanded
-                  ? 'text-primary opacity-100'
-                  : 'text-muted-foreground opacity-0 hover:text-primary group-hover:opacity-100 focus-visible:opacity-100',
-              )}
-            >
-              <Languages aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.7} />
-            </button>
-          )}
-        </div>
-      )}
+      <div className="px-3.5 py-3 text-[15px] leading-[1.85] sm:px-4 sm:py-3.5">
+        {englishFirst && enNode && (
+          <div
+            data-ann-block={blockId}
+            data-ann-lang={blockId ? 'en' : undefined}
+            data-reader-prose="callout-primary"
+            className={cn(
+              'mb-1',
+              'text-[15px] leading-[1.85] text-foreground/90 [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
+            )}
+          >
+            {enNode}
+          </div>
+        )}
 
-      {englishFirst && enNode && (
-        <div
-          data-ann-block={blockId}
-          data-ann-lang={blockId ? 'en' : undefined}
-          data-reader-prose="callout-primary"
-          className={cn(
-            'mb-1',
-            'text-[15px] leading-[1.85] text-foreground/90 [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
-          )}
-        >
-          {enNode}
-        </div>
-      )}
+        {!englishFirst && (
+          <div
+            data-ann-block={blockId}
+            data-ann-lang={blockId ? 'zh' : undefined}
+            data-reader-prose="callout-primary"
+            className="text-foreground/90"
+          >
+            {zhNode}
+          </div>
+        )}
 
-      {!englishFirst && (
-        <div
-          data-ann-block={blockId}
-          data-ann-lang={blockId ? 'zh' : undefined}
-          data-reader-prose="callout-primary"
-          className="text-foreground/90"
-        >
-          {zhNode}
-        </div>
-      )}
-
-      {enNode && (
-        <div
-          data-ann-collapsed={showSecondary ? undefined : 'true'}
-          className={cn(
-            'bi-collapse-transition grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-            showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-          )}
-        >
-          <div className="overflow-hidden">
-            <div
-              data-ann-block={blockId}
-              data-ann-lang={blockId ? (englishFirst ? 'zh' : 'en') : undefined}
-              data-reader-prose="callout-secondary"
-              className="mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground"
-            >
-              {englishFirst ? zhNode : enNode}
+        {enNode && (
+          <div
+            data-ann-collapsed={showSecondary ? undefined : 'true'}
+            className={cn(
+              'bi-collapse-transition grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+              showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+            )}
+          >
+            <div className="overflow-hidden">
+              <div
+                data-ann-block={blockId}
+                data-ann-lang={blockId ? (englishFirst ? 'zh' : 'en') : undefined}
+                data-reader-prose="callout-secondary"
+                className="mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground"
+              >
+                {englishFirst ? zhNode : enNode}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </aside>
   )
 }

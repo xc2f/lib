@@ -605,6 +605,7 @@ function MarqueeSelectOverlay() {
     const prevWebkitTouchCallout = document.body.style.getPropertyValue('-webkit-touch-callout')
     const prevTouchAction = document.body.style.touchAction
     const prevCursor = document.body.style.cursor
+    document.documentElement.dataset.marqueeActive = 'true'
     document.documentElement.style.touchAction = 'none'
     document.body.style.userSelect = 'none'
     document.body.style.setProperty('-webkit-user-select', 'none')
@@ -766,6 +767,7 @@ function MarqueeSelectOverlay() {
     window.addEventListener('blur', onBlur)
 
     return () => {
+      delete document.documentElement.dataset.marqueeActive
       document.documentElement.style.touchAction = prevHtmlTouchAction
       document.body.style.userSelect = prevUserSelect
       if (prevWebkitUserSelect) {
@@ -1129,6 +1131,14 @@ function FloatingPinnedPanel({
     window.addEventListener('resize', syncViewport, { passive: true })
     return () => window.removeEventListener('resize', syncViewport)
   }, [open, pos, size, snappedZone])
+
+  React.useEffect(() => {
+    if (!dragging && !resizingDir) return
+    document.documentElement.dataset.pinnedDragging = 'true'
+    return () => {
+      delete document.documentElement.dataset.pinnedDragging
+    }
+  }, [dragging, resizingDir])
 
   React.useEffect(() => {
     if (!dragging) return
@@ -1562,6 +1572,14 @@ function MobilePinnedTray({ hideMobileBarClass }: MobilePinnedTrayProps) {
       }
     }
   }, [])
+
+  React.useEffect(() => {
+    if (!resizing) return
+    document.documentElement.dataset.pinnedTrayResizing = 'true'
+    return () => {
+      delete document.documentElement.dataset.pinnedTrayResizing
+    }
+  }, [resizing])
 
   React.useEffect(() => {
     if ((pinnedCtx?.items.length ?? 0) === 0) {

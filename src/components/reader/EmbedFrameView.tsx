@@ -1,9 +1,10 @@
 'use client'
 
-import { ArrowUpRight, Globe, Maximize2, RotateCcw, X } from 'lucide-react'
+import { AppWindow, ArrowUpRight, Globe, Maximize2, Pin, RotateCcw, X } from 'lucide-react'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 
+import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { cn } from '@/lib/utils'
 
 interface EmbedFrameViewProps {
@@ -11,6 +12,8 @@ interface EmbedFrameViewProps {
   src: string
   hostname?: string
   title?: string
+  zhTitle?: string
+  enTitle?: string
   height?: number
   isAllowedHost: boolean
   isCorruptedSrc: boolean
@@ -82,17 +85,20 @@ interface EmbedLightboxModalProps {
   onClose: () => void
 }
 
-function EmbedLightboxModal({ src, title, onClose }: EmbedLightboxModalProps) {
+export function EmbedLightboxModal({ src, title, onClose }: EmbedLightboxModalProps) {
   React.useEffect(() => {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
     }
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
     return () => {
       document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
     }
   }, [onClose])
 
@@ -114,9 +120,9 @@ function EmbedLightboxModal({ src, title, onClose }: EmbedLightboxModalProps) {
         onClick={(e) => e.stopPropagation()}
         className="lib-surface-popover flex h-[88vh] w-full max-w-[94vw] flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xl xl:max-w-[1320px]"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border/80 bg-card px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="lib-meta-tag shrink-0">Interactive</span>
+        <div className="flex items-center justify-between gap-3 border-b border-border/80 bg-muted/55 px-4 py-2.5 dark:bg-muted/45">
+          <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+            <AppWindow className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
             <span className="truncate text-[13px] font-medium text-foreground">
               {title}
             </span>
@@ -162,10 +168,13 @@ function EmbedFrameViewInner({
   src,
   hostname,
   title,
+  zhTitle,
+  enTitle,
   height,
   isAllowedHost,
   isCorruptedSrc,
 }: EmbedFrameViewProps) {
+  const pinnedCtx = useOptionalBlockPin()
   const initialHeight = clampFrameHeight(height)
   const [autoHeight, setAutoHeight] = React.useState<number | null>(null)
   const [manualHeight, setManualHeight] = React.useState<number | null>(null)
@@ -177,6 +186,26 @@ function EmbedFrameViewInner({
   const displayTitle = title || hostname || '交互式内容'
   const effectiveHeight = manualHeight ?? autoHeight ?? initialHeight
   const canRenderIframe = Boolean(src && !isCorruptedSrc && isAllowedHost)
+  const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
+
+  const handleTogglePin = () => {
+    if (!blockId || !pinnedCtx) return
+    pinnedCtx.togglePin({
+      blockId,
+      kind: 'embed',
+      label: '交互',
+      payload: {
+        kind: 'embed',
+        src,
+        hostname: hostname ?? null,
+        title: zhTitle ?? title ?? null,
+        enTitle: enTitle ?? null,
+        height: manualHeight ?? autoHeight ?? height ?? null,
+        isAllowedHost,
+        isCorruptedSrc,
+      },
+    })
+  }
 
   // Listen for standard postMessage height updates emitted specifically by this iframe
   React.useEffect(() => {
@@ -243,14 +272,17 @@ function EmbedFrameViewInner({
         data-block-id={blockId}
         className="lib-surface not-prose my-5 scroll-mt-28 overflow-hidden rounded-xl sm:my-7"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border/80 bg-card px-3.5 py-2.5 sm:px-4">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="lib-meta-tag shrink-0">Interactive</span>
-            <span className="truncate text-[13px] font-medium text-foreground/90">
+        <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-muted/55 px-3.5 py-2 text-xs sm:px-4 dark:bg-muted/45">
+          <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+            <AppWindow className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.65} />
+            <span
+              title={displayTitle}
+              className="truncate text-[12px] font-medium text-foreground/90"
+            >
               {displayTitle}
             </span>
           </div>
-          {src && !isCorruptedSrc && (
+          {src && !isCorruptedSrc && (canRenderIframe || Boolean(blockId && pinnedCtx)) && (
             <div className="lib-print-hidden flex shrink-0 items-center gap-1">
               {manualHeight !== null && canRenderIframe && (
                 <button
@@ -258,9 +290,28 @@ function EmbedFrameViewInner({
                   onClick={() => setManualHeight(null)}
                   title="重置高度"
                   aria-label="重置交互图表高度"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  <span className="hidden sm:inline">重置</span>
+                </button>
+              )}
+              {blockId && pinnedCtx && (
+                <button
+                  type="button"
+                  onClick={handleTogglePin}
+                  aria-pressed={pinned}
+                  aria-label={pinned ? '取消钉住交互内容' : '钉住交互内容以便对照'}
+                  title={pinned ? '取消钉住' : '钉住对照'}
+                  className={cn(
+                    'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
+                    pinned
+                      ? 'bg-primary/[0.09] text-primary'
+                      : 'text-muted-foreground hover:bg-background hover:text-foreground',
+                  )}
+                >
+                  <Pin className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  <span>{pinned ? '已钉' : '钉住'}</span>
                 </button>
               )}
               {canRenderIframe && (
@@ -269,20 +320,12 @@ function EmbedFrameViewInner({
                   onClick={() => setFullscreen(true)}
                   title="放大查看"
                   aria-label="放大查看交互图表"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
                 >
-                  <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  <span className="hidden sm:inline">全屏</span>
                 </button>
               )}
-              <a
-                href={src}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
-              >
-                <span>新窗口打开</span>
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </a>
             </div>
           )}
         </div>
@@ -328,8 +371,8 @@ function EmbedFrameViewInner({
               onDoubleClick={() => setManualHeight(null)}
               onKeyDown={handleResizeKeyDown}
               className={cn(
-                'lib-print-hidden group/resize flex h-6 cursor-ns-resize touch-none select-none items-center justify-center border-t border-border/80 bg-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50',
-                isDragging ? 'bg-muted/60' : 'hover:bg-muted/45',
+                'lib-print-hidden group/resize flex h-6 cursor-ns-resize touch-none select-none items-center justify-center border-t border-border/80 bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50',
+                isDragging ? 'bg-muted/70' : 'hover:bg-muted/60',
               )}
             >
               <span

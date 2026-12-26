@@ -1,4 +1,10 @@
-import type { PinnedBlockItem, PinnedScope } from '@/components/reader/PinnedBlocksProvider'
+import type {
+  PinnedBlockItem,
+  PinnedBlockPayload,
+  PinnedGroupChild,
+  PinnedScope,
+} from '@/components/reader/PinnedBlocksProvider'
+import { parseStandaloneIframeMarkdown } from '@/lib/markdown'
 
 export const PINNED_STORAGE_PREFIX = 'lib-pinned-blocks:'
 const PINNED_SOFT_LIMIT_BYTES = 1.5 * 1024 * 1024 // 1.5 MB for pinned blocks
@@ -88,6 +94,73 @@ function isValidPinnedItem(entry: unknown): entry is PinnedBlockItem {
   )
 }
 
+function upgradeLegacyIframePayload(
+  payload: Exclude<PinnedBlockPayload, { kind: 'group' }>,
+): Exclude<PinnedBlockPayload, { kind: 'group' }> | null {
+  if (payload.kind !== 'paragraph') return null
+  if (payload.translatorNote && payload.translatorNote.trim()) return null
+  const hasEn = Boolean(payload.en && payload.en.trim())
+  const zhIframe = parseStandaloneIframeMarkdown(payload.zh)
+  const enIframe = hasEn ? parseStandaloneIframeMarkdown(payload.en) : null
+  if (!zhIframe || (hasEn && !enIframe)) return null
+  const resolved = !zhIframe.isCorruptedSrc
+    ? zhIframe
+    : enIframe && !enIframe.isCorruptedSrc
+      ? enIframe
+      : zhIframe
+  return {
+    kind: 'embed',
+    src: resolved.src,
+    hostname: resolved.hostname ?? null,
+    title: zhIframe.title ?? null,
+    enTitle: enIframe?.title ?? null,
+    height: resolved.height ?? enIframe?.height ?? zhIframe.height ?? null,
+    isAllowedHost: resolved.isAllowedHost,
+    isCorruptedSrc: resolved.isCorruptedSrc,
+  }
+}
+
+function normalizeLegacyPinnedItem(item: PinnedBlockItem): PinnedBlockItem {
+  if (item.payload.kind === 'paragraph') {
+    const upgraded = upgradeLegacyIframePayload(item.payload)
+    if (upgraded) {
+      return {
+        ...item,
+        kind: 'embed',
+        label: '交互',
+        payload: upgraded,
+      }
+    }
+    return item
+  }
+
+  if (item.payload.kind === 'group') {
+    let changed = false
+    const nextBlocks: PinnedGroupChild[] = item.payload.blocks.map((child) => {
+      const upgraded = upgradeLegacyIframePayload(child.payload)
+      if (!upgraded) return child
+      changed = true
+      return {
+        ...child,
+        kind: 'embed',
+        label: '交互',
+        payload: upgraded,
+      }
+    })
+    if (changed) {
+      return {
+        ...item,
+        payload: {
+          kind: 'group',
+          blocks: nextBlocks,
+        },
+      }
+    }
+  }
+
+  return item
+}
+
 export function parseStoredRecord(raw: string | null): StoredPinnedScopeRecord | null {
   if (!raw) return null
   try {
@@ -105,6 +178,7 @@ export function parseStoredRecord(raw: string | null): StoredPinnedScopeRecord |
     }
     const items = parsed.items
       .filter(isValidPinnedItem)
+      .map(normalizeLegacyPinnedItem)
       .sort((a, b) => a.sortOrder - b.sortOrder)
     if (items.length === 0) return null
     return {

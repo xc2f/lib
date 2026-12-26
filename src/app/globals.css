@@ -685,6 +685,15 @@ html.dark .shiki-wrapper pre.shiki span {
   background-color: hsl(var(--primary) / 0.045);
 }
 
+/* Prevent cross-origin iframes from swallowing pointer events during marquee or pinned panel drag/resize */
+html:is(
+  [data-marquee-active='true'],
+  [data-pinned-dragging='true'],
+  [data-pinned-tray-resizing='true']
+) iframe {
+  pointer-events: none !important;
+}
+
 /* Series chapter sidebar collapsed state (applied before first paint via inline script) */
 @media (min-width: 1024px) {
   html.series-sidebar-collapsed .lib-series-grid {

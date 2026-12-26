@@ -3,14 +3,17 @@
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   ArrowUpToLine,
   Check,
   Copy,
+  Globe,
   GripVertical,
   HardDrive,
   LocateFixed,
   Maximize2,
   Minimize2,
+  RotateCcw,
   SquareDashedMousePointer,
   Trash2,
   WrapText,
@@ -21,6 +24,7 @@ import { createPortal } from 'react-dom'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { CALLOUT_VARIANT_META } from '@/components/reader/BiCalloutView'
+import { EmbedLightboxModal } from '@/components/reader/EmbedFrameView'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import {
   type PinnedBlockItem,
@@ -279,7 +283,7 @@ function PinnedFigurePreview({
   return (
     <>
       <div className="space-y-1.5">
-        <div className="group/fig relative flex items-center justify-center overflow-hidden rounded-lg bg-muted/40 p-2 dark:bg-background/45">
+        <div className="group/fig relative mx-auto w-fit max-w-full overflow-hidden rounded-lg ring-1 ring-border/70">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
@@ -289,7 +293,7 @@ function PinnedFigurePreview({
             referrerPolicy="no-referrer"
             onClick={() => setZoomed(true)}
             className={cn(
-              'w-auto cursor-zoom-in rounded object-contain',
+              'block h-auto w-auto max-w-full cursor-zoom-in object-contain',
               wide ? 'max-h-[38vh]' : 'max-h-40',
             )}
           />
@@ -297,7 +301,7 @@ function PinnedFigurePreview({
             type="button"
             onClick={() => setZoomed(true)}
             aria-label="放大查看图片"
-            className="absolute right-2 top-2 rounded border border-border bg-card/95 p-1 text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground group-hover/fig:opacity-100"
+            className="absolute right-1.5 top-1.5 rounded border border-border bg-card/95 p-1 text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground group-hover/fig:opacity-100"
           >
             <Maximize2 className="h-3 w-3" />
           </button>
@@ -348,6 +352,220 @@ function PinnedFigurePreview({
           </div>,
           document.body,
         )}
+    </>
+  )
+}
+
+const PINNED_EMBED_MIN_HEIGHT = 160
+const PINNED_EMBED_MAX_HEIGHT = 900
+
+function clampPinnedEmbedHeight(height: number): number {
+  return Math.min(PINNED_EMBED_MAX_HEIGHT, Math.max(PINNED_EMBED_MIN_HEIGHT, Math.round(height)))
+}
+
+function PinnedEmbedPreview({
+  src,
+  hostname,
+  title,
+  enTitle,
+  height,
+  isAllowedHost,
+  isCorruptedSrc,
+  wide,
+}: {
+  src: string
+  hostname?: string | null
+  title?: string | null
+  enTitle?: string | null
+  height?: number | null
+  isAllowedHost: boolean
+  isCorruptedSrc?: boolean
+  wide?: boolean
+}) {
+  const { mode } = useBilingualMode()
+  const [fullscreen, setFullscreen] = React.useState(false)
+  const [manualHeight, setManualHeight] = React.useState<number | null>(null)
+  const [isResizing, setIsResizing] = React.useState(false)
+  const dragStateRef = React.useRef<{ startY: number; startHeight: number } | null>(null)
+
+  const englishFirst = mode === 'en' || mode === 'en-zh'
+  const resolvedTitle = englishFirst ? (enTitle || title) : (title || enTitle)
+  const displayTitle = resolvedTitle || hostname || '交互式内容'
+  const canRenderIframe = Boolean(src && !isCorruptedSrc && isAllowedHost)
+  const defaultHeight = wide
+    ? height && Number.isFinite(height)
+      ? Math.min(420, Math.max(240, Math.round(height)))
+      : 320
+    : 220
+  const effectiveHeight = manualHeight ?? defaultHeight
+
+  const handleCloseFullscreen = React.useCallback(() => setFullscreen(false), [])
+
+  const handleResizePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return
+    event.preventDefault()
+    event.stopPropagation()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragStateRef.current = {
+      startY: event.clientY,
+      startHeight: effectiveHeight,
+    }
+    setIsResizing(true)
+  }
+
+  const handleResizePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragStateRef.current
+    if (!state) return
+    event.preventDefault()
+    setManualHeight(clampPinnedEmbedHeight(state.startHeight + (event.clientY - state.startY)))
+  }
+
+  const handleResizePointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    dragStateRef.current = null
+    setIsResizing(false)
+  }
+
+  const handleResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setManualHeight(clampPinnedEmbedHeight(effectiveHeight + 60))
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setManualHeight(clampPinnedEmbedHeight(effectiveHeight - 60))
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      setManualHeight(null)
+    }
+  }
+
+  return (
+    <>
+      <div className="overflow-hidden rounded-lg bg-muted/45 dark:bg-background/55">
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+          <span
+            title={displayTitle}
+            className="truncate text-[11.5px] font-medium text-foreground/85"
+          >
+            {displayTitle}
+          </span>
+          {canRenderIframe && (
+            <div className="flex shrink-0 items-center gap-0.5">
+              {manualHeight !== null && (
+                <button
+                  type="button"
+                  onClick={() => setManualHeight(null)}
+                  aria-label="重置交互内容高度"
+                  title="重置高度"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-card/80 hover:text-foreground"
+                >
+                  <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setFullscreen(true)}
+                aria-label="放大查看交互内容"
+                title="放大查看"
+                className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-card/80 hover:text-foreground"
+              >
+                <Maximize2 className="h-3 w-3" strokeWidth={1.75} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {isCorruptedSrc || !src ? (
+          <div className="flex flex-col items-center justify-center gap-1 px-3 py-5 text-center text-[11.5px] text-muted-foreground">
+            <Globe className="h-4 w-4 opacity-55" strokeWidth={1.5} />
+            <span>交互内容链接异常，请前往原文查看。</span>
+          </div>
+        ) : isAllowedHost ? (
+          <>
+            <div className="relative w-full bg-white">
+              <iframe
+                src={src}
+                title={displayTitle}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                allowFullScreen
+                style={{ height: `${effectiveHeight}px` }}
+                className={cn(
+                  'block w-full border-0',
+                  isResizing && 'pointer-events-none select-none',
+                )}
+              />
+              {isResizing && (
+                <div className="pointer-events-none absolute bottom-2 right-2 rounded border border-border/80 bg-card px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-foreground/85 shadow-sm">
+                  {effectiveHeight}px
+                </div>
+              )}
+            </div>
+            <div
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label="上下拖动调整交互预览高度，双击重置"
+              aria-valuemin={PINNED_EMBED_MIN_HEIGHT}
+              aria-valuemax={PINNED_EMBED_MAX_HEIGHT}
+              aria-valuenow={effectiveHeight}
+              tabIndex={0}
+              draggable={false}
+              title="上下拖动调整高度（双击重置）"
+              onDragStart={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+              }}
+              onPointerDown={handleResizePointerDown}
+              onPointerMove={handleResizePointerMove}
+              onPointerUp={handleResizePointerEnd}
+              onPointerCancel={handleResizePointerEnd}
+              onDoubleClick={() => setManualHeight(null)}
+              onKeyDown={handleResizeKeyDown}
+              className={cn(
+                'group/resize flex h-4 cursor-ns-resize touch-none select-none items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50',
+                isResizing ? 'bg-muted/70' : 'hover:bg-muted/60',
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-0.5 w-7 rounded-full transition-colors',
+                  isResizing
+                    ? 'bg-primary/65'
+                    : 'bg-foreground/20 group-hover/resize:bg-foreground/40',
+                )}
+              />
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-2 px-3 py-5 text-center">
+            <div className="text-[11.5px] leading-relaxed text-muted-foreground">
+              外部交互内容（{hostname || src}）
+            </div>
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-md bg-card px-2.5 py-1 text-[11.5px] font-medium text-primary transition-colors hover:bg-muted/70"
+            >
+              <span>新窗口打开</span>
+              <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
+            </a>
+          </div>
+        )}
+      </div>
+
+      {fullscreen && canRenderIframe && (
+        <EmbedLightboxModal
+          src={src}
+          title={displayTitle}
+          onClose={handleCloseFullscreen}
+        />
+      )}
     </>
   )
 }
@@ -403,16 +621,23 @@ function PinnedCalloutPreview({
   variant,
   zh,
   en,
+  nested = false,
 }: {
   variant: CalloutVariant
   zh: string
   en?: string | null
+  nested?: boolean
 }) {
+  if (!nested) {
+    return <PinnedTextPreview zh={zh} en={en} />
+  }
   const meta = CALLOUT_VARIANT_META[variant] ?? CALLOUT_VARIANT_META.note
+  const VariantIcon = meta.Icon
   return (
     <div className="min-w-0 rounded-md bg-muted/35 px-3 py-2 dark:bg-background/45">
-      <div className={cn('mb-1 text-[11px] font-semibold', meta.labelClass)}>
-        {meta.label}
+      <div className={cn('mb-1 inline-flex items-center gap-1 text-[11px] font-semibold', meta.labelClass)}>
+        <VariantIcon aria-hidden="true" className="h-3 w-3 shrink-0 opacity-80" strokeWidth={1.75} />
+        <span>{meta.label}</span>
       </div>
       <PinnedTextPreview zh={zh} en={en} />
     </div>
@@ -467,9 +692,11 @@ function PinnedHeadingPreview({
 function PinnedPayloadContent({
   payload,
   wide = false,
+  nested = false,
 }: {
   payload: PinnedBlockItem['payload']
   wide?: boolean
+  nested?: boolean
 }) {
   if (payload.kind === 'math') {
     return <PinnedMathPreview latex={payload.latex} caption={payload.caption} />
@@ -496,12 +723,27 @@ function PinnedPayloadContent({
       />
     )
   }
+  if (payload.kind === 'embed') {
+    return (
+      <PinnedEmbedPreview
+        src={payload.src}
+        hostname={payload.hostname}
+        title={payload.title}
+        enTitle={payload.enTitle}
+        height={payload.height}
+        isAllowedHost={payload.isAllowedHost}
+        isCorruptedSrc={payload.isCorruptedSrc}
+        wide={wide}
+      />
+    )
+  }
   if (payload.kind === 'callout') {
     return (
       <PinnedCalloutPreview
         variant={payload.variant}
         zh={payload.zh}
         en={payload.en}
+        nested={nested}
       />
     )
   }
@@ -531,7 +773,7 @@ function PinnedPayloadContent({
       <div className="space-y-3">
         {payload.blocks.map((child, idx) => (
           <div key={`${child.blockId}-${idx}`}>
-            <PinnedPayloadContent payload={child.payload} wide={wide} />
+            <PinnedPayloadContent payload={child.payload} wide={wide} nested />
           </div>
         ))}
       </div>
@@ -576,6 +818,19 @@ function PinnedBlockCard({
   onUnpin: (blockId: string) => void
 }) {
   const { payload } = item
+  const calloutMeta =
+    payload.kind === 'callout'
+      ? (CALLOUT_VARIANT_META[payload.variant] ?? CALLOUT_VARIANT_META.note)
+      : null
+  const cardLabel = calloutMeta ? (
+    <span className={cn('shrink-0 font-medium', calloutMeta.labelClass)}>
+      {calloutMeta.label}
+    </span>
+  ) : (
+    <span className="shrink-0 font-medium text-foreground/80">
+      {item.kind === 'group' ? '组合' : item.label}
+    </span>
+  )
   const isCrossEntry = item.entrySlug !== currentEntrySlug
   const canLocate = Boolean(item.blockId)
   const isRedundantHeadingSection =
@@ -657,9 +912,7 @@ function PinnedBlockCard({
                 {index + 1}
               </span>
             )}
-            <span className="shrink-0 font-medium text-foreground/80">
-              {item.kind === 'group' ? '组合' : item.label}
-            </span>
+            {cardLabel}
             {canLocate ? (
               <>
                 <span aria-hidden="true" className="shrink-0 text-muted-foreground/45">·</span>
@@ -753,9 +1006,7 @@ function PinnedBlockCard({
               {String(index + 1).padStart(2, '0')}
             </span>
           )}
-          <span className="shrink-0 font-medium text-foreground/80">
-            {item.kind === 'group' ? '组合' : item.label}
-          </span>
+          {cardLabel}
           {canLocate ? (
             <>
               <span aria-hidden="true" className="shrink-0 text-muted-foreground/45">·</span>
@@ -963,6 +1214,7 @@ export function PinnedReferenceList({
           className={cn(
             'lib-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain',
             isFloating ? 'space-y-3 pb-1 pr-0.5' : 'space-y-2.5 px-3 py-2.5 sm:px-6',
+            dragIndex !== null && '[&_iframe]:pointer-events-none',
           )}
         >
           {items.map((item, idx) => (
@@ -1004,7 +1256,7 @@ export function PinnedReferenceList({
             框选区块固定在此对照。
           </p>
         ) : (
-          <div className="space-y-2.5 pb-1">
+          <div className={cn('space-y-2.5 pb-1', dragIndex !== null && '[&_iframe]:pointer-events-none')}>
             {items.map((item, idx) => (
               <PinnedBlockCard
                 key={item.id}

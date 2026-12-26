@@ -154,34 +154,37 @@ function FigureBlockViewInner({
     <>
       <figure
         data-block-id={blockId}
-        className="lib-surface not-prose my-5 scroll-mt-28 overflow-hidden rounded-xl sm:my-7"
+        className="not-prose my-6 scroll-mt-28 sm:my-8"
       >
-        <div
-          className={cn(
-            'group relative flex items-center justify-center bg-muted/35 p-2 sm:p-3 dark:bg-background/40',
-            !hasDimensions && isLoading && 'min-h-[200px] sm:min-h-[260px]',
-            isError && 'min-h-[140px]',
-          )}
-        >
-          {isLoading && (
-            <div
-              aria-hidden="true"
-              className="lib-print-hidden pointer-events-none absolute inset-2 flex items-center justify-center rounded-lg bg-muted/65 animate-pulse motion-reduce:animate-none sm:inset-3 dark:bg-muted/35"
-            >
-              <ImageIcon
-                className="h-6 w-6 text-muted-foreground/30"
-                strokeWidth={1.5}
-              />
-            </div>
-          )}
+        {isError ? (
+          <div className="flex min-h-[140px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/80 bg-muted/25 px-4 py-6 text-center text-xs text-muted-foreground/80">
+            <ImageIcon className="h-5 w-5 opacity-55" strokeWidth={1.5} />
+            <span>图片加载失败</span>
+          </div>
+        ) : (
+          <div
+            className={cn(
+              'group relative mx-auto overflow-hidden rounded-xl',
+              !hasDimensions && isLoading
+                ? 'min-h-[200px] w-full sm:min-h-[260px]'
+                : 'w-fit max-w-full',
+              !isLoading &&
+                'ring-1 ring-border/75 shadow-[0_1px_2px_rgba(28,24,18,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]',
+            )}
+          >
+            {isLoading && (
+              <div
+                aria-hidden="true"
+                className="lib-print-hidden pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-muted/65 animate-pulse motion-reduce:animate-none dark:bg-muted/35"
+              >
+                <ImageIcon
+                  className="h-6 w-6 text-muted-foreground/30"
+                  strokeWidth={1.5}
+                />
+              </div>
+            )}
 
-          {isError ? (
-            <div className="flex flex-col items-center justify-center gap-1.5 px-4 py-6 text-center text-xs text-muted-foreground/80">
-              <ImageIcon className="h-5 w-5 opacity-55" strokeWidth={1.5} />
-              <span>图片加载失败</span>
-            </div>
-          ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={imgRef}
               src={src}
@@ -200,57 +203,57 @@ function FigureBlockViewInner({
                 setZoomed(true)
               }}
               className={cn(
-                'max-h-[540px] w-auto rounded-lg object-contain transition-opacity duration-200 print:static print:opacity-100',
+                'block h-auto max-h-[540px] w-auto max-w-full object-contain transition-opacity duration-200 print:static print:opacity-100',
                 isLoading
                   ? hasDimensions
                     ? 'pointer-events-none opacity-0'
-                    : 'pointer-events-none absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] opacity-0 sm:inset-3 sm:h-[calc(100%-1.5rem)] sm:w-[calc(100%-1.5rem)]'
+                    : 'pointer-events-none absolute inset-0 h-full w-full opacity-0'
                   : 'relative cursor-zoom-in opacity-100',
               )}
             />
-          )}
 
-          {(!isLoading || pinned) && !isError && (
-            <div className="lib-print-hidden absolute right-4 top-4 flex items-center gap-1.5 sm:right-5 sm:top-5">
-              {!isLoading && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setZoomed(true)
-                  }}
-                  aria-label="放大查看图片"
-                  title="放大查看"
-                  className="pointer-events-none hidden rounded-lg border border-border/85 bg-card p-1.5 text-muted-foreground opacity-0 shadow-sm transition-all hover:border-foreground/20 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 lg:inline-flex"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
-              )}
-              {blockId && pinnedCtx && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleTogglePin()
-                  }}
-                  aria-pressed={pinned}
-                  aria-label={pinned ? '取消钉住插图' : '钉住插图以便对照'}
-                  title={pinned ? '取消钉住' : '钉住对照'}
-                  className={cn(
-                    'inline-flex rounded-lg border p-1.5 shadow-sm transition-all active:scale-95',
-                    pinned
-                      ? 'border-primary/40 bg-card text-primary opacity-100'
-                      : 'border-border/85 bg-card text-muted-foreground opacity-90 hover:border-primary/40 hover:text-primary focus-visible:pointer-events-auto focus-visible:opacity-100 lg:pointer-events-none lg:opacity-0 lg:group-hover:pointer-events-auto lg:group-hover:opacity-100',
-                  )}
-                >
-                  <Pin className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+            {(!isLoading || pinned) && (
+              <div className="lib-print-hidden absolute right-2.5 top-2.5 flex items-center gap-1.5">
+                {!isLoading && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setZoomed(true)
+                    }}
+                    aria-label="放大查看图片"
+                    title="放大查看"
+                    className="pointer-events-none hidden rounded-lg border border-border/85 bg-card p-1.5 text-muted-foreground opacity-0 shadow-sm transition-all hover:border-foreground/20 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 lg:inline-flex"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                )}
+                {blockId && pinnedCtx && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleTogglePin()
+                    }}
+                    aria-pressed={pinned}
+                    aria-label={pinned ? '取消钉住插图' : '钉住插图以便对照'}
+                    title={pinned ? '取消钉住' : '钉住对照'}
+                    className={cn(
+                      'inline-flex rounded-lg border p-1.5 shadow-sm transition-all active:scale-95',
+                      pinned
+                        ? 'border-primary/40 bg-card text-primary opacity-100'
+                        : 'border-border/85 bg-card text-muted-foreground opacity-90 hover:border-primary/40 hover:text-primary focus-visible:pointer-events-auto focus-visible:opacity-100 lg:pointer-events-none lg:opacity-0 lg:group-hover:pointer-events-auto lg:group-hover:opacity-100',
+                    )}
+                  >
+                    <Pin className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         {(caption || secondaryCaption) && (
-          <figcaption className="border-t border-border/80 bg-card px-3.5 py-2.5 text-center text-[13px] font-normal leading-relaxed text-muted-foreground sm:px-4 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
+          <figcaption className="mt-2.5 px-2 text-center text-[13px] font-normal leading-relaxed text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
             {caption && <div>{caption}</div>}
             {secondaryCaption && (
               <div className="mt-0.5 text-xs text-muted-foreground/75">
