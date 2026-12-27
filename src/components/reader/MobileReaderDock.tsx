@@ -18,6 +18,7 @@ import {
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotations } from '@/components/reader/AnnotationProvider'
+import { splitHeadingNumber } from '@/components/reader/BiHeadingView'
 import {
   useOptionalPinnedBlocks,
   useSelectionPinActive,
@@ -493,10 +494,36 @@ export function MobileReaderDock({
                           : 'border-transparent text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      <span className="block leading-snug">{primaryTitle}</span>
+                      <span className="block leading-snug">
+                        {(() => {
+                          const split = splitHeadingNumber(primaryTitle)
+                          return split ? (
+                            <>
+                              <span className="mr-1 font-normal tabular-nums text-muted-foreground/70">
+                                {split.prefix}
+                              </span>
+                              {split.rest}
+                            </>
+                          ) : (
+                            primaryTitle
+                          )
+                        })()}
+                      </span>
                       {secondaryTitle && (
                         <span className="mt-0.5 block text-[11px] font-normal leading-snug text-muted-foreground/75">
-                          {secondaryTitle}
+                          {(() => {
+                            const split = splitHeadingNumber(secondaryTitle)
+                            return split ? (
+                              <>
+                                <span className="mr-1 font-normal tabular-nums text-muted-foreground/70">
+                                  {split.prefix}
+                                </span>
+                                {split.rest}
+                              </>
+                            ) : (
+                              secondaryTitle
+                            )
+                          })()}
                         </span>
                       )}
                     </a>
