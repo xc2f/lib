@@ -39,7 +39,7 @@ export function SiteHeader() {
   }, [pathname])
 
   React.useEffect(() => {
-    const mobileQuery = window.matchMedia('(max-width: 639px)')
+    const mobileQuery = window.matchMedia('(max-width: 1023px)')
 
     const getClampedScrollY = () => {
       const maxScrollY = Math.max(
@@ -160,7 +160,7 @@ export function SiteHeader() {
         className={cn(
           'fixed inset-x-0 top-0 z-40 w-full border-b border-border/90 bg-background pt-[env(safe-area-inset-top)] shadow-[0_1px_0_hsl(var(--border)/0.35)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
           hideOnMobile
-            ? '-translate-y-full pointer-events-none opacity-0 sm:pointer-events-auto sm:translate-y-0 sm:opacity-100'
+            ? '-translate-y-full pointer-events-none opacity-0 lg:pointer-events-auto lg:translate-y-0 lg:opacity-100'
             : 'opacity-100',
         )}
       >
