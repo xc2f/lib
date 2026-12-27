@@ -130,6 +130,7 @@ const ImageComponent: Components['img'] = ({
   const handleClose = React.useCallback(() => setZoomed(false), [])
 
   if (!src || typeof src !== 'string') return null
+  const isSvg = /(?:^data:image\/svg\+xml\b|\.svg(?:$|[?#]))/i.test(src.trim())
 
   return (
     <>
@@ -147,7 +148,10 @@ const ImageComponent: Components['img'] = ({
           e.stopPropagation()
           setZoomed(true)
         }}
-        className="my-4 max-h-[540px] max-w-full cursor-zoom-in rounded-lg border border-border/60 object-contain"
+        className={cn(
+          'my-4 max-h-[540px] max-w-full cursor-zoom-in rounded-lg border border-border/60 object-contain',
+          isSvg && 'dark:bg-[#f4f1ea] dark:p-2',
+        )}
         {...props}
       />
       {zoomed && (

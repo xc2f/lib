@@ -280,10 +280,17 @@ function PinnedFigurePreview({
     }
   }, [zoomed])
 
+  const isSvg = /(?:^data:image\/svg\+xml\b|\.svg(?:$|[?#]))/i.test(src.trim())
+
   return (
     <>
       <div className="space-y-1.5">
-        <div className="group/fig relative mx-auto w-fit max-w-full overflow-hidden rounded-lg ring-1 ring-border/70">
+        <div
+          className={cn(
+            'group/fig relative mx-auto w-fit max-w-full overflow-hidden rounded-lg ring-1 ring-border/70',
+            isSvg && 'dark:bg-[#f4f1ea] dark:p-2',
+          )}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
@@ -339,7 +346,10 @@ function PinnedFigurePreview({
               alt={alt}
               referrerPolicy="no-referrer"
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+              className={cn(
+                'max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl',
+                isSvg && 'bg-[#f4f1ea] p-4',
+              )}
             />
             {captionText && (
               <div

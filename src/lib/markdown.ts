@@ -110,14 +110,17 @@ export function normalizeLatexDelimiters(
     .replace(/(`+)([\s\S]*?)\1/g, (match) => stash(match))
     .replace(/\$\$[\s\S]*?\$\$/g, (match) => stash(match))
 
+  const isEscapedNonMathBracket = (trimmed: string): boolean =>
+    /\]\((?:#|https?:\/\/|\/)/i.test(trimmed) || /^\d+(?:\s*[,–-]\s*\d+)*$/.test(trimmed)
+
   text = text.replace(/(?<!\\)\\\\\[([\s\S]*?)(?<!\\)\\\\\]/g, (full, inner: string) => {
     const trimmed = inner.trim()
-    if (!trimmed) return full
+    if (!trimmed || isEscapedNonMathBracket(trimmed)) return full
     return options.inline ? `$$${trimmed}$$` : `\n\n$$\n${trimmed}\n$$\n\n`
   })
   text = text.replace(/(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g, (full, inner: string) => {
     const trimmed = inner.trim()
-    if (!trimmed) return full
+    if (!trimmed || isEscapedNonMathBracket(trimmed)) return full
     return options.inline ? `$$${trimmed}$$` : `\n\n$$\n${trimmed}\n$$\n\n`
   })
 

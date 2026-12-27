@@ -13,6 +13,31 @@ import { stripInlineMarkdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 import type { HeadingLevel } from '@/types/cms'
 
+const QUANTITY_WORD_AFTER_SINGLE_INT_RE =
+  /^(?:[个种步项大条篇天年月日次倍位类层]|分钟|小时|秒|weeks?|days?|hours?|minutes?|years?|months?|things?|ways?|tips?|steps?|reasons?|lessons?|rules?|principles?|mistakes?|myths?|facts?|signs?|examples?|patterns?|tools?|libs?|libraries)\b/i
+
+/**
+ * Splits a leading academic section number (e.g. `1 引言`, `3.1 Mechanisms`, `A.1 Appendix`)
+ * from a heading title while avoiding false positives on dates (`2026 ...`) or quantity titles (`5 种方法`).
+ */
+export function splitHeadingNumber(
+  text: string,
+): { prefix: string; rest: string } | null {
+  const trimmed = text.trim()
+  const match = trimmed.match(/^((?:\d{1,2}(?:\.\d{1,2}){0,3}|[A-Z]\.\d{1,2})\.?)\s+(.+)$/)
+  if (!match) return null
+
+  const prefix = match[1]!
+  const rest = match[2]!
+
+  // For bare single integers without a dot (e.g. `5 种方法`, `3 ways`), guard against quantity phrases
+  if (/^\d{1,2}$/.test(prefix) && QUANTITY_WORD_AFTER_SINGLE_INT_RE.test(rest)) {
+    return null
+  }
+
+  return { prefix, rest }
+}
+
 interface BiHeadingViewProps {
   blockId?: string
   level: HeadingLevel

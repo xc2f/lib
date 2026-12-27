@@ -31,6 +31,10 @@ export interface ImageLightboxProps {
   onClose: () => void
 }
 
+const SVG_SRC_RE = /(?:^data:image\/svg\+xml\b|\.svg(?:$|[?#]))/i
+
+const isSvgImageSrc = (src: string): boolean => SVG_SRC_RE.test(src.trim())
+
 export function ImageLightbox({
   src,
   alt,
@@ -38,6 +42,7 @@ export function ImageLightbox({
   secondaryCaption,
   onClose,
 }: ImageLightboxProps) {
+  const isSvg = isSvgImageSrc(src)
   React.useEffect(() => {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -81,7 +86,10 @@ export function ImageLightbox({
         alt={alt}
         referrerPolicy="no-referrer"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+        className={cn(
+          'max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl',
+          isSvg && 'bg-[#f4f1ea] p-4',
+        )}
       />
       {(caption || secondaryCaption) && (
         <div
@@ -116,6 +124,7 @@ function FigureBlockViewInner({
   const imgRef = React.useRef<HTMLImageElement | null>(null)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
   const hasDimensions = Boolean(width && height)
+  const isSvg = isSvgImageSrc(src)
 
   useIsomorphicLayoutEffect(() => {
     const img = imgRef.current
@@ -170,6 +179,7 @@ function FigureBlockViewInner({
                 : 'w-fit max-w-full',
               !isLoading &&
                 'ring-1 ring-border/75 shadow-[0_1px_2px_rgba(28,24,18,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]',
+              !isLoading && isSvg && 'dark:bg-[#f4f1ea] dark:p-3',
             )}
           >
             {isLoading && (

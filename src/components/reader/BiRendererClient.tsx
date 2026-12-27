@@ -8,7 +8,7 @@ import {
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
 import { BiCalloutView } from '@/components/reader/BiCalloutView'
-import { BiHeadingView } from '@/components/reader/BiHeadingView'
+import { BiHeadingView, splitHeadingNumber } from '@/components/reader/BiHeadingView'
 import { BiParagraphView } from '@/components/reader/BiParagraphView'
 import { CodeBlockView } from '@/components/reader/CodeBlockView'
 import { EmbedFrameView } from '@/components/reader/EmbedFrameView'
@@ -1086,15 +1086,36 @@ export function BiRendererClient({
           case 'biHeading': {
             const anchor = anchors[index] ?? `section-${index + 1}`
             const followsHeading = index > 0 && blocks[index - 1]?.blockType === 'biHeading'
+            const headingLevel = block.level || 'h2'
+            const renderHeadingNode = (rawText: string) => {
+              const split = splitHeadingNumber(rawText)
+              if (!split) {
+                return <InlineMarkdown content={rawText} inline />
+              }
+              return (
+                <>
+                  <span
+                    className={
+                      headingLevel === 'h2'
+                        ? 'mr-1 font-normal tabular-nums tracking-normal text-[0.88em] text-muted-foreground/75'
+                        : 'mr-0.5 font-normal tabular-nums text-[0.92em] text-muted-foreground/75'
+                    }
+                  >
+                    {split.prefix}
+                  </span>{' '}
+                  <InlineMarkdown content={split.rest} inline />
+                </>
+              )
+            }
             return (
               <BiHeadingView
                 key={key}
                 blockId={key}
-                level={block.level || 'h2'}
+                level={headingLevel}
                 zh={block.zh}
                 en={block.en}
-                zhNode={<InlineMarkdown content={block.zh} inline />}
-                enNode={block.en ? <InlineMarkdown content={block.en} inline /> : undefined}
+                zhNode={renderHeadingNode(block.zh)}
+                enNode={block.en ? renderHeadingNode(block.en) : undefined}
                 anchor={anchor}
                 followsHeading={followsHeading}
               />
