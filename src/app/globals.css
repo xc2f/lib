@@ -355,6 +355,14 @@ html[data-mobile-dock='true'] .lib-site-footer {
   padding: 0.25rem 0;
 }
 
+/* Reserve right gutter for \tag{n} so wide horizontally-scrollable equations never collide with their equation number */
+.katex-display > .katex > .katex-html:has(> .tag) {
+  display: inline-block;
+  min-width: 100%;
+  padding-right: 3.2em;
+  position: relative;
+}
+
 .katex {
   font-size: 1.03em;
 }

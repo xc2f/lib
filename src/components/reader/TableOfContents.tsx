@@ -4,6 +4,7 @@ import * as React from 'react'
 import { ListTree } from 'lucide-react'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import { splitHeadingNumber } from '@/components/reader/BiHeadingView'
 import { useOptionalPinnedBlocks } from '@/components/reader/PinnedBlocksProvider'
 import { ReaderSidebarControls } from '@/components/reader/ReaderSidebarControls'
 import { stripInlineMarkdown } from '@/lib/markdown'
@@ -48,9 +49,20 @@ function TocTitle({ text, maxLines, className }: TocTitleProps) {
     [maxLines, text],
   )
 
+  const split = splitHeadingNumber(text)
+
   return (
     <span ref={ref} onMouseEnter={handleInspect} className={className}>
-      {text}
+      {split ? (
+        <>
+          <span className="mr-1 font-normal tabular-nums text-muted-foreground/70">
+            {split.prefix}
+          </span>
+          {split.rest}
+        </>
+      ) : (
+        text
+      )}
     </span>
   )
 }
