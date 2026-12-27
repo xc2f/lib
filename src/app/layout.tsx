@@ -116,6 +116,11 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
     startupImage: appleStartupImages,
   },
+  // Next.js 15 replaced apple-mobile-web-app-capable with mobile-web-app-capable,
+  // but iOS Safari still requires the apple-prefixed tag to honor startup images.
+  other: {
+    'apple-mobile-web-app-capable': 'yes',
+  },
   alternates: {
     types: {
       'application/rss+xml': [
