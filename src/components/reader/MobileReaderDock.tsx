@@ -499,7 +499,7 @@ export function MobileReaderDock({
                           const split = splitHeadingNumber(primaryTitle)
                           return split ? (
                             <>
-                              <span className="mr-1 font-normal tabular-nums text-muted-foreground/70">
+                              <span className="mr-1 font-medium tabular-nums text-muted-foreground/80">
                                 {split.prefix}
                               </span>
                               {split.rest}

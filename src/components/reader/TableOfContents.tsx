@@ -55,7 +55,7 @@ function TocTitle({ text, maxLines, className }: TocTitleProps) {
     <span ref={ref} onMouseEnter={handleInspect} className={className}>
       {split ? (
         <>
-          <span className="mr-1 font-normal tabular-nums text-muted-foreground/70">
+          <span className="mr-1 font-medium tabular-nums text-muted-foreground/80">
             {split.prefix}
           </span>
           {split.rest}

@@ -1097,8 +1097,8 @@ export function BiRendererClient({
                   <span
                     className={
                       headingLevel === 'h2'
-                        ? 'mr-1 font-normal tabular-nums tracking-normal text-[0.88em] text-muted-foreground/75'
-                        : 'mr-0.5 font-normal tabular-nums text-[0.92em] text-muted-foreground/75'
+                        ? 'mr-1.5 inline-block align-[0.06em] font-sans text-[0.76em] font-medium tabular-nums tracking-[0.01em] text-muted-foreground'
+                        : 'mr-1 font-sans text-[0.9em] font-medium tabular-nums text-muted-foreground'
                     }
                   >
                     {split.prefix}
