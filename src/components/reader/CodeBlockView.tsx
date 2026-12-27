@@ -33,6 +33,7 @@ const LANGUAGE_LABELS: Record<string, string> = {
   yml: 'YAML',
   toml: 'TOML',
   sql: 'SQL',
+  php: 'PHP',
   html: 'HTML',
   css: 'CSS',
   scss: 'SCSS',

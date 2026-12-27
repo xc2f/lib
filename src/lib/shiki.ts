@@ -25,6 +25,7 @@ const LANG_LOADERS: Record<string, LangLoader> = {
   json: () => import('shiki/langs/json.mjs'),
   yaml: () => import('shiki/langs/yaml.mjs'),
   sql: () => import('shiki/langs/sql.mjs'),
+  php: () => import('shiki/langs/php.mjs'),
   html: () => import('shiki/langs/html.mjs'),
   css: () => import('shiki/langs/css.mjs'),
   markdown: () => import('shiki/langs/markdown.mjs'),
