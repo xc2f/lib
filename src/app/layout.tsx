@@ -110,17 +110,6 @@ export const metadata: Metadata = {
   },
   description: '计算机、人工智能、图形学、数学与物理的双语技术文库。',
   manifest: '/manifest.webmanifest',
-  appleWebApp: {
-    capable: true,
-    title: 'Lib 文库',
-    statusBarStyle: 'default',
-    startupImage: appleStartupImages,
-  },
-  // Next.js 15 replaced apple-mobile-web-app-capable with mobile-web-app-capable,
-  // but iOS Safari still requires the apple-prefixed tag to honor startup images.
-  other: {
-    'apple-mobile-web-app-capable': 'yes',
-  },
   alternates: {
     types: {
       'application/rss+xml': [
@@ -131,7 +120,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '32x32' },
-      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
     ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
@@ -233,6 +222,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Render iOS PWA tags directly in <head> so streaming metadata
+            never defers them into <body> where iOS Add-to-Home-Screen ignores them. */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Lib 文库" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {appleStartupImages.map((image) => (
+          <link
+            key={image.url}
+            rel="apple-touch-startup-image"
+            href={image.url}
+            media={image.media}
+          />
+        ))}
       </head>
       <body className="flex min-h-screen flex-col">
         <ThemeProvider>
