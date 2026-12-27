@@ -6,6 +6,7 @@ import { BilingualProvider } from '@/components/bilingual/BilingualProvider'
 import { BackToTop } from '@/components/layout/BackToTop'
 import { KeyboardShortcutsModal } from '@/components/layout/KeyboardShortcutsModal'
 import { NavigationProgress } from '@/components/layout/NavigationProgress'
+import { ServiceWorkerRegister } from '@/components/layout/ServiceWorkerRegister'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { ThemeProvider } from '@/components/layout/ThemeProvider'
@@ -53,6 +54,10 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f8f7f4' },
+    { media: '(prefers-color-scheme: dark)', color: '#131316' },
+  ],
 }
 
 export const metadata: Metadata = {
@@ -63,6 +68,11 @@ export const metadata: Metadata = {
   },
   description: '计算机、人工智能、图形学、数学与物理的双语技术文库。',
   manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: 'Lib 文库',
+    statusBarStyle: 'default',
+  },
   alternates: {
     types: {
       'application/rss+xml': [
@@ -84,10 +94,17 @@ const themeInitScript = `
   try {
     var saved = localStorage.getItem('lib-theme');
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (saved === 'dark' || ((!saved || saved === 'system') && prefersDark)) {
+    var isDark = saved === 'dark' || ((!saved || saved === 'system') && prefersDark);
+    if (isDark) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
+    }
+    if (saved === 'dark' || saved === 'light') {
+      var metas = document.querySelectorAll('meta[name="theme-color"]');
+      for (var m = 0; m < metas.length; m++) {
+        metas[m].setAttribute('content', saved === 'dark' ? '#131316' : '#f8f7f4');
+      }
     }
     if (localStorage.getItem('lib-series-sidebar-collapsed') === '1') {
       document.documentElement.classList.add('series-sidebar-collapsed');
@@ -161,6 +178,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              'html{background-color:#f8f7f4}html.dark{background-color:#131316}',
+          }}
+        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="flex min-h-screen flex-col">
@@ -168,6 +191,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <BilingualProvider>
             <ReaderPreferencesProvider>
               <NavigationProgress />
+              <ServiceWorkerRegister />
               <SiteHeader />
               <main className="flex-1">{children}</main>
               <SiteFooter />

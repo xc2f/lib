@@ -34,6 +34,10 @@ function getSystemTheme(): ResolvedTheme {
 
 function applyResolvedTheme(resolved: ResolvedTheme) {
   document.documentElement.classList.toggle('dark', resolved === 'dark')
+  const color = resolved === 'dark' ? '#131316' : '#f8f7f4'
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute('content', color)
+  })
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
