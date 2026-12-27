@@ -39,6 +39,8 @@ export function SiteHeader() {
   }, [pathname])
 
   React.useEffect(() => {
+    const mobileQuery = window.matchMedia('(max-width: 639px)')
+
     const getClampedScrollY = () => {
       const maxScrollY = Math.max(
         0,
@@ -51,6 +53,13 @@ export function SiteHeader() {
     let ticking = false
 
     const updateVisibility = () => {
+      if (!mobileQuery.matches) {
+        setMobileHidden(false)
+        lastY = getClampedScrollY()
+        ticking = false
+        return
+      }
+
       const currentY = getClampedScrollY()
       const delta = currentY - lastY
 
@@ -68,10 +77,17 @@ export function SiteHeader() {
     }
 
     const onScroll = () => {
-      if (window.innerWidth >= 768) return
+      if (!mobileQuery.matches) return
       if (!ticking) {
         ticking = true
         window.requestAnimationFrame(updateVisibility)
+      }
+    }
+
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      lastY = getClampedScrollY()
+      if (!e.matches) {
+        setMobileHidden(false)
       }
     }
 
@@ -81,9 +97,11 @@ export function SiteHeader() {
 
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener(SCROLL_ANCHOR_ADJUSTED_EVENT, onAnchorAdjusted)
+    mobileQuery.addEventListener('change', onMediaChange)
     return () => {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener(SCROLL_ANCHOR_ADJUSTED_EVENT, onAnchorAdjusted)
+      mobileQuery.removeEventListener('change', onMediaChange)
     }
   }, [])
 
@@ -134,12 +152,16 @@ export function SiteHeader() {
 
   return (
     <>
+      <div
+        aria-hidden="true"
+        className="lib-print-hidden h-[calc(61px+env(safe-area-inset-top))] shrink-0"
+      />
       <header
         className={cn(
-          'sticky top-0 z-40 w-full border-b border-border/90 bg-background/85 shadow-[0_1px_0_hsl(var(--border)/0.35)] backdrop-blur-md transition-[transform,opacity] duration-200 ease-out will-change-transform motion-reduce:transition-none supports-[backdrop-filter]:bg-background/80',
+          'fixed inset-x-0 top-0 z-40 w-full border-b border-border/90 bg-background/85 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_hsl(var(--border)/0.35)] backdrop-blur-md transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none supports-[backdrop-filter]:bg-background/80',
           hideOnMobile
-            ? '-translate-y-full pointer-events-none opacity-0 md:pointer-events-auto md:translate-y-0 md:opacity-100'
-            : 'translate-y-0 opacity-100',
+            ? '-translate-y-full pointer-events-none opacity-0 sm:pointer-events-auto sm:translate-y-0 sm:opacity-100'
+            : 'opacity-100',
         )}
       >
         <div className="lib-container flex h-[60px] items-center justify-between gap-4">
