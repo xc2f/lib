@@ -1,3 +1,5 @@
+import type { SourceMeta } from '@/types/cms'
+
 export interface ArticleSourcePlatform {
   key: string
   label: string
@@ -73,6 +75,30 @@ const SOURCE_PLATFORM_RULES: SourcePlatformRule[] = [
   { key: 'stanford', label: 'Stanford', hosts: ['stanford.edu'] },
 ]
 
+/**
+ * Maps known GitHub organizations to their actual publisher platform when an article
+ * is imported from a GitHub repository without a separate canonicalUrl.
+ */
+const GITHUB_ORG_TO_PLATFORM_KEY: Record<string, string> = {
+  huggingface: 'huggingface',
+  pytorch: 'pytorch',
+  cloudflare: 'cloudflare',
+  vercel: 'vercel',
+  tailscale: 'tailscale',
+  bevyengine: 'bevy',
+  godotengine: 'godot',
+  blender: 'blender',
+  'rust-lang': 'rust',
+  golang: 'go',
+  kubernetes: 'kubernetes',
+  reactjs: 'react',
+  julialang: 'julia',
+  distillpub: 'distill',
+  anthropics: 'anthropic',
+  openai: 'openai',
+  'google-deepmind': 'deepmind',
+}
+
 const SOURCE_BY_KEY = new Map<string, ArticleSourcePlatform>(
   SOURCE_PLATFORM_RULES.map(({ key, label }) => [key, { key, label, predefined: true }]),
 )
@@ -83,19 +109,26 @@ function hostMatches(hostname: string, pattern: string): boolean {
   return hostname === pattern || hostname.endsWith(`.${pattern}`)
 }
 
-/**
- * Resolves a source platform from an article's original sourceUrl.
- * Matches predefined platforms first; falls back to the cleaned hostname
- * (marked `predefined: false`) so recurring custom sources can surface automatically.
- */
-export function resolveArticleSource(sourceUrl?: string | null): ArticleSourcePlatform | null {
-  if (!sourceUrl) return null
-  const trimmed = sourceUrl.trim()
+function resolvePlatformFromUrl(rawUrl?: string | null): ArticleSourcePlatform | null {
+  if (!rawUrl) return null
+  const trimmed = rawUrl.trim()
   if (!trimmed) return null
 
   try {
-    const hostname = new URL(trimmed).hostname.toLowerCase().replace(/^www\./, '')
+    const parsed = new URL(trimmed)
+    const hostname = parsed.hostname.toLowerCase().replace(/^www\./, '')
     if (!hostname) return null
+
+    // For GitHub repository URLs (e.g. github.com/huggingface/blog/...), resolve the
+    // owning organization to its actual publisher platform before falling back to GitHub.
+    if (hostname === 'github.com' || hostname === 'raw.githubusercontent.com') {
+      const org = parsed.pathname.split('/').filter(Boolean)[0]?.toLowerCase()
+      const mappedKey = org ? GITHUB_ORG_TO_PLATFORM_KEY[org] : undefined
+      if (mappedKey) {
+        const mapped = SOURCE_BY_KEY.get(mappedKey)
+        if (mapped) return mapped
+      }
+    }
 
     for (const rule of SOURCE_PLATFORM_RULES) {
       if (rule.hosts.some((pattern) => hostMatches(hostname, pattern))) {
@@ -111,6 +144,24 @@ export function resolveArticleSource(sourceUrl?: string | null): ArticleSourcePl
   }
 
   return null
+}
+
+/**
+ * Resolves a source platform from an article's sourceMeta (preferring canonicalUrl
+ * over sourceUrl so GitHub-imported blogs resolve to their real publishing site).
+ */
+export function resolveArticleSource(
+  sourceMeta?: Pick<SourceMeta, 'canonicalUrl' | 'sourceUrl'> | string | null,
+): ArticleSourcePlatform | null {
+  if (!sourceMeta) return null
+  if (typeof sourceMeta === 'string') {
+    return resolvePlatformFromUrl(sourceMeta)
+  }
+
+  return (
+    resolvePlatformFromUrl(sourceMeta.canonicalUrl) ??
+    resolvePlatformFromUrl(sourceMeta.sourceUrl)
+  )
 }
 
 export function getArticleSourceByKey(key?: string | null): ArticleSourcePlatform | null {

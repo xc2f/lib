@@ -81,7 +81,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
   if (activeSource) {
     allArticles = await getArticleFacets(500)
     const matchingIds = allArticles
-      .filter((item) => resolveArticleSource(item.sourceMeta?.sourceUrl)?.key === activeSource)
+      .filter((item) => resolveArticleSource(item.sourceMeta)?.key === activeSource)
       .map((item) => item.id)
     articlesPage = await getPaginatedArticles({
       domain: activeDomain,
@@ -110,7 +110,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
   for (const item of allArticles) {
     if (activeDifficulty && item.difficulty !== activeDifficulty) continue
     if (activeTag && !(item.tags ?? []).some((t) => t.trim() === activeTag)) continue
-    if (activeSource && resolveArticleSource(item.sourceMeta?.sourceUrl)?.key !== activeSource) {
+    if (activeSource && resolveArticleSource(item.sourceMeta)?.key !== activeSource) {
       continue
     }
     domainCounts.all += 1
@@ -123,7 +123,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     if (activeDomain && item.domain !== activeDomain) continue
     if (activeDifficulty && item.difficulty !== activeDifficulty) continue
 
-    const itemSource = resolveArticleSource(item.sourceMeta?.sourceUrl)
+    const itemSource = resolveArticleSource(item.sourceMeta)
     const matchesTag = !activeTag || (item.tags ?? []).some((t) => t.trim() === activeTag)
     const matchesSource = !activeSource || itemSource?.key === activeSource
 

@@ -504,6 +504,7 @@ export const getArticleFacets = cache(async function getArticleFacets(
       'select[domain]': true,
       'select[difficulty]': true,
       'select[tags]': true,
+      'select[sourceMeta][canonicalUrl]': true,
       'select[sourceMeta][sourceUrl]': true,
       limit,
       depth: 0,
