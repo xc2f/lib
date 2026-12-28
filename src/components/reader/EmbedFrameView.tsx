@@ -22,8 +22,10 @@ interface EmbedFrameViewProps {
 }
 
 const DEFAULT_FRAME_HEIGHT = 600
-const MIN_FRAME_HEIGHT = 240
+const MIN_FRAME_HEIGHT = 120
 const MAX_FRAME_HEIGHT = 2400
+const DESKTOP_REF_WIDTH = 680
+const MIN_SCALED_HEIGHT = 160
 
 function clampFrameHeight(height?: number): number {
   if (!height || !Number.isFinite(height)) return DEFAULT_FRAME_HEIGHT
@@ -183,14 +185,42 @@ function EmbedFrameViewInner({
   const initialHeight = clampFrameHeight(height)
   const [autoHeight, setAutoHeight] = React.useState<number | null>(null)
   const [manualHeight, setManualHeight] = React.useState<number | null>(null)
+  const [containerWidth, setContainerWidth] = React.useState<number | null>(null)
   const [isDragging, setIsDragging] = React.useState(false)
   const [fullscreen, setFullscreen] = React.useState(false)
+  const canRenderIframe = Boolean(activeSrc && !isCorruptedSrc && isAllowedHost)
+  const frameWrapRef = React.useRef<HTMLDivElement | null>(null)
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null)
   const dragStateRef = React.useRef<{ startY: number; startHeight: number } | null>(null)
 
+  React.useEffect(() => {
+    const el = frameWrapRef.current
+    if (!el || !canRenderIframe) return
+
+    const updateWidth = (width: number) => {
+      const next = Math.round(width)
+      setContainerWidth((prev) => (prev === next ? prev : next))
+    }
+
+    updateWidth(el.getBoundingClientRect().width)
+
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0]
+      if (entry) updateWidth(entry.contentRect.width)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [canRenderIframe])
+
+  const responsiveInitialHeight = React.useMemo(() => {
+    if (!containerWidth || containerWidth >= DESKTOP_REF_WIDTH) return initialHeight
+    const scaled = Math.round(initialHeight * (containerWidth / DESKTOP_REF_WIDTH))
+    return Math.min(initialHeight, Math.max(MIN_SCALED_HEIGHT, scaled))
+  }, [containerWidth, initialHeight])
+
   const displayTitle = title || hostname || '交互式内容'
-  const effectiveHeight = manualHeight ?? autoHeight ?? initialHeight
-  const canRenderIframe = Boolean(activeSrc && !isCorruptedSrc && isAllowedHost)
+  const effectiveHeight = manualHeight ?? autoHeight ?? responsiveInitialHeight
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
 
   const handleTogglePin = () => {
@@ -342,7 +372,7 @@ function EmbedFrameViewInner({
           </div>
         ) : isAllowedHost ? (
           <>
-            <div className="relative w-full bg-card">
+            <div ref={frameWrapRef} className="relative w-full bg-card print:hidden">
               <iframe
                 key={activeSrc}
                 ref={iframeRef}
@@ -360,6 +390,15 @@ function EmbedFrameViewInner({
                   {effectiveHeight}px
                 </div>
               )}
+            </div>
+            <div className="hidden flex-col gap-1 bg-muted/20 px-4 py-3.5 text-xs text-muted-foreground print:flex">
+              <span>此交互式内容无法在打印版中呈现，请在网页版查看：</span>
+              <a
+                href={activeSrc}
+                className="break-all text-[11px] leading-relaxed text-foreground/80 underline decoration-foreground/30 underline-offset-2"
+              >
+                {activeSrc}
+              </a>
             </div>
             <div
               role="separator"
