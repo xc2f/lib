@@ -244,12 +244,18 @@ export async function getPaginatedArticles(params?: {
   domain?: LibDomain
   difficulty?: DifficultyLevel
   tag?: string
+  ids?: Array<number | string>
   page?: number
   limit?: number
   excludeSlug?: string
 }): Promise<PayloadListResponse<LibEntry>> {
   const limit = params?.limit ?? 15
   const page = Math.max(1, params?.page ?? 1)
+
+  if (params?.ids && params.ids.length === 0) {
+    return emptyPage<LibEntry>(limit, page)
+  }
+
   const query: Record<string, string | number | boolean | undefined> = {
     'where[entryType][equals]': 'article',
     'where[_status][equals]': 'published',
@@ -268,6 +274,9 @@ export async function getPaginatedArticles(params?: {
   }
   if (params?.tag) {
     query['where[tags][contains]'] = params.tag
+  }
+  if (params?.ids && params.ids.length > 0) {
+    query['where[id][in]'] = params.ids.join(',')
   }
   if (params?.excludeSlug) {
     query['where[slug][not_equals]'] = params.excludeSlug
@@ -484,9 +493,9 @@ export const getSeriesFacets = cache(async function getSeriesFacets(
 
 export const getArticleFacets = cache(async function getArticleFacets(
   limit = 500,
-): Promise<Array<Pick<LibEntry, 'id' | 'domain' | 'difficulty' | 'tags'>>> {
+): Promise<Array<Pick<LibEntry, 'id' | 'domain' | 'difficulty' | 'tags' | 'sourceMeta'>>> {
   const res = await fetchCms<
-    PayloadListResponse<Pick<LibEntry, 'id' | 'domain' | 'difficulty' | 'tags'>>
+    PayloadListResponse<Pick<LibEntry, 'id' | 'domain' | 'difficulty' | 'tags' | 'sourceMeta'>>
   >(
     '/lib-entries',
     {
@@ -495,6 +504,7 @@ export const getArticleFacets = cache(async function getArticleFacets(
       'select[domain]': true,
       'select[difficulty]': true,
       'select[tags]': true,
+      'select[sourceMeta][sourceUrl]': true,
       limit,
       depth: 0,
     },

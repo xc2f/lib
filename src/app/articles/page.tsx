@@ -7,6 +7,11 @@ import { EmptyState } from '@/components/cards/EmptyState'
 import { Pagination } from '@/components/ui/pagination'
 import { getArticleFacets, getPaginatedArticles } from '@/lib/cms'
 import { DIFFICULTY_META, DOMAIN_LIST, isValidDomain } from '@/lib/domains'
+import {
+  getArticleSourceByKey,
+  resolveArticleSource,
+  type ArticleSourcePlatform,
+} from '@/lib/sources'
 import { cn } from '@/lib/utils'
 import type { DifficultyLevel } from '@/types/cms'
 
@@ -24,6 +29,7 @@ interface ArticlesPageProps {
     domain?: string
     difficulty?: string
     tag?: string
+    source?: string
     page?: string
   }>
 }
@@ -41,12 +47,14 @@ function buildArticlesHref(params: {
   domain?: string
   difficulty?: string
   tag?: string
+  source?: string
   page?: number
 }): string {
   const sp = new URLSearchParams()
   if (params.domain) sp.set('domain', params.domain)
   if (params.difficulty) sp.set('difficulty', params.difficulty)
   if (params.tag) sp.set('tag', params.tag)
+  if (params.source) sp.set('source', params.source)
   if (params.page && params.page > 1) sp.set('page', String(params.page))
   const qs = sp.toString()
   return qs ? `/articles?${qs}` : '/articles'
@@ -57,23 +65,44 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
     domain: rawDomain,
     difficulty: rawDiff,
     tag: rawTag,
+    source: rawSource,
     page: rawPage,
   } = await searchParams
   const activeDomain = rawDomain && isValidDomain(rawDomain) ? rawDomain : undefined
   const activeDifficulty = isValidDifficulty(rawDiff) ? rawDiff : undefined
   const activeTag = rawTag?.trim() || undefined
+  const activeSourceObj = getArticleSourceByKey(rawSource)
+  const activeSource = activeSourceObj?.key
   const currentPage = parsePage(rawPage)
 
-  const [articlesPage, allArticles] = await Promise.all([
-    getPaginatedArticles({
+  let allArticles: Awaited<ReturnType<typeof getArticleFacets>>
+  let articlesPage: Awaited<ReturnType<typeof getPaginatedArticles>>
+
+  if (activeSource) {
+    allArticles = await getArticleFacets(500)
+    const matchingIds = allArticles
+      .filter((item) => resolveArticleSource(item.sourceMeta?.sourceUrl)?.key === activeSource)
+      .map((item) => item.id)
+    articlesPage = await getPaginatedArticles({
       domain: activeDomain,
       difficulty: activeDifficulty,
       tag: activeTag,
+      ids: matchingIds,
       page: currentPage,
       limit: ARTICLES_PER_PAGE,
-    }),
-    getArticleFacets(500),
-  ])
+    })
+  } else {
+    ;[articlesPage, allArticles] = await Promise.all([
+      getPaginatedArticles({
+        domain: activeDomain,
+        difficulty: activeDifficulty,
+        tag: activeTag,
+        page: currentPage,
+        limit: ARTICLES_PER_PAGE,
+      }),
+      getArticleFacets(500),
+    ])
+  }
   const articles = articlesPage.docs
 
   const domainCounts: Record<string, number> = { all: 0 }
@@ -81,21 +110,50 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
   for (const item of allArticles) {
     if (activeDifficulty && item.difficulty !== activeDifficulty) continue
     if (activeTag && !(item.tags ?? []).some((t) => t.trim() === activeTag)) continue
+    if (activeSource && resolveArticleSource(item.sourceMeta?.sourceUrl)?.key !== activeSource) {
+      continue
+    }
     domainCounts.all += 1
     domainCounts[item.domain] = (domainCounts[item.domain] ?? 0) + 1
   }
 
   const tagCounts = new Map<string, number>()
+  const sourceCounts = new Map<string, { platform: ArticleSourcePlatform; count: number }>()
   for (const item of allArticles) {
-    for (const t of item.tags ?? []) {
-      const clean = t.trim()
-      if (!clean) continue
-      tagCounts.set(clean, (tagCounts.get(clean) ?? 0) + 1)
+    if (activeDomain && item.domain !== activeDomain) continue
+    if (activeDifficulty && item.difficulty !== activeDifficulty) continue
+
+    const itemSource = resolveArticleSource(item.sourceMeta?.sourceUrl)
+    const matchesTag = !activeTag || (item.tags ?? []).some((t) => t.trim() === activeTag)
+    const matchesSource = !activeSource || itemSource?.key === activeSource
+
+    if (matchesSource) {
+      for (const t of item.tags ?? []) {
+        const clean = t.trim()
+        if (!clean) continue
+        tagCounts.set(clean, (tagCounts.get(clean) ?? 0) + 1)
+      }
+    }
+
+    if (matchesTag && itemSource) {
+      const existing = sourceCounts.get(itemSource.key)
+      if (existing) {
+        existing.count += 1
+      } else {
+        sourceCounts.set(itemSource.key, { platform: itemSource, count: 1 })
+      }
     }
   }
-  const popularTags = Array.from(tagCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 12)
+  const sortedTags = Array.from(tagCounts.entries()).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )
+  const recurringTags = sortedTags.filter(([, count]) => count >= 2)
+  const popularTags = (recurringTags.length >= 4 ? recurringTags : sortedTags).slice(0, 12)
+
+  const popularSources = Array.from(sourceCounts.values())
+    .filter(({ platform, count }) => platform.predefined || count >= 2)
+    .sort((a, b) => b.count - a.count || a.platform.label.localeCompare(b.platform.label))
+    .slice(0, 8)
 
   return (
     <div className="lib-container pb-4 pt-10 sm:pb-6 sm:pt-12">
@@ -112,7 +170,11 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4 md:border-b md:border-border">
           <div className="lib-no-scrollbar flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border text-[13.5px] md:border-b-0">
             <Link
-              href={buildArticlesHref({ difficulty: activeDifficulty, tag: activeTag })}
+              href={buildArticlesHref({
+                difficulty: activeDifficulty,
+                tag: activeTag,
+                source: activeSource,
+              })}
               className={cn(
                 'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
                 !activeDomain
@@ -134,6 +196,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                     domain: d.value,
                     difficulty: activeDifficulty,
                     tag: activeTag,
+                    source: activeSource,
                   })}
                   className={cn(
                     'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
@@ -153,7 +216,11 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 
           <div className="flex shrink-0 items-center gap-4 text-xs md:pb-3">
             <Link
-              href={buildArticlesHref({ domain: activeDomain, tag: activeTag })}
+              href={buildArticlesHref({
+                domain: activeDomain,
+                tag: activeTag,
+                source: activeSource,
+              })}
               className={cn(
                 !activeDifficulty
                   ? 'font-medium text-foreground'
@@ -171,6 +238,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                     domain: activeDomain,
                     difficulty: level,
                     tag: activeTag,
+                    source: activeSource,
                   })}
                   className={cn(
                     active
@@ -185,7 +253,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
           </div>
         </div>
 
-        {popularTags.length > 0 && (
+        {(popularTags.length > 0 || activeTag) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
             <span className="text-muted-foreground">标签：</span>
             {activeTag && (
@@ -193,6 +261,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                 href={buildArticlesHref({
                   domain: activeDomain,
                   difficulty: activeDifficulty,
+                  source: activeSource,
                 })}
                 className="inline-flex items-center gap-0.5 rounded-md bg-rose-500/[0.08] px-1.5 py-0.5 font-medium text-rose-600 transition-colors hover:bg-rose-500/15 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
               >
@@ -209,6 +278,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                     domain: activeDomain,
                     difficulty: activeDifficulty,
                     tag: active ? undefined : tag,
+                    source: activeSource,
                   })}
                   className={cn(
                     'transition-colors',
@@ -218,6 +288,47 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                   )}
                 >
                   #{tag}
+                </Link>
+              )
+            })}
+          </div>
+        )}
+
+        {(popularSources.length > 0 || activeSourceObj) && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+            <span className="text-muted-foreground">来源：</span>
+            {activeSourceObj && (
+              <Link
+                href={buildArticlesHref({
+                  domain: activeDomain,
+                  difficulty: activeDifficulty,
+                  tag: activeTag,
+                })}
+                className="inline-flex items-center gap-0.5 rounded-md bg-rose-500/[0.08] px-1.5 py-0.5 font-medium text-rose-600 transition-colors hover:bg-rose-500/15 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
+              >
+                <X className="h-3 w-3 shrink-0" strokeWidth={2} />
+                <span>清除 {activeSourceObj.label}</span>
+              </Link>
+            )}
+            {popularSources.map(({ platform }) => {
+              const active = activeSource === platform.key
+              return (
+                <Link
+                  key={platform.key}
+                  href={buildArticlesHref({
+                    domain: activeDomain,
+                    difficulty: activeDifficulty,
+                    tag: activeTag,
+                    source: active ? undefined : platform.key,
+                  })}
+                  className={cn(
+                    'transition-colors',
+                    active
+                      ? 'font-medium text-primary'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {platform.label}
                 </Link>
               )
             })}
@@ -242,6 +353,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
                 domain: activeDomain,
                 difficulty: activeDifficulty,
                 tag: activeTag,
+                source: activeSource,
                 page: p,
               })
             }
