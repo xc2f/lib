@@ -1041,6 +1041,43 @@ export function BiRendererClient({
     }
   }, [mounted, blocks, anchors])
 
+  const orderedBlockIndices = React.useMemo(() => {
+    const getFootnoteId = (block: ContentBlock | undefined): string | null => {
+      if (!block || block.blockType !== 'biParagraph') return null
+      if (block.translatorNote && block.translatorNote.trim()) return null
+      const zhFn = parseFootnoteDefinition(block.zh)
+      if (zhFn) return zhFn.id
+      const enFn = block.en && block.en.trim() ? parseFootnoteDefinition(block.en) : null
+      return enFn?.id ?? null
+    }
+
+    const indices: number[] = []
+    let i = 0
+    while (i < blocks.length) {
+      if (!getFootnoteId(blocks[i])) {
+        indices.push(i)
+        i += 1
+        continue
+      }
+      const run: { idx: number; num: number }[] = []
+      while (i < blocks.length) {
+        const currFnId = getFootnoteId(blocks[i])
+        if (!currFnId) break
+        run.push({
+          idx: i,
+          num: footnoteNumbers?.[currFnId] ?? Number.MAX_SAFE_INTEGER,
+        })
+        i += 1
+      }
+      run.sort((a, b) => a.num - b.num || a.idx - b.idx)
+      for (const item of run) {
+        indices.push(item.idx)
+      }
+    }
+
+    return indices
+  }, [blocks, footnoteNumbers])
+
   const visibleCount = mounted ? blocks.length : Math.min(blocks.length, INITIAL_SSR_BLOCKS)
 
   return (
@@ -1054,8 +1091,9 @@ export function BiRendererClient({
         containerRef={containerRef}
         mounted={mounted}
       >
-      {blocks.slice(0, visibleCount).map((block, index) => {
-        if (pairedIframes.skippedIndices.has(index)) return null
+      {orderedBlockIndices.slice(0, visibleCount).map((index, renderPos) => {
+        const block = blocks[index]
+        if (!block || pairedIframes.skippedIndices.has(index)) return null
         const key = block.id ?? `${block.blockType}-${index}`
 
         switch (block.blockType) {
@@ -1067,7 +1105,8 @@ export function BiRendererClient({
             const enFnDef = hasEn ? parseFootnoteDefinition(block.en) : null
             const fnId = zhFnDef?.id ?? enFnDef?.id
             if (fnId && !hasNote) {
-              const prevBlock = index > 0 ? blocks[index - 1] : undefined
+              const prevBlock =
+                renderPos > 0 ? blocks[orderedBlockIndices[renderPos - 1]!] : undefined
               const prevIsFootnote =
                 prevBlock?.blockType === 'biParagraph' &&
                 Boolean(
