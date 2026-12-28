@@ -20,7 +20,11 @@ import {
   SERIES_STATUS_LABELS,
   SERIES_TYPE_LABELS,
 } from '@/lib/domains'
-import { flattenGroupedChapters, groupChaptersBySection } from '@/lib/utils'
+import {
+  flattenGroupedChapters,
+  groupChaptersBySection,
+  isOriginalOnlyEntry,
+} from '@/lib/utils'
 
 export const revalidate = 300
 
@@ -90,6 +94,7 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
         title: chapter.title,
         number: runningChapterIndex,
         originalTitle: chapter.sourceMeta?.originalTitle ?? null,
+        originalOnly: isOriginalOnlyEntry(chapter),
         readingTime: chapter.readingTime ?? null,
         tldr: chapter.aiSummary?.tldr?.trim() || null,
       }

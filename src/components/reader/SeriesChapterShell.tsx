@@ -37,6 +37,7 @@ interface SeriesChapterShellProps {
   groups: SidebarChapterGroup[]
   currentChapterSlug: string
   sectionGroup?: string | null
+  hasBilingual?: boolean
   toc: React.ReactNode
   children: React.ReactNode
 }
@@ -46,6 +47,7 @@ export function SeriesChapterShell({
   groups,
   currentChapterSlug,
   sectionGroup,
+  hasBilingual = true,
   toc,
   children,
 }: SeriesChapterShellProps) {
@@ -140,7 +142,7 @@ export function SeriesChapterShell({
           </div>
         </div>
       </div>
-      <ReaderFocusFloatingBar />
+      <ReaderFocusFloatingBar hasBilingual={hasBilingual} />
     </>
   )
 }

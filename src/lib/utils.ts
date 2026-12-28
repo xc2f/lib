@@ -87,12 +87,61 @@ export function extractToc(blocks: ContentBlock[] = []): TocItem[] {
     items.push({
       id: anchors.get(index) ?? `section-${index + 1}`,
       level: block.level || 'h2',
-      zh: block.zh,
+      zh: block.zh ?? '',
       en: block.en,
     })
   })
 
   return items
+}
+
+export function hasBilingualContent(blocks: ContentBlock[] = []): boolean {
+  return blocks.some((block) => {
+    if (
+      block.blockType !== 'biParagraph' &&
+      block.blockType !== 'biHeading' &&
+      block.blockType !== 'callout'
+    ) {
+      return false
+    }
+    const zh = block.zh?.trim() ?? ''
+    const en = block.en?.trim() ?? ''
+    return Boolean(zh && en && zh !== en)
+  })
+}
+
+export function isOriginalOnlyEntry(entry: {
+  originalOnly?: boolean | null
+  contentBlocks?: ContentBlock[] | null
+}): boolean {
+  if (typeof entry.originalOnly === 'boolean') {
+    return entry.originalOnly
+  }
+
+  const blocks = entry.contentBlocks
+  if (Array.isArray(blocks) && blocks.length > 0) {
+    let hasEnText = false
+    for (const block of blocks) {
+      if (
+        block.blockType !== 'biParagraph' &&
+        block.blockType !== 'biHeading' &&
+        block.blockType !== 'callout'
+      ) {
+        continue
+      }
+      const zh = block.zh?.trim() ?? ''
+      const en = block.en?.trim() ?? ''
+      if (zh && zh !== en) {
+        return false
+      }
+      if (en) {
+        hasEnText = true
+      }
+    }
+    return hasEnText
+  }
+
+  return false
 }
 
 function sortChapters(chapters: LibEntry[]): LibEntry[] {

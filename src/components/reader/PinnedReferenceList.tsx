@@ -7,6 +7,7 @@ import {
   ArrowUpToLine,
   Check,
   Copy,
+  Film,
   Globe,
   GripVertical,
   HardDrive,
@@ -23,6 +24,7 @@ import * as React from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import { useTheme } from '@/components/layout/ThemeProvider'
 import { CALLOUT_VARIANT_META } from '@/components/reader/BiCalloutView'
 import { EmbedLightboxModal } from '@/components/reader/EmbedFrameView'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
@@ -363,6 +365,86 @@ function PinnedFigurePreview({
           document.body,
         )}
     </>
+  )
+}
+
+function PinnedVideoPreview({
+  src,
+  darkSrc,
+  poster,
+  darkPoster,
+  ariaLabel,
+  loop = true,
+  muted = true,
+  playsInline = true,
+  controls = true,
+  isCorruptedSrc = false,
+  wide,
+}: {
+  src: string
+  darkSrc?: string | null
+  poster?: string | null
+  darkPoster?: string | null
+  ariaLabel?: string | null
+  loop?: boolean
+  muted?: boolean
+  playsInline?: boolean
+  controls?: boolean
+  isCorruptedSrc?: boolean
+  wide?: boolean
+}) {
+  const { resolvedTheme } = useTheme()
+  const activeSrc = resolvedTheme === 'dark' && darkSrc ? darkSrc : src
+  const activePoster =
+    resolvedTheme === 'dark' && darkPoster
+      ? darkPoster
+      : (poster ?? undefined)
+  const [hasError, setHasError] = React.useState(false)
+
+  React.useEffect(() => {
+    setHasError(false)
+  }, [activeSrc])
+
+  if (isCorruptedSrc || !activeSrc || hasError) {
+    return (
+      <div className="flex min-h-[110px] flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/80 bg-muted/25 px-3 py-4 text-center text-[11px] text-muted-foreground">
+        <Film className="h-4 w-4 opacity-55" strokeWidth={1.5} />
+        <span>{isCorruptedSrc || !activeSrc ? '视频链接无效' : '动画视频加载失败'}</span>
+        {activeSrc && !isCorruptedSrc && (
+          <a
+            href={activeSrc}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-primary underline decoration-primary/55 underline-offset-[3px] hover:decoration-primary"
+          >
+            <span>在新窗口查看视频</span>
+            <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
+          </a>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="overflow-hidden rounded-lg bg-card ring-1 ring-border/70">
+      <video
+        key={activeSrc}
+        src={activeSrc}
+        poster={activePoster}
+        aria-label={ariaLabel ?? undefined}
+        autoPlay={false}
+        loop={loop}
+        muted={muted}
+        playsInline={playsInline}
+        controls={controls}
+        preload="metadata"
+        onError={() => setHasError(true)}
+        className={cn(
+          'block h-auto w-full max-w-full bg-transparent object-contain',
+          wide ? 'max-h-[42vh]' : 'max-h-52',
+        )}
+      />
+    </div>
   )
 }
 
@@ -729,6 +811,23 @@ function PinnedPayloadContent({
         alt={payload.alt}
         captionText={payload.captionText}
         secondaryCaptionText={payload.secondaryCaptionText}
+        wide={wide}
+      />
+    )
+  }
+  if (payload.kind === 'video') {
+    return (
+      <PinnedVideoPreview
+        src={payload.src}
+        darkSrc={payload.darkSrc}
+        poster={payload.poster}
+        darkPoster={payload.darkPoster}
+        ariaLabel={payload.ariaLabel}
+        loop={payload.loop}
+        muted={payload.muted}
+        playsInline={payload.playsInline}
+        controls={payload.controls}
+        isCorruptedSrc={payload.isCorruptedSrc}
         wide={wide}
       />
     )

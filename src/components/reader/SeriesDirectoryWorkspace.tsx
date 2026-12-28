@@ -30,6 +30,7 @@ export interface SeriesDirectoryChapterItem {
   title: string
   number: number
   originalTitle?: string | null
+  originalOnly?: boolean
   readingTime?: number | null
   tldr?: string | null
 }
@@ -564,6 +565,11 @@ export function SeriesDirectoryWorkspace({
                                     <span className="min-w-0 shrink text-[15px] font-medium leading-snug text-foreground transition-colors group-hover:text-primary sm:truncate">
                                       {chapter.title}
                                     </span>
+                                    {chapter.originalOnly && (
+                                      <span className="inline-flex shrink-0 items-center self-center rounded-[5px] bg-muted/85 px-1.5 py-[3px] text-[10.5px] font-medium leading-none text-muted-foreground ring-1 ring-inset ring-border/90 dark:bg-muted/70">
+                                        原文
+                                      </span>
+                                    )}
                                     {chapter.originalTitle && (
                                       <span className="min-w-0 shrink-[999] truncate text-xs font-normal text-muted-foreground/65">
                                         {chapter.originalTitle}

@@ -55,22 +55,26 @@ interface ResolvedStandaloneIframe {
 function resolveStandaloneIframe(
   block: BiParagraphBlock,
 ): ResolvedStandaloneIframe | null {
+  const hasZh = Boolean(block.zh && block.zh.trim())
   const hasEn = Boolean(block.en && block.en.trim())
-  const zhIframe = parseStandaloneIframeMarkdown(block.zh)
+  const zhIframe = hasZh ? parseStandaloneIframeMarkdown(block.zh) : null
   const enIframe = hasEn ? parseStandaloneIframeMarkdown(block.en) : null
-  if (!zhIframe || (hasEn && !enIframe)) return null
-  const resolved = !zhIframe.isCorruptedSrc
-    ? zhIframe
-    : enIframe && !enIframe.isCorruptedSrc
-      ? enIframe
-      : zhIframe
+  if (!zhIframe && !enIframe) return null
+  if (hasZh && !zhIframe) return null
+  if (hasEn && !enIframe) return null
+  const resolved =
+    zhIframe && !zhIframe.isCorruptedSrc
+      ? zhIframe
+      : enIframe && !enIframe.isCorruptedSrc
+        ? enIframe
+        : (zhIframe ?? enIframe)!
   return {
     src: resolved.src,
     hostname: resolved.hostname,
-    zhTitle: zhIframe.title,
+    zhTitle: zhIframe?.title,
     enTitle: enIframe?.title,
-    height: resolved.height ?? enIframe?.height ?? zhIframe.height,
-    themeHint: resolved.themeHint ?? enIframe?.themeHint ?? zhIframe.themeHint,
+    height: resolved.height ?? enIframe?.height ?? zhIframe?.height,
+    themeHint: resolved.themeHint ?? enIframe?.themeHint ?? zhIframe?.themeHint,
     isAllowedHost: resolved.isAllowedHost,
     isCorruptedSrc: resolved.isCorruptedSrc,
   }
@@ -709,7 +713,34 @@ export function BiRendererClient({
               return
             }
 
-            if (resolveStandaloneVideo(block)) {
+            const video = resolveStandaloneVideo(block)
+            if (video) {
+              if (!video.isCorruptedSrc && video.src) {
+                const englishFirstVideo =
+                  modeRef.current === 'en' || modeRef.current === 'en-zh'
+                const ariaLabel = englishFirstVideo
+                  ? (video.enAriaLabel ?? video.zhAriaLabel)
+                  : (video.zhAriaLabel ?? video.enAriaLabel)
+                catalog.set(key, {
+                  blockId: key,
+                  kind: 'video',
+                  label: '视频',
+                  payload: {
+                    kind: 'video',
+                    src: video.src,
+                    darkSrc: video.darkSrc ?? null,
+                    poster: video.poster ?? null,
+                    darkPoster: video.darkPoster ?? null,
+                    ariaLabel: ariaLabel ?? null,
+                    autoPlay: video.autoPlay,
+                    loop: video.loop,
+                    muted: video.muted,
+                    playsInline: video.playsInline,
+                    controls: video.controls,
+                    isCorruptedSrc: video.isCorruptedSrc,
+                  },
+                })
+              }
               return
             }
 
@@ -740,20 +771,23 @@ export function BiRendererClient({
             }
           }
 
+          const hasZh = Boolean(block.zh && block.zh.trim())
           catalog.set(key, {
             blockId: key,
             kind: 'paragraph',
             label: '段落',
             payload: {
               kind: 'paragraph',
-              zh: block.zh,
-              en: hasEn ? block.en : null,
+              zh: hasZh ? block.zh! : (block.en ?? ''),
+              en: hasZh && hasEn ? block.en : null,
               translatorNote: hasNote ? block.translatorNote : null,
             },
           })
           break
         }
         case 'biHeading': {
+          const hasZh = Boolean(block.zh && block.zh.trim())
+          const hasEn = Boolean(block.en && block.en.trim())
           catalog.set(key, {
             blockId: key,
             kind: 'heading',
@@ -761,8 +795,8 @@ export function BiRendererClient({
             payload: {
               kind: 'heading',
               level: block.level || 'h2',
-              zh: block.zh,
-              en: block.en,
+              zh: hasZh ? block.zh! : (block.en ?? ''),
+              en: hasZh && hasEn ? block.en : null,
             },
           })
           break
@@ -798,6 +832,8 @@ export function BiRendererClient({
         }
         case 'callout': {
           const variant = block.variant || 'note'
+          const hasZh = Boolean(block.zh && block.zh.trim())
+          const hasEn = Boolean(block.en && block.en.trim())
           catalog.set(key, {
             blockId: key,
             kind: 'callout',
@@ -805,8 +841,8 @@ export function BiRendererClient({
             payload: {
               kind: 'callout',
               variant,
-              zh: block.zh,
-              en: block.en,
+              zh: hasZh ? block.zh! : (block.en ?? ''),
+              en: hasZh && hasEn ? block.en : null,
             },
           })
           break
@@ -1216,20 +1252,22 @@ export function BiRendererClient({
               }
             }
 
+            const rawZh = block.zh ?? ''
+            const rawEn = block.en ?? ''
             const englishFirst = mode === 'en' || mode === 'en-zh'
             const effectiveZh =
               hasEn && englishFirst
-                ? stripDuplicateImagesFromMarkdown(block.zh, block.en!)
-                : block.zh
+                ? stripDuplicateImagesFromMarkdown(rawZh, rawEn)
+                : rawZh
             const effectiveEn =
               hasEn && !englishFirst
-                ? stripDuplicateImagesFromMarkdown(block.en!, block.zh)
-                : (block.en ?? '')
+                ? stripDuplicateImagesFromMarkdown(rawEn, rawZh)
+                : rawEn
 
             const zhHasContent = Boolean(effectiveZh.trim())
             const enHasContent = Boolean(effectiveEn.trim())
 
-            if (englishFirst && !zhHasContent && enHasContent) {
+            if (!zhHasContent && enHasContent) {
               return (
                 <BiParagraphView
                   key={key}
@@ -1310,15 +1348,19 @@ export function BiRendererClient({
                 </>
               )
             }
+            const zhText = block.zh?.trim() || ''
+            const enText = block.en?.trim() || ''
+            const primaryZh = zhText || enText
+            const secondaryEn = zhText && enText ? enText : null
             return (
               <BiHeadingView
                 key={key}
                 blockId={key}
                 level={headingLevel}
-                zh={block.zh}
-                en={block.en}
-                zhNode={renderHeadingNode(block.zh)}
-                enNode={block.en ? renderHeadingNode(block.en) : undefined}
+                zh={primaryZh}
+                en={secondaryEn}
+                zhNode={renderHeadingNode(primaryZh)}
+                enNode={secondaryEn ? renderHeadingNode(secondaryEn) : undefined}
                 anchor={anchor}
                 followsHeading={followsHeading}
               />
@@ -1351,17 +1393,35 @@ export function BiRendererClient({
           }
 
           case 'callout': {
-            const hasEn = Boolean(block.en && block.en.trim())
+            const rawZh = block.zh ?? ''
+            const rawEn = block.en ?? ''
+            const hasEn = Boolean(rawEn.trim())
             const englishFirst = mode === 'en' || mode === 'en-zh'
             const effectiveZh =
               hasEn && englishFirst
-                ? stripDuplicateImagesFromMarkdown(block.zh, block.en!)
-                : block.zh
+                ? stripDuplicateImagesFromMarkdown(rawZh, rawEn)
+                : rawZh
             const effectiveEn =
               hasEn && !englishFirst
-                ? stripDuplicateImagesFromMarkdown(block.en!, block.zh)
-                : (block.en ?? '')
+                ? stripDuplicateImagesFromMarkdown(rawEn, rawZh)
+                : rawEn
+            const zhHasContent = Boolean(effectiveZh.trim())
             const enHasContent = Boolean(effectiveEn.trim())
+            if (!zhHasContent && enHasContent) {
+              return (
+                <BiCalloutView
+                  key={key}
+                  blockId={key}
+                  variant={block.variant || 'note'}
+                  hasEn={false}
+                  pinContent={{
+                    zh: effectiveEn,
+                    en: null,
+                  }}
+                  zhNode={<InlineMarkdown content={effectiveEn} footnoteNumbers={footnoteNumbers} />}
+                />
+              )
+            }
             return (
               <BiCalloutView
                 key={key}

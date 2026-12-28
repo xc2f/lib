@@ -33,6 +33,8 @@ import { blocksHaveExternalMarkdownLinks } from '@/lib/internalLinks'
 import {
   extractToc,
   flattenGroupedChapters,
+  hasBilingualContent,
+  isOriginalOnlyEntry,
   formatDate,
   groupChaptersBySection,
 } from '@/lib/utils'
@@ -112,6 +114,8 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
   const nextGroup = nextChapter?.sectionGroup?.trim() || null
 
   const toc = extractToc(entry.contentBlocks ?? [])
+  const hasBilingual = hasBilingualContent(entry.contentBlocks ?? [])
+  const originalOnly = isOriginalOnlyEntry(entry)
   const blockOrder = extractBlockOrder(entry.contentBlocks ?? [])
   const domain = getDomainMeta(entry.domain)
 
@@ -156,7 +160,8 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
           groups={sidebarGroups}
           currentChapterSlug={entry.slug}
           sectionGroup={entry.sectionGroup}
-          toc={<ReaderSidebarPanel toc={toc} />}
+          hasBilingual={hasBilingual}
+          toc={<ReaderSidebarPanel toc={toc} hasBilingual={hasBilingual} />}
         >
           <header className="space-y-3 border-b border-border pb-5 sm:pb-6">
             {entry.sectionGroup && (
@@ -190,6 +195,11 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
                   <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <span>{formatDate(entry.publishedAt)}</span>
                 </>
+              )}
+              {originalOnly && (
+                <span className="inline-flex items-center rounded-[5px] bg-muted/85 px-1.5 py-[3px] text-[10.5px] font-medium leading-none text-muted-foreground ring-1 ring-inset ring-border/90 dark:bg-muted/70">
+                  原文
+                </span>
               )}
             </div>
 
@@ -315,7 +325,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             )}
           </nav>
           <SeriesInlineOnly>
-            <MobileReaderDock toc={toc} hasSeriesChapters />
+            <MobileReaderDock toc={toc} hasSeriesChapters hasBilingual={hasBilingual} />
           </SeriesInlineOnly>
         </SeriesChapterShell>
       </div>

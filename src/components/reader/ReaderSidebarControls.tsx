@@ -23,10 +23,14 @@ const FONT_OPTIONS: Array<{ value: ReaderFontSize; label: string }> = [
 ]
 
 interface ReaderSidebarControlsProps {
+  hasBilingual?: boolean
   className?: string
 }
 
-export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps) {
+export function ReaderSidebarControls({
+  hasBilingual = true,
+  className,
+}: ReaderSidebarControlsProps) {
   const { mode, lastBilingualMode, setMode } = useBilingualMode()
   const {
     fontSize,
@@ -89,51 +93,83 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
       data-annotation-ui="true"
       className={cn('relative flex items-center gap-1.5', className)}
     >
-      <div
-        role="radiogroup"
-        aria-label="显示范围"
-        className="lib-surface-recessed grid min-w-0 flex-1 grid-cols-3 gap-0.5 rounded-lg p-0.5"
-      >
-        {READING_SCOPES.map((item) => {
-          const active = scope === item.value
-          return (
-            <button
-              key={item.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              title={`${item.label}（快捷键 B 切换）`}
-              onClick={() => selectScope(item.value)}
-              className={cn(
-                'h-7 rounded-[6px] px-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                active
-                  ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {item.label}
-            </button>
-          )
-        })}
-      </div>
+      {hasBilingual ? (
+        <div
+          role="radiogroup"
+          aria-label="显示范围"
+          className="lib-surface-recessed grid min-w-0 flex-1 grid-cols-3 gap-0.5 rounded-lg p-0.5"
+        >
+          {READING_SCOPES.map((item) => {
+            const active = scope === item.value
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                title={`${item.label}（快捷键 B 切换）`}
+                onClick={() => selectScope(item.value)}
+                className={cn(
+                  'h-7 rounded-[6px] px-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                  active
+                    ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <div
+          role="radiogroup"
+          aria-label="正文字号"
+          className="lib-surface-recessed grid min-w-0 flex-1 grid-cols-3 gap-0.5 rounded-lg p-0.5"
+        >
+          {FONT_OPTIONS.map((opt) => {
+            const active = fontSize === opt.value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                title={`字号：${opt.label}`}
+                onClick={() => setFontSize(opt.value)}
+                className={cn(
+                  'h-7 rounded-[6px] px-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                  active
+                    ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(28,24,18,0.09)] ring-1 ring-border/80'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       <div className="flex shrink-0 items-center gap-0.5">
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-label="阅读显示设置"
-          title="阅读显示设置"
-          className={cn(
-            'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-            open
-              ? 'bg-muted text-foreground'
-              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-          )}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
-        </button>
+        {hasBilingual && (
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            aria-label="阅读显示设置"
+            title="阅读显示设置"
+            className={cn(
+              'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+              open
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+            )}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </button>
+        )}
 
         <button
           type="button"
@@ -155,7 +191,7 @@ export function ReaderSidebarControls({ className }: ReaderSidebarControlsProps)
         </button>
       </div>
 
-      {open && (
+      {hasBilingual && open && (
         <div
           role="dialog"
           aria-label="阅读显示设置"

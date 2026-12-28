@@ -81,8 +81,7 @@ function BiParagraphViewInner({
 
   const canToggle = (mode === 'zh' || mode === 'en') && hasEn
   const englishFirst = mode === 'en' || mode === 'en-zh'
-  const showZh = mode !== 'en' || expanded
-  const showEn = hasEn && (mode !== 'zh' || expanded)
+  const renderEnglishPrimary = englishFirst && hasEn && Boolean(enNode)
   const showSecondary = englishFirst
     ? mode === 'en-zh' || (mode === 'en' && expanded)
     : mode === 'zh-en' || (mode === 'zh' && expanded)
@@ -195,8 +194,7 @@ function BiParagraphViewInner({
           </>
         ) : (
           <>
-            {englishFirst && showEn && enNode ? <div className="mb-1">{englishBlock}</div> : null}
-            {!englishFirst && showZh ? chineseBlock : null}
+            {renderEnglishPrimary ? <div className="mb-1">{englishBlock}</div> : chineseBlock}
           </>
         )}
 

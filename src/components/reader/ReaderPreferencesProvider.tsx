@@ -238,14 +238,18 @@ export function ReaderPreferencesControls({
   )
 }
 
-export function ReaderFocusFloatingBar() {
+export function ReaderFocusFloatingBar({
+  hasBilingual = true,
+}: {
+  hasBilingual?: boolean
+}) {
   const { mode, cycleMode } = useBilingualMode()
   const { focusMode, setFocusMode, bilingualLayout, setBilingualLayout } =
     useReaderPreferences()
 
   if (!focusMode) return null
 
-  const isBilingual = mode === 'en-zh' || mode === 'zh-en'
+  const isBilingual = hasBilingual && (mode === 'en-zh' || mode === 'zh-en')
   const modeLabel =
     mode === 'en' ? '原文' : mode === 'zh' ? '中文' : mode === 'en-zh' ? '原/中' : '中/原'
 
@@ -255,37 +259,41 @@ export function ReaderFocusFloatingBar() {
       data-print-hidden="true"
       className="lib-surface-popover lib-print-hidden fixed right-6 top-[74px] z-30 hidden items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-foreground/15 hover:text-foreground lg:inline-flex"
     >
-      <button
-        type="button"
-        onClick={cycleMode}
-        title="切换阅读视图 (B)"
-        className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <span>{modeLabel}</span>
-        <kbd className="rounded border border-border bg-card px-1 py-[1px] font-mono text-[9.5px] font-normal leading-none text-muted-foreground shadow-[0_1px_0_rgba(28,24,18,0.08)]">
-          B
-        </kbd>
-      </button>
+      {hasBilingual && (
+        <>
+          <button
+            type="button"
+            onClick={cycleMode}
+            title="切换阅读视图 (B)"
+            className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <span>{modeLabel}</span>
+            <kbd className="rounded border border-border bg-card px-1 py-[1px] font-mono text-[9.5px] font-normal leading-none text-muted-foreground shadow-[0_1px_0_rgba(28,24,18,0.08)]">
+              B
+            </kbd>
+          </button>
 
-      {isBilingual && (
-        <button
-          type="button"
-          onClick={() =>
-            setBilingualLayout(bilingualLayout === 'split' ? 'stacked' : 'split')
-          }
-          title={bilingualLayout === 'split' ? '切换为上下对照' : '切换为左右分栏对照'}
-          aria-label={bilingualLayout === 'split' ? '切换为上下对照' : '切换为左右分栏对照'}
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground"
-        >
-          {bilingualLayout === 'split' ? (
-            <Columns2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-          ) : (
-            <Rows2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+          {isBilingual && (
+            <button
+              type="button"
+              onClick={() =>
+                setBilingualLayout(bilingualLayout === 'split' ? 'stacked' : 'split')
+              }
+              title={bilingualLayout === 'split' ? '切换为上下对照' : '切换为左右分栏对照'}
+              aria-label={bilingualLayout === 'split' ? '切换为上下对照' : '切换为左右分栏对照'}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {bilingualLayout === 'split' ? (
+                <Columns2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              ) : (
+                <Rows2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              )}
+            </button>
           )}
-        </button>
-      )}
 
-      <span className="h-3.5 w-px bg-border/70" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-border/70" aria-hidden="true" />
+        </>
+      )}
 
       <button
         type="button"

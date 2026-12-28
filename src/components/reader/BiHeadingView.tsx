@@ -141,11 +141,12 @@ function BiHeadingViewInner({
 
   const canToggle = (mode === 'zh' || mode === 'en') && Boolean(en)
   const englishFirst = mode === 'en' || mode === 'en-zh'
+  const renderEnglishPrimary = englishFirst && Boolean(enNode ?? en)
   const showSecondary = englishFirst
     ? mode === 'en-zh' || (mode === 'en' && expanded)
     : mode === 'zh-en' || (mode === 'zh' && expanded)
   const plainZh = stripInlineMarkdown(zh)
-  const mainHeading = englishFirst ? enNode ?? en : zhNode ?? zh
+  const mainHeading = renderEnglishPrimary ? enNode ?? en : zhNode ?? zh
   const secondaryHeading = englishFirst ? zhNode ?? zh : enNode ?? en
 
   const handleMobileTap = (event: React.MouseEvent<HTMLDivElement>) => {

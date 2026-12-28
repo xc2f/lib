@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
 import { getDomainMeta } from '@/lib/domains'
 import { stripInlineMarkdown } from '@/lib/markdown'
-import { formatDate } from '@/lib/utils'
+import { formatDate, isOriginalOnlyEntry } from '@/lib/utils'
 import type { LibEntry } from '@/types/cms'
 
 interface ArticleCardProps {
@@ -12,6 +12,7 @@ interface ArticleCardProps {
 
 export function ArticleCard({ article }: ArticleCardProps) {
   const domain = getDomainMeta(article.domain)
+  const originalOnly = isOriginalOnlyEntry(article)
   const summaryText = article.aiSummary?.tldr
     ? stripInlineMarkdown(article.aiSummary.tldr)
     : null
@@ -25,7 +26,12 @@ export function ArticleCard({ article }: ArticleCardProps) {
       >
         <div className="min-w-0 space-y-1.5">
           <h3 className="font-serif text-[18px] font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
-            {article.title}
+            <span>{article.title}</span>
+            {originalOnly && (
+              <span className="ml-2 inline-flex translate-y-[-1px] items-center rounded-[5px] bg-muted/85 px-1.5 py-[3px] align-middle font-sans text-[10.5px] font-medium leading-none tracking-normal text-muted-foreground ring-1 ring-inset ring-border/90 dark:bg-muted/70">
+                原文
+              </span>
+            )}
           </h3>
 
           {article.sourceMeta?.originalTitle && (

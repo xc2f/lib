@@ -27,7 +27,12 @@ import {
 } from '@/lib/cms'
 import { getDomainMeta } from '@/lib/domains'
 import { blocksHaveExternalMarkdownLinks } from '@/lib/internalLinks'
-import { extractToc, formatDate } from '@/lib/utils'
+import {
+  extractToc,
+  formatDate,
+  hasBilingualContent,
+  isOriginalOnlyEntry,
+} from '@/lib/utils'
 
 export const revalidate = 300
 
@@ -90,6 +95,8 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
   ])
 
   const toc = extractToc(entry.contentBlocks ?? [])
+  const hasBilingual = hasBilingualContent(entry.contentBlocks ?? [])
+  const originalOnly = isOriginalOnlyEntry(entry)
   const blockOrder = extractBlockOrder(entry.contentBlocks ?? [])
   const domain = getDomainMeta(entry.domain)
 
@@ -152,6 +159,11 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
                   <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                   <span>{formatDate(entry.publishedAt)}</span>
                 </>
+              )}
+              {originalOnly && (
+                <span className="inline-flex items-center rounded-[5px] bg-muted/85 px-1.5 py-[3px] text-[10.5px] font-medium leading-none text-muted-foreground ring-1 ring-inset ring-border/90 dark:bg-muted/70">
+                  原文
+                </span>
               )}
             </div>
 
@@ -220,13 +232,13 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
 
         <div className="lib-article-rail hidden h-full lg:block">
           <div className="sticky top-[85px] max-h-[calc(100vh-6.75rem)] pr-2 will-change-transform [backface-visibility:hidden] [transform:translate3d(0,0,0)]">
-            <ReaderSidebarPanel toc={toc} />
+            <ReaderSidebarPanel toc={toc} hasBilingual={hasBilingual} />
           </div>
         </div>
       </div>
       </div>
-      <ReaderFocusFloatingBar />
-      <MobileReaderDock toc={toc} className="lg:hidden" />
+      <ReaderFocusFloatingBar hasBilingual={hasBilingual} />
+      <MobileReaderDock toc={toc} hasBilingual={hasBilingual} className="lg:hidden" />
       <PinnedReferenceOverlays sidebarBreakpoint="lg" />
       <AnnotationLayer />
       </PinnedBlocksProvider>

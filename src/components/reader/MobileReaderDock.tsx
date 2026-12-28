@@ -6,6 +6,7 @@ import {
   Languages,
   ListTree,
   Pin,
+  SlidersHorizontal,
   SquareDashedMousePointer,
   StickyNote,
   X,
@@ -31,6 +32,7 @@ import type { TocItem } from '@/types/cms'
 interface MobileReaderDockProps {
   toc: TocItem[]
   hasSeriesChapters?: boolean
+  hasBilingual?: boolean
   className?: string
 }
 
@@ -45,6 +47,7 @@ function getViewShortLabel(mode: 'zh' | 'en' | 'en-zh' | 'zh-en'): string {
 export function MobileReaderDock({
   toc,
   hasSeriesChapters = false,
+  hasBilingual = true,
   className,
 }: MobileReaderDockProps) {
   const { mode } = useBilingualMode()
@@ -265,8 +268,17 @@ export function MobileReaderDock({
             onClick={() => setActiveSheet('view')}
             className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 font-medium text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3"
           >
-            <Languages className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
-            <span>{getViewShortLabel(mode)}</span>
+            {hasBilingual ? (
+              <>
+                <Languages className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
+                <span>{getViewShortLabel(mode)}</span>
+              </>
+            ) : (
+              <>
+                <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
+                <span>显示</span>
+              </>
+            )}
           </button>
 
           {annotationCtx && (
@@ -405,7 +417,9 @@ export function MobileReaderDock({
               className="mb-3.5 border-b border-border/80 pb-2.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="text-sm font-medium text-foreground">视图</div>
+                <div className="text-sm font-medium text-foreground">
+                  {hasBilingual ? '视图' : '显示'}
+                </div>
                 <button
                   type="button"
                   onClick={() => setActiveSheet(null)}
@@ -418,7 +432,7 @@ export function MobileReaderDock({
             </div>
 
             <div className="space-y-4 pb-1">
-              <BilingualModeSwitcher className="w-full" />
+              {hasBilingual && <BilingualModeSwitcher className="w-full" />}
               <ReaderPreferencesControls />
             </div>
           </div>
@@ -460,20 +474,21 @@ export function MobileReaderDock({
             <ul className="lib-scrollbar min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain border-l border-border/70 text-[13.5px]">
               {toc.map((item) => {
                 const isActive = activeTocId === item.id
-                const chineseTitle = stripInlineMarkdown(item.zh)
+                const chineseTitle = item.zh?.trim()
+                  ? stripInlineMarkdown(item.zh)
+                  : ''
                 const englishTitle = item.en?.trim()
                   ? stripInlineMarkdown(item.en)
                   : null
                 const primaryTitle = showOriginal
                   ? englishTitle ?? chineseTitle
-                  : chineseTitle
-                const secondaryTitle = showBilingual
-                  ? showOriginal
-                    ? englishTitle
+                  : chineseTitle || englishTitle || ''
+                const secondaryTitle =
+                  showBilingual && chineseTitle && englishTitle
+                    ? showOriginal
                       ? chineseTitle
-                      : null
-                    : englishTitle
-                  : null
+                      : englishTitle
+                    : null
 
                 return (
                   <li key={item.id}>

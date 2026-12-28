@@ -13,6 +13,7 @@ import type { TocItem } from '@/types/cms'
 
 interface TableOfContentsProps {
   items: TocItem[]
+  hasBilingual?: boolean
   bare?: boolean
   className?: string
 }
@@ -69,6 +70,7 @@ function TocTitle({ text, maxLines, className }: TocTitleProps) {
 
 export function TableOfContents({
   items,
+  hasBilingual = true,
   bare = false,
   className,
 }: TableOfContentsProps) {
@@ -148,20 +150,21 @@ export function TableOfContents({
     <ul className="space-y-0.5 border-l border-border/65 text-[12.5px]">
       {items.map((item) => {
         const isActive = activeId === item.id
-        const chineseTitle = stripInlineMarkdown(item.zh)
+        const chineseTitle = item.zh?.trim()
+          ? stripInlineMarkdown(item.zh)
+          : ''
         const englishTitle = item.en?.trim()
           ? stripInlineMarkdown(item.en)
           : null
         const primaryTitle = showOriginal
           ? englishTitle ?? chineseTitle
-          : chineseTitle
-        const secondaryTitle = showBilingual
-          ? showOriginal
-            ? englishTitle
+          : chineseTitle || englishTitle || ''
+        const secondaryTitle =
+          showBilingual && chineseTitle && englishTitle
+            ? showOriginal
               ? chineseTitle
-              : null
-            : englishTitle
-          : null
+              : englishTitle
+            : null
         return (
           <li key={item.id}>
             <a
@@ -212,7 +215,7 @@ export function TableOfContents({
 
   return (
     <aside className={cn('space-y-4', className)}>
-      <ReaderSidebarControls />
+      <ReaderSidebarControls hasBilingual={hasBilingual} />
 
       {items.length > 0 && (
         <nav

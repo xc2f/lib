@@ -13,6 +13,7 @@ import type { TocItem } from '@/types/cms'
 
 interface ReaderSidebarPanelProps {
   toc: TocItem[]
+  hasBilingual?: boolean
   className?: string
 }
 
@@ -23,7 +24,11 @@ function getSidebarTabStorageKey(scopeKey: string): string {
   return `lib-sidebar-tab:${scopeKey}`
 }
 
-export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) {
+export function ReaderSidebarPanel({
+  toc,
+  hasBilingual = true,
+  className,
+}: ReaderSidebarPanelProps) {
   const annotationCtx = useOptionalAnnotations()
   const pinnedCtx = useOptionalPinnedBlocks()
   const hasToc = toc.length > 0
@@ -78,13 +83,13 @@ export function ReaderSidebarPanel({ toc, className }: ReaderSidebarPanelProps) 
   }, [pinnedCtx, setActiveTab])
 
   if (!annotationCtx && !pinnedCtx) {
-    return <TableOfContents items={toc} className={className} />
+    return <TableOfContents items={toc} hasBilingual={hasBilingual} className={className} />
   }
 
   return (
     <aside className={cn('flex max-h-[calc(100vh-6.75rem)] flex-col', className)}>
       <div className="shrink-0">
-        <ReaderSidebarControls />
+        <ReaderSidebarControls hasBilingual={hasBilingual} />
       </div>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col">

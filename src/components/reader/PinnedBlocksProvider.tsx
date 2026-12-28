@@ -49,6 +49,20 @@ export type PinnedBlockPayload =
       secondaryCaptionText?: string | null
     }
   | {
+      kind: 'video'
+      src: string
+      darkSrc?: string | null
+      poster?: string | null
+      darkPoster?: string | null
+      ariaLabel?: string | null
+      autoPlay?: boolean
+      loop?: boolean
+      muted?: boolean
+      playsInline?: boolean
+      controls?: boolean
+      isCorruptedSrc?: boolean
+    }
+  | {
       kind: 'embed'
       src: string
       hostname?: string | null

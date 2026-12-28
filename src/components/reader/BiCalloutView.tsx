@@ -96,6 +96,7 @@ function BiCalloutViewInner({
   const config = CALLOUT_VARIANT_META[variant] ?? CALLOUT_VARIANT_META.note
   const VariantIcon = config.Icon
   const englishFirst = mode === 'en' || mode === 'en-zh'
+  const renderEnglishPrimary = englishFirst && Boolean(enNode)
   const showSecondary = englishFirst
     ? mode === 'en-zh' || (mode === 'en' && expanded)
     : mode === 'zh-en' || (mode === 'zh' && expanded)
@@ -230,7 +231,7 @@ function BiCalloutViewInner({
       </div>
 
       <div className="px-3.5 py-3 text-[15px] leading-[1.85] sm:px-4 sm:py-3.5">
-        {englishFirst && enNode && (
+        {renderEnglishPrimary ? (
           <div
             data-ann-block={blockId}
             data-ann-lang={blockId ? 'en' : undefined}
@@ -242,9 +243,7 @@ function BiCalloutViewInner({
           >
             {enNode}
           </div>
-        )}
-
-        {!englishFirst && (
+        ) : (
           <div
             data-ann-block={blockId}
             data-ann-lang={blockId ? 'zh' : undefined}

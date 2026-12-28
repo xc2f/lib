@@ -37,7 +37,7 @@ export interface MediaDoc {
 export interface BiParagraphBlock {
   id?: string
   blockType: 'biParagraph'
-  zh: string
+  zh?: string | null
   en?: string | null
   translatorNote?: string | null
 }
@@ -46,7 +46,7 @@ export interface BiHeadingBlock {
   id?: string
   blockType: 'biHeading'
   level: HeadingLevel
-  zh: string
+  zh?: string | null
   en?: string | null
   anchor?: string | null
 }
@@ -72,7 +72,7 @@ export interface CalloutBlock {
   id?: string
   blockType: 'callout'
   variant: CalloutVariant
-  zh: string
+  zh?: string | null
   en?: string | null
 }
 
@@ -170,6 +170,7 @@ export interface LibEntry {
   aiSummary?: AiSummary | null
   difficulty?: DifficultyLevel | null
   readingTime?: number | null
+  originalOnly?: boolean | null
   tags?: string[] | null
   _status?: 'draft' | 'published'
   createdAt: string
