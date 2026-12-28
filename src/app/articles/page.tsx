@@ -144,11 +144,9 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
       }
     }
   }
-  const sortedTags = Array.from(tagCounts.entries()).sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
-  )
-  const recurringTags = sortedTags.filter(([, count]) => count >= 2)
-  const popularTags = (recurringTags.length >= 4 ? recurringTags : sortedTags).slice(0, 12)
+  const popularTags = Array.from(tagCounts.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 12)
 
   const popularSources = Array.from(sourceCounts.values())
     .filter(({ platform, count }) => platform.predefined || count >= 2)
