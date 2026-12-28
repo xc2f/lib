@@ -67,7 +67,7 @@ function SeriesSkeleton() {
 }
 
 async function ArticlesSection() {
-  const articles = await getArticles({ limit: 8 })
+  const articles = await getArticles({ limit: 6 })
 
   if (articles.length === 0) {
     return (
@@ -102,7 +102,27 @@ function ArticlesSkeleton() {
 }
 
 async function GlossarySection() {
-  const glossaryTerms = await getGlossaryTerms({ limit: 12 })
+  const targetCount = 12
+  const perDomain = await Promise.all(
+    DOMAIN_LIST.map((domain) =>
+      getGlossaryTerms({
+        domain: domain.value,
+        limit: targetCount,
+        sort: '-createdAt',
+      }),
+    ),
+  )
+
+  const glossaryTerms: (typeof perDomain)[number] = []
+  for (let round = 0; round < targetCount && glossaryTerms.length < targetCount; round++) {
+    for (const bucket of perDomain) {
+      const term = bucket[round]
+      if (term) {
+        glossaryTerms.push(term)
+        if (glossaryTerms.length >= targetCount) break
+      }
+    }
+  }
 
   if (glossaryTerms.length === 0) {
     return null
@@ -114,7 +134,7 @@ async function GlossarySection() {
         <div className="space-y-0.5">
           <div className="lib-eyebrow">GLOSSARY</div>
           <h2 className="lib-section-title">
-            常用术语
+            术语
           </h2>
         </div>
         <Link
@@ -227,30 +247,6 @@ export default function HomePage() {
       {/* Continue Reading */}
       <ContinueReadingStrip />
 
-      {/* Series */}
-      <section className="space-y-5">
-        <div className="flex items-end justify-between">
-          <div className="space-y-0.5">
-            <div className="lib-eyebrow">SERIES</div>
-            <h2 className="lib-section-title">
-              专题
-            </h2>
-          </div>
-          <Link
-            href="/series"
-            prefetch={false}
-            className="group inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <span>全部专题</span>
-            <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
-          </Link>
-        </div>
-
-        <Suspense fallback={<SeriesSkeleton />}>
-          <SeriesSection />
-        </Suspense>
-      </section>
-
       {/* Latest Deep Articles */}
       <section className="space-y-4">
         <div className="flex items-end justify-between border-b border-border pb-3.5">
@@ -272,6 +268,30 @@ export default function HomePage() {
 
         <Suspense fallback={<ArticlesSkeleton />}>
           <ArticlesSection />
+        </Suspense>
+      </section>
+
+      {/* Series */}
+      <section className="space-y-5">
+        <div className="flex items-end justify-between">
+          <div className="space-y-0.5">
+            <div className="lib-eyebrow">SERIES</div>
+            <h2 className="lib-section-title">
+              专题
+            </h2>
+          </div>
+          <Link
+            href="/series"
+            prefetch={false}
+            className="group inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <span>全部专题</span>
+            <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+          </Link>
+        </div>
+
+        <Suspense fallback={<SeriesSkeleton />}>
+          <SeriesSection />
         </Suspense>
       </section>
 

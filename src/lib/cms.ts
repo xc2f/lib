@@ -566,11 +566,12 @@ const getGlossaryTermsCached = cache(async function getGlossaryTermsCached(
   domain: LibDomain | '',
   limit: number,
   includeSource: boolean,
+  sort: string,
 ): Promise<LibGlossary[]> {
   const query: Record<string, string | number | boolean | undefined> = {
     limit,
     depth: includeSource ? 2 : 0,
-    sort: 'enTerm',
+    sort,
   }
   if (!includeSource) {
     query['select[enTerm]'] = true
@@ -598,11 +599,13 @@ export async function getGlossaryTerms(params?: {
   domain?: LibDomain
   limit?: number
   includeSource?: boolean
+  sort?: 'enTerm' | '-createdAt' | '-updatedAt'
 }): Promise<LibGlossary[]> {
   return getGlossaryTermsCached(
     params?.domain ?? '',
     params?.limit ?? 500,
     params?.includeSource ?? false,
+    params?.sort ?? 'enTerm',
   )
 }
 
