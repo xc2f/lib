@@ -158,57 +158,63 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
         <div className="lib-eyebrow">ARTICLES</div>
         <h1 className="lib-page-title">文章</h1>
         <p className="text-sm text-muted-foreground">
-          单篇译文与技术文章，可按学科、难度或标签筛选。
+          单篇译文与技术文章，支持多维筛选。
         </p>
       </div>
 
       {/* Unified underline tab bar */}
       <div className="mt-8 space-y-3">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4 md:border-b md:border-border">
-          <div className="lib-no-scrollbar flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border text-[13.5px] md:border-b-0">
-            <Link
-              href={buildArticlesHref({
-                difficulty: activeDifficulty,
-                tag: activeTag,
-                source: activeSource,
+          <div className="relative md:min-w-0">
+            <div className="lib-no-scrollbar flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border pr-6 text-[13.5px] md:border-b-0 md:pr-0">
+              <Link
+                href={buildArticlesHref({
+                  difficulty: activeDifficulty,
+                  tag: activeTag,
+                  source: activeSource,
+                })}
+                className={cn(
+                  'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
+                  !activeDomain
+                    ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                全部{' '}
+                <span className="tabular-nums text-xs opacity-65">
+                  {domainCounts.all ?? 0}
+                </span>
+              </Link>
+              {DOMAIN_LIST.map((d) => {
+                const active = activeDomain === d.value
+                return (
+                  <Link
+                    key={d.value}
+                    href={buildArticlesHref({
+                      domain: d.value,
+                      difficulty: activeDifficulty,
+                      tag: activeTag,
+                      source: activeSource,
+                    })}
+                    className={cn(
+                      'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
+                      active
+                        ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {d.shortLabel}{' '}
+                    <span className="tabular-nums text-xs opacity-65">
+                      {domainCounts[d.value] ?? 0}
+                    </span>
+                  </Link>
+                )
               })}
-              className={cn(
-                'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
-                !activeDomain
-                  ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              全部{' '}
-              <span className="tabular-nums text-xs opacity-65">
-                {domainCounts.all ?? 0}
-              </span>
-            </Link>
-            {DOMAIN_LIST.map((d) => {
-              const active = activeDomain === d.value
-              return (
-                <Link
-                  key={d.value}
-                  href={buildArticlesHref({
-                    domain: d.value,
-                    difficulty: activeDifficulty,
-                    tag: activeTag,
-                    source: activeSource,
-                  })}
-                  className={cn(
-                    'relative shrink-0 whitespace-nowrap pb-3 transition-colors',
-                    active
-                      ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {d.shortLabel}{' '}
-                  <span className="tabular-nums text-xs opacity-65">
-                    {domainCounts[d.value] ?? 0}
-                  </span>
-                </Link>
-              )
-            })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[1px] right-0 top-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
+            />
           </div>
 
           <div className="flex shrink-0 items-center gap-4 text-xs md:pb-3">
@@ -251,88 +257,100 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
         </div>
 
         {(popularTags.length > 0 || activeTag) && (
-          <div className="flex items-start gap-x-3 text-xs leading-5">
+          <div className="flex items-start gap-x-2.5 text-xs leading-5 md:gap-x-3">
             <span className="shrink-0 text-muted-foreground">标签：</span>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:max-h-[46px] lg:overflow-hidden">
-              {activeTag && (
-                <Link
-                  href={buildArticlesHref({
-                    domain: activeDomain,
-                    difficulty: activeDifficulty,
-                    source: activeSource,
-                  })}
-                  className="inline-flex h-5 items-center gap-0.5 rounded-md bg-rose-500/[0.08] px-1.5 font-medium text-rose-600 transition-colors hover:bg-rose-500/15 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
-                >
-                  <X className="h-3 w-3 shrink-0" strokeWidth={2} />
-                  <span>清除 #{activeTag}</span>
-                </Link>
-              )}
-              {popularTags.map(([tag], index) => {
-                const active = activeTag === tag
-                return (
+            <div className="relative min-w-0 flex-1">
+              <div className="lib-no-scrollbar flex flex-nowrap items-center gap-x-3.5 overflow-x-auto pr-6 md:flex-wrap md:gap-x-3 md:gap-y-1.5 md:overflow-visible md:pr-0 lg:max-h-[46px] lg:overflow-hidden">
+                {activeTag && (
                   <Link
-                    key={tag}
                     href={buildArticlesHref({
                       domain: activeDomain,
                       difficulty: activeDifficulty,
-                      tag: active ? undefined : tag,
                       source: activeSource,
                     })}
-                    className={cn(
-                      'transition-colors',
-                      index >= 12 && 'hidden lg:inline',
-                      active
-                        ? 'font-medium text-primary'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
+                    className="inline-flex h-5 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md bg-rose-500/[0.08] px-1.5 font-medium text-rose-600 transition-colors hover:bg-rose-500/15 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
                   >
-                    #{tag}
+                    <X className="h-3 w-3 shrink-0" strokeWidth={2} />
+                    <span>清除 #{activeTag}</span>
                   </Link>
-                )
-              })}
+                )}
+                {popularTags.map(([tag], index) => {
+                  const active = activeTag === tag
+                  return (
+                    <Link
+                      key={tag}
+                      href={buildArticlesHref({
+                        domain: activeDomain,
+                        difficulty: activeDifficulty,
+                        tag: active ? undefined : tag,
+                        source: activeSource,
+                      })}
+                      className={cn(
+                        'shrink-0 whitespace-nowrap transition-colors',
+                        index >= 12 && 'hidden lg:inline',
+                        active
+                          ? 'font-medium text-primary'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      #{tag}
+                    </Link>
+                  )
+                })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
+              />
             </div>
           </div>
         )}
 
         {(popularSources.length > 0 || activeSourceObj) && (
-          <div className="flex items-start gap-x-3 text-xs leading-5">
+          <div className="flex items-start gap-x-2.5 text-xs leading-5 md:gap-x-3">
             <span className="shrink-0 text-muted-foreground">来源：</span>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              {activeSourceObj && (
-                <Link
-                  href={buildArticlesHref({
-                    domain: activeDomain,
-                    difficulty: activeDifficulty,
-                    tag: activeTag,
-                  })}
-                  className="inline-flex h-5 items-center gap-0.5 rounded-md bg-rose-500/[0.08] px-1.5 font-medium text-rose-600 transition-colors hover:bg-rose-500/15 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
-                >
-                  <X className="h-3 w-3 shrink-0" strokeWidth={2} />
-                  <span>清除 {activeSourceObj.label}</span>
-                </Link>
-              )}
-              {popularSources.map(({ platform }) => {
-                const active = activeSource === platform.key
-                return (
+            <div className="relative min-w-0 flex-1">
+              <div className="lib-no-scrollbar flex flex-nowrap items-center gap-x-3.5 overflow-x-auto pr-6 md:flex-wrap md:gap-x-3 md:gap-y-1.5 md:overflow-visible md:pr-0">
+                {activeSourceObj && (
                   <Link
-                    key={platform.key}
                     href={buildArticlesHref({
                       domain: activeDomain,
                       difficulty: activeDifficulty,
                       tag: activeTag,
-                      source: active ? undefined : platform.key,
                     })}
-                    className={cn(
-                      'transition-colors',
-                      active
-                        ? 'font-medium text-primary'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
+                    className="inline-flex h-5 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md bg-rose-500/[0.08] px-1.5 font-medium text-rose-600 transition-colors hover:bg-rose-500/15 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
                   >
-                    {platform.label}
+                    <X className="h-3 w-3 shrink-0" strokeWidth={2} />
+                    <span>清除 {activeSourceObj.label}</span>
                   </Link>
-                )
-              })}
+                )}
+                {popularSources.map(({ platform }) => {
+                  const active = activeSource === platform.key
+                  return (
+                    <Link
+                      key={platform.key}
+                      href={buildArticlesHref({
+                        domain: activeDomain,
+                        difficulty: activeDifficulty,
+                        tag: activeTag,
+                        source: active ? undefined : platform.key,
+                      })}
+                      className={cn(
+                        'shrink-0 whitespace-nowrap transition-colors',
+                        active
+                          ? 'font-medium text-primary'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {platform.label}
+                    </Link>
+                  )
+                })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
+              />
             </div>
           </div>
         )}
