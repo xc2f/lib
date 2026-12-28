@@ -21,6 +21,7 @@ import {
 import { GlossaryHighlightProvider } from '@/components/reader/GlossaryHighlightLayer'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import { MathBlockView } from '@/components/reader/MathBlockView'
+import { VideoBlockView } from '@/components/reader/VideoBlockView'
 import {
   type PinnedBlockDraft,
   useOptionalPinnedBlocks,
@@ -29,8 +30,10 @@ import { useReaderPreferences } from '@/components/reader/ReaderPreferencesProvi
 import { parseFootnoteDefinition } from '@/lib/footnotes'
 import type { ReaderGlossaryTerm } from '@/lib/glossaryHighlight'
 import {
+  getIframePairingKey,
   parseStandaloneFigureMarkdown,
   parseStandaloneIframeMarkdown,
+  parseStandaloneVideoMarkdown,
   stripDuplicateImagesFromMarkdown,
   stripInlineMarkdown,
 } from '@/lib/markdown'
@@ -39,10 +42,12 @@ import type { BiParagraphBlock, ContentBlock } from '@/types/cms'
 
 interface ResolvedStandaloneIframe {
   src: string
+  darkSrc?: string
   hostname?: string
   zhTitle?: string
   enTitle?: string
   height?: number
+  themeHint?: 'light' | 'dark'
   isAllowedHost: boolean
   isCorruptedSrc: boolean
 }
@@ -65,9 +70,112 @@ function resolveStandaloneIframe(
     zhTitle: zhIframe.title,
     enTitle: enIframe?.title,
     height: resolved.height ?? enIframe?.height ?? zhIframe.height,
+    themeHint: resolved.themeHint ?? enIframe?.themeHint ?? zhIframe.themeHint,
     isAllowedHost: resolved.isAllowedHost,
     isCorruptedSrc: resolved.isCorruptedSrc,
   }
+}
+
+interface ResolvedStandaloneVideo {
+  src: string
+  darkSrc?: string
+  poster?: string
+  darkPoster?: string
+  zhAriaLabel?: string
+  enAriaLabel?: string
+  autoPlay: boolean
+  loop: boolean
+  muted: boolean
+  playsInline: boolean
+  controls: boolean
+  isCorruptedSrc: boolean
+}
+
+function resolveStandaloneVideo(
+  block: BiParagraphBlock,
+): ResolvedStandaloneVideo | null {
+  const hasZh = Boolean(block.zh && block.zh.trim())
+  const hasEn = Boolean(block.en && block.en.trim())
+  const zhVideo = hasZh ? parseStandaloneVideoMarkdown(block.zh) : null
+  const enVideo = hasEn ? parseStandaloneVideoMarkdown(block.en) : null
+  if (!zhVideo && !enVideo) return null
+  // Only treat as standalone video if every non-empty language field is a standalone video
+  if (hasZh && !zhVideo) return null
+  if (hasEn && !enVideo) return null
+  const primary =
+    zhVideo && !zhVideo.isCorruptedSrc
+      ? zhVideo
+      : enVideo && !enVideo.isCorruptedSrc
+        ? enVideo
+        : (zhVideo ?? enVideo)!
+  return {
+    src: primary.src,
+    darkSrc: primary.darkSrc ?? enVideo?.darkSrc ?? zhVideo?.darkSrc,
+    poster: primary.poster ?? enVideo?.poster ?? zhVideo?.poster,
+    darkPoster: primary.darkPoster ?? enVideo?.darkPoster ?? zhVideo?.darkPoster,
+    zhAriaLabel: zhVideo?.ariaLabel,
+    enAriaLabel: enVideo?.ariaLabel,
+    autoPlay: primary.autoPlay,
+    loop: primary.loop,
+    muted: primary.muted,
+    playsInline: primary.playsInline,
+    controls: primary.controls,
+    isCorruptedSrc: primary.isCorruptedSrc,
+  }
+}
+
+function computeThemePairedIframes(blocks: ContentBlock[]): {
+  mergedByIndex: Map<number, ResolvedStandaloneIframe>
+  skippedIndices: Set<number>
+} {
+  const mergedByIndex = new Map<number, ResolvedStandaloneIframe>()
+  const skippedIndices = new Set<number>()
+
+  for (let i = 0; i < blocks.length - 1; i += 1) {
+    if (skippedIndices.has(i)) continue
+    const first = blocks[i]
+    const second = blocks[i + 1]
+    if (
+      !first ||
+      !second ||
+      first.blockType !== 'biParagraph' ||
+      second.blockType !== 'biParagraph'
+    ) {
+      continue
+    }
+    if (first.translatorNote?.trim() || second.translatorNote?.trim()) continue
+
+    const iframeA = resolveStandaloneIframe(first)
+    const iframeB = resolveStandaloneIframe(second)
+    if (
+      !iframeA ||
+      !iframeB ||
+      iframeA.isCorruptedSrc ||
+      iframeB.isCorruptedSrc ||
+      !iframeA.themeHint ||
+      !iframeB.themeHint ||
+      iframeA.themeHint === iframeB.themeHint
+    ) {
+      continue
+    }
+
+    const keyA = getIframePairingKey(iframeA.src)
+    const keyB = getIframePairingKey(iframeB.src)
+    if (!keyA || keyA !== keyB) continue
+
+    const light = iframeA.themeHint === 'light' ? iframeA : iframeB
+    const dark = iframeA.themeHint === 'dark' ? iframeA : iframeB
+    mergedByIndex.set(i, {
+      ...light,
+      darkSrc: dark.src,
+      zhTitle: light.zhTitle ?? dark.zhTitle,
+      enTitle: light.enTitle ?? dark.enTitle,
+      height: light.height ?? dark.height,
+    })
+    skippedIndices.add(i + 1)
+  }
+
+  return { mergedByIndex, skippedIndices }
 }
 
 /**
@@ -348,6 +456,7 @@ interface FootnoteBlockViewProps {
   id: string
   number: number
   isFirstInGroup: boolean
+  showGroupHeading?: boolean
   zhNode?: React.ReactNode
   enNode?: React.ReactNode
 }
@@ -357,6 +466,7 @@ function FootnoteBlockView({
   id,
   number,
   isFirstInGroup,
+  showGroupHeading = true,
   zhNode,
   enNode,
 }: FootnoteBlockViewProps) {
@@ -369,7 +479,7 @@ function FootnoteBlockView({
 
   return (
     <>
-      {isFirstInGroup && (
+      {isFirstInGroup && showGroupHeading && (
         <div
           data-footnote-heading="true"
           className="mt-12 border-t border-border/70 pt-5 text-xs font-medium text-muted-foreground/80"
@@ -550,6 +660,11 @@ export function BiRendererClient({
   }, [mode, fontSize, bilingualLayout, focusMode])
 
   // Lazily build & register block metadata only when marquee box-selection activates
+  const pairedIframes = React.useMemo(
+    () => computeThemePairedIframes(blocks),
+    [blocks],
+  )
+
   const registerBlockCatalog = pinnedCtx?.registerBlockCatalog
   const marqueeActive = pinnedCtx?.marqueeActive ?? false
   React.useEffect(() => {
@@ -562,6 +677,7 @@ export function BiRendererClient({
     }
 
     blocks.forEach((block, index) => {
+      if (pairedIframes.skippedIndices.has(index)) return
       const key = block.id ?? `${block.blockType}-${index}`
       switch (block.blockType) {
         case 'biParagraph': {
@@ -572,7 +688,8 @@ export function BiRendererClient({
           if ((zhFnDef || enFnDef) && !hasNote) return
 
           if (!hasNote) {
-            const iframe = resolveStandaloneIframe(block)
+            const iframe =
+              pairedIframes.mergedByIndex.get(index) ?? resolveStandaloneIframe(block)
             if (iframe) {
               catalog.set(key, {
                 blockId: key,
@@ -592,9 +709,19 @@ export function BiRendererClient({
               return
             }
 
+            if (resolveStandaloneVideo(block)) {
+              return
+            }
+
             const zhFig = parseStandaloneFigureMarkdown(block.zh)
             const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
-            if (zhFig && (!hasEn || (enFig && enFig.src === zhFig.src))) {
+            if (
+              zhFig &&
+              (!hasEn ||
+                (enFig &&
+                  enFig.src === zhFig.src &&
+                  enFig.darkSrc === zhFig.darkSrc))
+            ) {
               catalog.set(key, {
                 blockId: key,
                 kind: 'figure',
@@ -928,6 +1055,7 @@ export function BiRendererClient({
         mounted={mounted}
       >
       {blocks.slice(0, visibleCount).map((block, index) => {
+        if (pairedIframes.skippedIndices.has(index)) return null
         const key = block.id ?? `${block.blockType}-${index}`
 
         switch (block.blockType) {
@@ -945,6 +1073,7 @@ export function BiRendererClient({
                 Boolean(
                   parseFootnoteDefinition(prevBlock.zh) || parseFootnoteDefinition(prevBlock.en),
                 )
+              const prevIsHeading = prevBlock?.blockType === 'biHeading'
               const fnNum = footnoteNumbers?.[fnId] ?? 1
               return (
                 <FootnoteBlockView
@@ -953,6 +1082,7 @@ export function BiRendererClient({
                   id={fnId}
                   number={fnNum}
                   isFirstInGroup={!prevIsFootnote}
+                  showGroupHeading={!prevIsHeading}
                   zhNode={
                     zhFnDef ? (
                       <InlineMarkdown content={zhFnDef.body} inline />
@@ -968,7 +1098,8 @@ export function BiRendererClient({
             }
 
             if (!hasNote) {
-              const iframe = resolveStandaloneIframe(block)
+              const iframe =
+                pairedIframes.mergedByIndex.get(index) ?? resolveStandaloneIframe(block)
               if (iframe) {
                 const englishFirstIframe = mode === 'en' || mode === 'en-zh'
                 const iframeTitle = englishFirstIframe
@@ -979,6 +1110,7 @@ export function BiRendererClient({
                     key={key}
                     blockId={key}
                     src={iframe.src}
+                    darkSrc={iframe.darkSrc}
                     hostname={iframe.hostname}
                     title={iframeTitle}
                     zhTitle={iframe.zhTitle}
@@ -990,14 +1122,46 @@ export function BiRendererClient({
                 )
               }
 
+              const video = resolveStandaloneVideo(block)
+              if (video) {
+                const englishFirstVideo = mode === 'en' || mode === 'en-zh'
+                const ariaLabel = englishFirstVideo
+                  ? (video.enAriaLabel ?? video.zhAriaLabel)
+                  : (video.zhAriaLabel ?? video.enAriaLabel)
+                return (
+                  <VideoBlockView
+                    key={key}
+                    blockId={key}
+                    src={video.src}
+                    darkSrc={video.darkSrc}
+                    poster={video.poster}
+                    darkPoster={video.darkPoster}
+                    ariaLabel={ariaLabel}
+                    autoPlay={video.autoPlay}
+                    loop={video.loop}
+                    muted={video.muted}
+                    playsInline={video.playsInline}
+                    controls={video.controls}
+                    isCorruptedSrc={video.isCorruptedSrc}
+                  />
+                )
+              }
+
               const zhFig = parseStandaloneFigureMarkdown(block.zh)
               const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
-              if (zhFig && (!hasEn || (enFig && enFig.src === zhFig.src))) {
+              if (
+                zhFig &&
+                (!hasEn ||
+                  (enFig &&
+                    enFig.src === zhFig.src &&
+                    enFig.darkSrc === zhFig.darkSrc))
+              ) {
                 return (
                   <BilingualFigureView
                     key={key}
                     blockId={key}
                     src={zhFig.src}
+                    darkSrc={zhFig.darkSrc ?? enFig?.darkSrc}
                     alt={zhFig.alt}
                     enAlt={enFig?.alt}
                     zhCaptionText={zhFig.caption ? stripInlineMarkdown(zhFig.caption) : null}

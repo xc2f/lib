@@ -164,12 +164,14 @@ export function stripInlineMarkdown(input: string): string {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/(`+)([\s\S]*?)\1/g, (_m, _ticks, code: string) => code.trim())
     .replace(/(\*{1,3}|~~)(.+?)\1/g, '$2')
+    .replace(/\\([\\`*_{}[\]()#+\-.!])/g, '$1')
     .trim()
 }
 
 export interface ParsedStandaloneFigure {
   alt: string
   src: string
+  darkSrc?: string
   caption?: string
 }
 
@@ -178,6 +180,15 @@ const IMAGE_DEST_PATTERN = `(?:<([^>\\n]+)>|([^)\\s]+))(?:\\s+(?:"[^"]*"|'[^']*'
 const STANDALONE_FIGURE_RE = new RegExp(
   `^(?:\\[\\s*)?!\\[([^\\]]*)\\]\\(${IMAGE_DEST_PATTERN}\\)(?:\\s*\\]\\([^)\\n]+\\))?(?:\\s*\\n+\\s*(?:\\*\\*([^*\\n]+)\\*\\*|__([^_\\n]+)__|\\*([^*\\n]+)\\*|_([^_\\n]+)_))?$`,
 )
+
+const STANDALONE_FIGURE_PAIR_RE = new RegExp(
+  `^(?:\\[\\s*)?!\\[([^\\]]*)\\]\\(${IMAGE_DEST_PATTERN}\\)(?:\\s*\\]\\([^)\\n]+\\))?\\s+(?:\\[\\s*)?!\\[([^\\]]*)\\]\\(${IMAGE_DEST_PATTERN}\\)(?:\\s*\\]\\([^)\\n]+\\))?(?:\\s*\\n+\\s*(?:\\*\\*([^*\\n]+)\\*\\*|__([^_\\n]+)__|\\*([^*\\n]+)\\*|_([^_\\n]+)_))?$`,
+)
+
+const URL_LIGHT_THEME_HINT_RE =
+  /(?:[-_.]light(?:\.[a-z0-9]+|[?#]|$)|[?&]theme=light\b|#lib-theme=light\b)/i
+const URL_DARK_THEME_HINT_RE =
+  /(?:[-_.]dark(?:\.[a-z0-9]+|[?#]|$)|[?&]theme=dark\b|#lib-theme=dark\b)/i
 
 const LINKED_OR_PLAIN_IMAGE_RE = new RegExp(
   `\\[\\s*!\\[[^\\]]*\\]\\(${IMAGE_DEST_PATTERN}\\)\\s*\\]\\([^)\\n]+\\)|!\\[[^\\]]*\\]\\(${IMAGE_DEST_PATTERN}\\)`,
@@ -222,13 +233,55 @@ export function parseStandaloneFigureMarkdown(
   if (!raw) return null
   const trimmed = stripInlinePlaceholderImages(raw).trim()
   if (!trimmed.startsWith('![') && !trimmed.startsWith('[![')) return null
+
   const match = trimmed.match(STANDALONE_FIGURE_RE)
-  if (!match) return null
-  const [, alt = '', angleSrc, plainSrc, boldStar, boldUnder, emStar, emUnder] = match
-  const src = normalizeMarkdownImageSrc(angleSrc ?? plainSrc ?? '')
-  if (!src) return null
+  if (match) {
+    const [, alt = '', angleSrc, plainSrc, boldStar, boldUnder, emStar, emUnder] = match
+    const src = normalizeMarkdownImageSrc(angleSrc ?? plainSrc ?? '')
+    if (!src) return null
+    const caption = (boldStar ?? boldUnder ?? emStar ?? emUnder)?.trim()
+    return { alt: alt.trim(), src, caption: caption || undefined }
+  }
+
+  // Theme-paired light + dark images (e.g. Hugging Face Blog charts with stripped dark:hidden classes)
+  const pairMatch = trimmed.match(STANDALONE_FIGURE_PAIR_RE)
+  if (!pairMatch) return null
+  const [
+    ,
+    alt1 = '',
+    angleSrc1,
+    plainSrc1,
+    alt2 = '',
+    angleSrc2,
+    plainSrc2,
+    boldStar,
+    boldUnder,
+    emStar,
+    emUnder,
+  ] = pairMatch
+  const src1 = normalizeMarkdownImageSrc(angleSrc1 ?? plainSrc1 ?? '')
+  const src2 = normalizeMarkdownImageSrc(angleSrc2 ?? plainSrc2 ?? '')
+  if (!src1 || !src2 || src1 === src2) return null
+
+  const cleanAlt1 = alt1.trim()
+  const cleanAlt2 = alt2.trim()
+  const is1Light = URL_LIGHT_THEME_HINT_RE.test(src1)
+  const is1Dark = URL_DARK_THEME_HINT_RE.test(src1)
+  const is2Light = URL_LIGHT_THEME_HINT_RE.test(src2)
+  const is2Dark = URL_DARK_THEME_HINT_RE.test(src2)
+
+  const hasExplicitThemePair = (is1Light && is2Dark) || (is1Dark && is2Light)
+  const hasMatchingAltPair = cleanAlt1.length > 0 && cleanAlt1 === cleanAlt2
+  if (!hasExplicitThemePair && !hasMatchingAltPair) return null
+
+  const swapOrder = is1Dark && !is2Dark
   const caption = (boldStar ?? boldUnder ?? emStar ?? emUnder)?.trim()
-  return { alt: alt.trim(), src, caption: caption || undefined }
+  return {
+    alt: (swapOrder ? cleanAlt2 : cleanAlt1) || cleanAlt1 || cleanAlt2,
+    src: swapOrder ? src2 : src1,
+    darkSrc: swapOrder ? src1 : src2,
+    caption: caption || undefined,
+  }
 }
 
 /**
@@ -290,8 +343,44 @@ export interface ParsedStandaloneIframe {
   hostname?: string
   title?: string
   height?: number
+  themeHint?: 'light' | 'dark'
   isAllowedHost: boolean
   isCorruptedSrc: boolean
+}
+
+function detectElementThemeHint(attrs: string, url?: string): 'light' | 'dark' | undefined {
+  const className = readHtmlAttr(attrs, 'class') ?? ''
+  if (/\bhidden\b/.test(className) && /\bdark:(?:block|inline|inline-block|flex|grid)\b/.test(className)) {
+    return 'dark'
+  }
+  if (/\bdark:hidden\b/.test(className)) {
+    return 'light'
+  }
+  if (url) {
+    try {
+      const parsed = new URL(url)
+      const themeParam = parsed.searchParams.get('theme')?.toLowerCase()
+      if (themeParam === 'light' || themeParam === 'dark') return themeParam
+    } catch {
+      // ignore invalid URL
+    }
+    if (URL_DARK_THEME_HINT_RE.test(url)) return 'dark'
+    if (URL_LIGHT_THEME_HINT_RE.test(url)) return 'light'
+  }
+  return undefined
+}
+
+export function getIframePairingKey(src: string): string | null {
+  try {
+    const parsed = new URL(src)
+    parsed.searchParams.delete('theme')
+    parsed.searchParams.sort()
+    const pathname = parsed.pathname.replace(/\/+$/, '') || '/'
+    const query = parsed.searchParams.toString()
+    return `${parsed.origin}${pathname}${query ? `?${query}` : ''}`
+  } catch {
+    return null
+  }
 }
 
 const STANDALONE_IFRAME_RE = /^<iframe\b([^>]*?)(?:\/>|>\s*<\/iframe>)$/i
@@ -403,6 +492,7 @@ export function parseStandaloneIframeMarkdown(
       hostname: parsed.hostname,
       title,
       height,
+      themeHint: detectElementThemeHint(attrs, parsed.toString()),
       isAllowedHost: isAllowedEmbedHost(parsed.hostname),
       isCorruptedSrc: false,
     }
@@ -414,5 +504,149 @@ export function parseStandaloneIframeMarkdown(
       isAllowedHost: false,
       isCorruptedSrc: true,
     }
+  }
+}
+
+export interface ParsedStandaloneVideo {
+  src: string
+  darkSrc?: string
+  poster?: string
+  darkPoster?: string
+  ariaLabel?: string
+  autoPlay: boolean
+  loop: boolean
+  muted: boolean
+  playsInline: boolean
+  controls: boolean
+  isCorruptedSrc: boolean
+}
+
+const STANDALONE_VIDEO_BLOCK_RE =
+  /^(?:<video\b[^>]*>(?:[\s\S]*?<\/video>)?\s*){1,2}$/i
+const SINGLE_VIDEO_TAG_RE = /<video\b([^>]*)>([\s\S]*?)<\/video>|<video\b([^>]*?)\/>/gi
+
+function sanitizeHttpsUrl(raw?: string): string | undefined {
+  if (!raw) return undefined
+  const trimmed = raw.trim()
+  if (!trimmed || /[\uE000-\uF8FF]/.test(trimmed)) return undefined
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'https:') return undefined
+    return parsed.toString()
+  } catch {
+    return undefined
+  }
+}
+
+function hasHtmlBoolAttr(attrs: string, name: string): boolean {
+  return new RegExp(`(?:^|\\s)${name}(?:\\s*=|\\s|$)`, 'i').test(attrs)
+}
+
+/**
+ * Parses a standalone `<video ...></video>` block — including light/dark theme
+ * pairs (`class="block dark:hidden"` + `class="hidden dark:block"` as used in
+ * Hugging Face Blog posts) — into a single theme-aware video descriptor.
+ */
+export function parseStandaloneVideoMarkdown(
+  raw?: string | null,
+): ParsedStandaloneVideo | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!/^<video\b/i.test(trimmed)) return null
+  if (!STANDALONE_VIDEO_BLOCK_RE.test(trimmed)) return null
+
+  interface VideoCandidate {
+    src?: string
+    poster?: string
+    ariaLabel?: string
+    themeHint?: 'light' | 'dark'
+    autoPlay: boolean
+    loop: boolean
+    muted: boolean
+    playsInline: boolean
+    controls: boolean
+  }
+
+  const candidates: VideoCandidate[] = []
+  SINGLE_VIDEO_TAG_RE.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = SINGLE_VIDEO_TAG_RE.exec(trimmed)) !== null) {
+    const attrs = match[1] ?? match[3] ?? ''
+    const inner = match[2] ?? ''
+    let rawSrc = readHtmlAttr(attrs, 'src')
+    if (!rawSrc && inner) {
+      const sourceMatch = inner.match(/<source\b([^>]*)>/i)
+      if (sourceMatch) rawSrc = readHtmlAttr(sourceMatch[1] ?? '', 'src')
+    }
+    const src = sanitizeHttpsUrl(rawSrc)
+    const poster = sanitizeHttpsUrl(readHtmlAttr(attrs, 'poster'))
+    const ariaLabel =
+      readHtmlAttr(attrs, 'aria-label') || readHtmlAttr(attrs, 'title') || undefined
+    const themeHint = detectElementThemeHint(attrs, src)
+    candidates.push({
+      src,
+      poster,
+      ariaLabel,
+      themeHint,
+      autoPlay: hasHtmlBoolAttr(attrs, 'autoplay'),
+      loop: hasHtmlBoolAttr(attrs, 'loop'),
+      muted: hasHtmlBoolAttr(attrs, 'muted') || hasHtmlBoolAttr(attrs, 'autoplay'),
+      playsInline: hasHtmlBoolAttr(attrs, 'playsinline') || true,
+      controls: hasHtmlBoolAttr(attrs, 'controls') || true,
+    })
+  }
+
+  if (candidates.length === 0) return null
+
+  const validCandidates = candidates.filter((c): c is VideoCandidate & { src: string } =>
+    Boolean(c.src),
+  )
+  if (validCandidates.length === 0) {
+    const first = candidates[0]!
+    return {
+      src: '',
+      ariaLabel: first.ariaLabel,
+      autoPlay: first.autoPlay,
+      loop: first.loop,
+      muted: first.muted,
+      playsInline: first.playsInline,
+      controls: first.controls,
+      isCorruptedSrc: true,
+    }
+  }
+
+  if (validCandidates.length === 1) {
+    const only = validCandidates[0]!
+    return {
+      src: only.src,
+      poster: only.poster,
+      ariaLabel: only.ariaLabel,
+      autoPlay: only.autoPlay,
+      loop: only.loop,
+      muted: only.muted,
+      playsInline: only.playsInline,
+      controls: only.controls,
+      isCorruptedSrc: false,
+    }
+  }
+
+  const light =
+    validCandidates.find((c) => c.themeHint === 'light') ?? validCandidates[0]!
+  const dark =
+    validCandidates.find((c) => c.themeHint === 'dark' && c !== light) ??
+    validCandidates.find((c) => c !== light)
+
+  return {
+    src: light.src,
+    darkSrc: dark && dark.src !== light.src ? dark.src : undefined,
+    poster: light.poster,
+    darkPoster: dark?.poster,
+    ariaLabel: light.ariaLabel ?? dark?.ariaLabel,
+    autoPlay: light.autoPlay || Boolean(dark?.autoPlay),
+    loop: light.loop || Boolean(dark?.loop),
+    muted: light.muted || Boolean(dark?.muted),
+    playsInline: light.playsInline,
+    controls: light.controls,
+    isCorruptedSrc: false,
   }
 }

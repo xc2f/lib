@@ -135,6 +135,10 @@ const THEME_LABELS: Record<ThemePreference, string> = {
   dark: '主题：深色模式（点击切换）',
 }
 
+export function useTheme(): ThemeContextValue {
+  return React.useContext(ThemeContext)
+}
+
 export function ThemeToggle() {
   const { preference, cycleTheme, hydrated } = React.useContext(ThemeContext)
   const label = THEME_LABELS[preference]

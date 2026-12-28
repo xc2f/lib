@@ -4,12 +4,14 @@ import { AppWindow, ArrowUpRight, Globe, Maximize2, Pin, RotateCcw, X } from 'lu
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 
+import { useTheme } from '@/components/layout/ThemeProvider'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { cn } from '@/lib/utils'
 
 interface EmbedFrameViewProps {
   blockId?: string
   src: string
+  darkSrc?: string
   hostname?: string
   title?: string
   zhTitle?: string
@@ -166,6 +168,7 @@ export function EmbedLightboxModal({ src, title, onClose }: EmbedLightboxModalPr
 function EmbedFrameViewInner({
   blockId,
   src,
+  darkSrc,
   hostname,
   title,
   zhTitle,
@@ -174,6 +177,8 @@ function EmbedFrameViewInner({
   isAllowedHost,
   isCorruptedSrc,
 }: EmbedFrameViewProps) {
+  const { resolvedTheme } = useTheme()
+  const activeSrc = resolvedTheme === 'dark' && darkSrc ? darkSrc : src
   const pinnedCtx = useOptionalBlockPin()
   const initialHeight = clampFrameHeight(height)
   const [autoHeight, setAutoHeight] = React.useState<number | null>(null)
@@ -185,7 +190,7 @@ function EmbedFrameViewInner({
 
   const displayTitle = title || hostname || '交互式内容'
   const effectiveHeight = manualHeight ?? autoHeight ?? initialHeight
-  const canRenderIframe = Boolean(src && !isCorruptedSrc && isAllowedHost)
+  const canRenderIframe = Boolean(activeSrc && !isCorruptedSrc && isAllowedHost)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
 
   const handleTogglePin = () => {
@@ -196,7 +201,7 @@ function EmbedFrameViewInner({
       label: '交互',
       payload: {
         kind: 'embed',
-        src,
+        src: activeSrc,
         hostname: hostname ?? null,
         title: zhTitle ?? title ?? null,
         enTitle: enTitle ?? null,
@@ -220,7 +225,7 @@ function EmbedFrameViewInner({
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [canRenderIframe, src])
+  }, [canRenderIframe, activeSrc])
 
   const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
@@ -282,7 +287,7 @@ function EmbedFrameViewInner({
               {displayTitle}
             </span>
           </div>
-          {src && !isCorruptedSrc && (canRenderIframe || Boolean(blockId && pinnedCtx)) && (
+          {activeSrc && !isCorruptedSrc && (canRenderIframe || Boolean(blockId && pinnedCtx)) && (
             <div className="lib-print-hidden flex shrink-0 items-center gap-1">
               {manualHeight !== null && canRenderIframe && (
                 <button
@@ -330,7 +335,7 @@ function EmbedFrameViewInner({
           )}
         </div>
 
-        {isCorruptedSrc || !src ? (
+        {isCorruptedSrc || !activeSrc ? (
           <div className="flex flex-col items-center justify-center gap-1.5 bg-muted/25 px-4 py-8 text-center text-xs text-muted-foreground">
             <Globe className="h-5 w-5 opacity-55" strokeWidth={1.5} />
             <span>交互图表链接在导入时受损，请查看原文或重新导入该文章。</span>
@@ -339,8 +344,9 @@ function EmbedFrameViewInner({
           <>
             <div className="relative w-full bg-card">
               <iframe
+                key={activeSrc}
                 ref={iframeRef}
-                src={src}
+                src={activeSrc}
                 title={displayTitle}
                 loading="lazy"
                 referrerPolicy="no-referrer"
@@ -389,10 +395,10 @@ function EmbedFrameViewInner({
         ) : (
           <div className="flex flex-col items-center justify-center gap-2.5 bg-muted/25 px-4 py-8 text-center">
             <div className="text-xs text-muted-foreground">
-              该交互内容托管于外部站点（{hostname || src}），点击下方按钮在新窗口查看。
+              该交互内容托管于外部站点（{hostname || activeSrc}），点击下方按钮在新窗口查看。
             </div>
             <a
-              href={src}
+              href={activeSrc}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:border-foreground/15 hover:bg-muted/40"
@@ -406,7 +412,7 @@ function EmbedFrameViewInner({
 
       {fullscreen && canRenderIframe && (
         <EmbedLightboxModal
-          src={src}
+          src={activeSrc}
           title={displayTitle}
           onClose={handleCloseFullscreen}
         />

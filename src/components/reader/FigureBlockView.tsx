@@ -8,12 +8,14 @@ const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
+import { useTheme } from '@/components/layout/ThemeProvider'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { cn } from '@/lib/utils'
 
 interface FigureBlockViewProps {
   blockId?: string
   src: string
+  darkSrc?: string
   alt: string
   caption?: React.ReactNode
   secondaryCaption?: React.ReactNode
@@ -110,6 +112,7 @@ export function ImageLightbox({
 function FigureBlockViewInner({
   blockId,
   src,
+  darkSrc,
   alt,
   caption,
   secondaryCaption,
@@ -118,13 +121,15 @@ function FigureBlockViewInner({
   width,
   height,
 }: FigureBlockViewProps) {
+  const { resolvedTheme } = useTheme()
+  const activeSrc = resolvedTheme === 'dark' && darkSrc ? darkSrc : src
   const pinnedCtx = useOptionalBlockPin()
   const [zoomed, setZoomed] = React.useState(false)
   const [loadState, setLoadState] = React.useState<'loading' | 'loaded' | 'error'>('loading')
   const imgRef = React.useRef<HTMLImageElement | null>(null)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
   const hasDimensions = Boolean(width && height)
-  const isSvg = isSvgImageSrc(src)
+  const isSvg = isSvgImageSrc(activeSrc)
 
   useIsomorphicLayoutEffect(() => {
     const img = imgRef.current
@@ -133,7 +138,7 @@ function FigureBlockViewInner({
     } else {
       setLoadState('loading')
     }
-  }, [src])
+  }, [activeSrc])
 
   const isLoading = loadState === 'loading'
   const isError = loadState === 'error'
@@ -146,7 +151,7 @@ function FigureBlockViewInner({
       label: '插图',
       payload: {
         kind: 'figure',
-        src,
+        src: activeSrc,
         alt,
         captionText:
           captionText ?? (typeof caption === 'string' ? caption : null),
@@ -197,7 +202,7 @@ function FigureBlockViewInner({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={imgRef}
-              src={src}
+              src={activeSrc}
               alt={alt}
               width={width ?? undefined}
               height={height ?? undefined}
@@ -276,7 +281,7 @@ function FigureBlockViewInner({
 
       {zoomed && (
         <ImageLightbox
-          src={src}
+          src={activeSrc}
           alt={alt}
           caption={caption}
           secondaryCaption={secondaryCaption}
@@ -292,6 +297,7 @@ export const FigureBlockView = React.memo(FigureBlockViewInner)
 interface BilingualFigureViewProps {
   blockId?: string
   src: string
+  darkSrc?: string
   alt: string
   enAlt?: string
   zhCaptionNode?: React.ReactNode
@@ -303,6 +309,7 @@ interface BilingualFigureViewProps {
 export function BilingualFigureView({
   blockId,
   src,
+  darkSrc,
   alt,
   enAlt,
   zhCaptionNode,
@@ -332,6 +339,7 @@ export function BilingualFigureView({
     <FigureBlockView
       blockId={blockId}
       src={src}
+      darkSrc={darkSrc}
       alt={englishFirst && enAlt ? enAlt : alt}
       caption={primaryCaption}
       secondaryCaption={secondaryCaption}
