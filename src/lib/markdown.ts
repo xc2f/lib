@@ -305,6 +305,88 @@ export function parseStandaloneFigureMarkdown(
   }
 }
 
+export interface ResolvedStandaloneFigureBlock {
+  src: string
+  darkSrc?: string
+  alt: string
+  enAlt?: string
+  zhCaption?: string
+  enCaption?: string
+}
+
+/**
+ * Resolves a bilingual (or untranslated English-only) `biParagraph` block into a
+ * standalone figure descriptor so both translated and untranslated captioned figures
+ * render via `BilingualFigureView` with full figure pinning support.
+ */
+export function resolveStandaloneFigureBlock(
+  zh?: string | null,
+  en?: string | null,
+): ResolvedStandaloneFigureBlock | null {
+  const hasZh = Boolean(zh && zh.trim())
+  const hasEn = Boolean(en && en.trim())
+  const zhFig = hasZh ? parseStandaloneFigureMarkdown(zh) : null
+  const enFig = hasEn ? parseStandaloneFigureMarkdown(en) : null
+
+  if (
+    zhFig &&
+    (!hasEn ||
+      (enFig &&
+        enFig.src === zhFig.src &&
+        enFig.darkSrc === zhFig.darkSrc))
+  ) {
+    return {
+      src: zhFig.src,
+      darkSrc: zhFig.darkSrc ?? enFig?.darkSrc,
+      alt: zhFig.alt,
+      enAlt: enFig?.alt,
+      zhCaption: zhFig.caption,
+      enCaption: enFig?.caption,
+    }
+  }
+
+  if (!hasZh && enFig) {
+    return {
+      src: enFig.src,
+      darkSrc: enFig.darkSrc,
+      alt: enFig.alt,
+      enAlt: enFig.alt,
+      zhCaption: enFig.caption,
+      enCaption: undefined,
+    }
+  }
+
+  return null
+}
+
+/**
+ * Computes responsive width classes for `<FigureBlockView>` so viewBox-only SVGs
+ * without explicit width/height attributes do not collapse to 0px inside a `w-fit` wrapper.
+ */
+export function getFigureSizingClasses(params: {
+  isSvg: boolean
+  hasDimensions: boolean
+  isLoading: boolean
+}): { wrapperWidthClass: string; imageWidthClass: string } {
+  const { isSvg, hasDimensions, isLoading } = params
+  if (!hasDimensions && isLoading) {
+    return {
+      wrapperWidthClass: 'min-h-[200px] w-full sm:min-h-[260px]',
+      imageWidthClass: isSvg ? 'w-full' : 'w-auto',
+    }
+  }
+  if (isSvg && !hasDimensions) {
+    return {
+      wrapperWidthClass: 'w-full',
+      imageWidthClass: 'w-full',
+    }
+  }
+  return {
+    wrapperWidthClass: 'w-fit max-w-full',
+    imageWidthClass: 'w-auto',
+  }
+}
+
 /**
  * Extracts all normalized image URLs referenced in a Markdown snippet.
  */

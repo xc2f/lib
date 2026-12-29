@@ -31,7 +31,7 @@ import { parseFootnoteDefinition } from '@/lib/footnotes'
 import type { ReaderGlossaryTerm } from '@/lib/glossaryHighlight'
 import {
   getIframePairingKey,
-  parseStandaloneFigureMarkdown,
+  resolveStandaloneFigureBlock,
   parseStandaloneIframeMarkdown,
   parseStandaloneVideoMarkdown,
   stripDuplicateImagesFromMarkdown,
@@ -744,26 +744,21 @@ export function BiRendererClient({
               return
             }
 
-            const zhFig = parseStandaloneFigureMarkdown(block.zh)
-            const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
-            if (
-              zhFig &&
-              (!hasEn ||
-                (enFig &&
-                  enFig.src === zhFig.src &&
-                  enFig.darkSrc === zhFig.darkSrc))
-            ) {
+            const resolvedFig = resolveStandaloneFigureBlock(block.zh, hasEn ? block.en : null)
+            if (resolvedFig) {
               catalog.set(key, {
                 blockId: key,
                 kind: 'figure',
                 label: '插图',
                 payload: {
                   kind: 'figure',
-                  src: zhFig.src,
-                  alt: zhFig.alt,
-                  captionText: zhFig.caption ? stripInlineMarkdown(zhFig.caption) : null,
-                  secondaryCaptionText: enFig?.caption
-                    ? stripInlineMarkdown(enFig.caption)
+                  src: resolvedFig.src,
+                  alt: resolvedFig.alt,
+                  captionText: resolvedFig.zhCaption
+                    ? stripInlineMarkdown(resolvedFig.zhCaption)
+                    : null,
+                  secondaryCaptionText: resolvedFig.enCaption
+                    ? stripInlineMarkdown(resolvedFig.enCaption)
                     : null,
                 },
               })
@@ -1222,30 +1217,31 @@ export function BiRendererClient({
                 )
               }
 
-              const zhFig = parseStandaloneFigureMarkdown(block.zh)
-              const enFig = hasEn ? parseStandaloneFigureMarkdown(block.en) : null
-              if (
-                zhFig &&
-                (!hasEn ||
-                  (enFig &&
-                    enFig.src === zhFig.src &&
-                    enFig.darkSrc === zhFig.darkSrc))
-              ) {
+              const resolvedFig = resolveStandaloneFigureBlock(block.zh, hasEn ? block.en : null)
+              if (resolvedFig) {
                 return (
                   <BilingualFigureView
                     key={key}
                     blockId={key}
-                    src={zhFig.src}
-                    darkSrc={zhFig.darkSrc ?? enFig?.darkSrc}
-                    alt={zhFig.alt}
-                    enAlt={enFig?.alt}
-                    zhCaptionText={zhFig.caption ? stripInlineMarkdown(zhFig.caption) : null}
-                    enCaptionText={enFig?.caption ? stripInlineMarkdown(enFig.caption) : null}
+                    src={resolvedFig.src}
+                    darkSrc={resolvedFig.darkSrc}
+                    alt={resolvedFig.alt}
+                    enAlt={resolvedFig.enAlt}
+                    zhCaptionText={
+                      resolvedFig.zhCaption ? stripInlineMarkdown(resolvedFig.zhCaption) : null
+                    }
+                    enCaptionText={
+                      resolvedFig.enCaption ? stripInlineMarkdown(resolvedFig.enCaption) : null
+                    }
                     zhCaptionNode={
-                      zhFig.caption ? <InlineMarkdown content={zhFig.caption} inline /> : undefined
+                      resolvedFig.zhCaption ? (
+                        <InlineMarkdown content={resolvedFig.zhCaption} inline />
+                      ) : undefined
                     }
                     enCaptionNode={
-                      enFig?.caption ? <InlineMarkdown content={enFig.caption} inline /> : undefined
+                      resolvedFig.enCaption ? (
+                        <InlineMarkdown content={resolvedFig.enCaption} inline />
+                      ) : undefined
                     }
                   />
                 )

@@ -10,6 +10,7 @@ const useIsomorphicLayoutEffect =
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useTheme } from '@/components/layout/ThemeProvider'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
+import { getFigureSizingClasses } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
 interface FigureBlockViewProps {
@@ -90,7 +91,7 @@ export function ImageLightbox({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           'max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl',
-          isSvg && 'bg-[#f4f1ea] p-4',
+          isSvg && 'w-[min(92vw,960px)] bg-[#f4f1ea] p-4',
         )}
       />
       {(caption || secondaryCaption) && (
@@ -142,6 +143,11 @@ function FigureBlockViewInner({
 
   const isLoading = loadState === 'loading'
   const isError = loadState === 'error'
+  const { wrapperWidthClass, imageWidthClass } = getFigureSizingClasses({
+    isSvg,
+    hasDimensions,
+    isLoading,
+  })
 
   const handleTogglePin = () => {
     if (!blockId || !pinnedCtx) return
@@ -179,9 +185,7 @@ function FigureBlockViewInner({
           <div
             className={cn(
               'group relative mx-auto overflow-hidden rounded-xl',
-              !hasDimensions && isLoading
-                ? 'min-h-[200px] w-full sm:min-h-[260px]'
-                : 'w-fit max-w-full',
+              wrapperWidthClass,
               !isLoading &&
                 'ring-1 ring-border/75 shadow-[0_1px_2px_rgba(28,24,18,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]',
               !isLoading && isSvg && 'dark:bg-[#f4f1ea] dark:p-3',
@@ -218,7 +222,8 @@ function FigureBlockViewInner({
                 setZoomed(true)
               }}
               className={cn(
-                'block h-auto max-h-[540px] w-auto max-w-full object-contain transition-opacity duration-200 print:static print:opacity-100',
+                'block h-auto max-h-[540px] max-w-full object-contain transition-opacity duration-200 print:static print:opacity-100',
+                imageWidthClass,
                 isLoading
                   ? hasDimensions
                     ? 'pointer-events-none opacity-0'

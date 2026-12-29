@@ -6,8 +6,10 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 import {
+  getFigureSizingClasses,
   INLINE_MARKDOWN_TOKEN_RE,
   resolveInitialEmbedHeight,
+  resolveStandaloneFigureBlock,
   stripInlineMarkdown,
 } from '../src/lib/markdown.ts'
 import {
@@ -131,5 +133,46 @@ describe('Lib inline Markdown bracketed citation links', () => {
     assert.equal(resolveInitialEmbedHeight(440), 504)
     assert.equal(resolveInitialEmbedHeight(400), 464)
     assert.equal(resolveInitialEmbedHeight(2400), 2400)
+  })
+
+  it('resolves untranslated captioned figures so they render as pinnable FigureBlockView', () => {
+    const resolved = resolveStandaloneFigureBlock(
+      '',
+      '![](https://cdn.example.com/Fig1_Desktopv1_s2.svg)\n*Mark Belan/Quanta Magazine*',
+    )
+    assert.ok(resolved)
+    assert.equal(resolved.src, 'https://cdn.example.com/Fig1_Desktopv1_s2.svg')
+    assert.equal(resolved.zhCaption, 'Mark Belan/Quanta Magazine')
+    assert.equal(resolved.enCaption, undefined)
+
+    // Bilingual captioned figure preserves both zh and en captions
+    const bilingual = resolveStandaloneFigureBlock(
+      '![](https://cdn.example.com/Fig1.svg)\n*图注中文*',
+      '![](https://cdn.example.com/Fig1.svg)\n*Figure caption*',
+    )
+    assert.ok(bilingual)
+    assert.equal(bilingual.zhCaption, '图注中文')
+    assert.equal(bilingual.enCaption, 'Figure caption')
+
+    // Non-figure prose returns null
+    assert.equal(resolveStandaloneFigureBlock('', 'Just a normal paragraph.'), null)
+  })
+
+  it('uses w-full sizing for viewBox-only SVGs without explicit dimensions to prevent w-fit collapse', () => {
+    const svgLoaded = getFigureSizingClasses({
+      isSvg: true,
+      hasDimensions: false,
+      isLoading: false,
+    })
+    assert.equal(svgLoaded.wrapperWidthClass, 'w-full')
+    assert.equal(svgLoaded.imageWidthClass, 'w-full')
+
+    const rasterLoaded = getFigureSizingClasses({
+      isSvg: false,
+      hasDimensions: false,
+      isLoading: false,
+    })
+    assert.equal(rasterLoaded.wrapperWidthClass, 'w-fit max-w-full')
+    assert.equal(rasterLoaded.imageWidthClass, 'w-auto')
   })
 })
