@@ -21,8 +21,7 @@ export function DifficultyIndicator({ level, className }: DifficultyIndicatorPro
     <span
       title={`阅读难度：${meta.label} (${meta.enLabel})`}
       className={cn(
-        'inline-flex items-center gap-1.5 text-xs',
-        level === 'deep' ? 'text-foreground/90 font-medium' : 'text-muted-foreground',
+        'inline-flex items-center gap-1.5 text-xs text-muted-foreground',
         className,
       )}
     >
@@ -56,7 +55,7 @@ export function DifficultyIndicator({ level, className }: DifficultyIndicatorPro
           width="2.5"
           height="9.5"
           rx="0.6"
-          className={filled >= 3 ? 'fill-foreground/85' : 'fill-border'}
+          className={filled >= 3 ? 'fill-foreground/80' : 'fill-border'}
         />
       </svg>
       <span>{meta.label}</span>
