@@ -76,7 +76,9 @@ function renderSimpleInline(
     if (codeTicks && codeBody !== undefined) {
       nodes.push(<code key={keyIdx++}>{codeBody.trim()}</code>)
     } else if (footnoteId !== undefined) {
-      const fnNum = footnoteNumbers?.[footnoteId]
+      const isLineStartDef =
+        matchIndex === 0 && text[matchIndex + match[0].length] === ':'
+      const fnNum = !isLineStartDef ? footnoteNumbers?.[footnoteId] : undefined
       if (fnNum !== undefined) {
         nodes.push(<FootnoteRefLink key={keyIdx++} id={footnoteId} number={fnNum} />)
       } else {
@@ -157,12 +159,19 @@ function replaceKnownFootnoteRefs(
   footnoteNumbers?: Record<string, number>,
 ): string {
   if (!footnoteNumbers || !markdown.includes('[^')) return markdown
-  return markdown.replace(/(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)/g, (full, ticks, _body, fnId) => {
-    if (ticks) return full
-    const num = fnId ? footnoteNumbers[fnId] : undefined
-    if (num === undefined) return full
-    return `[[^${num}]](#fn-${fnId})`
-  })
+  return markdown.replace(
+    /(`+)([^`]+?)\1|\[\^([^\s\]]+)\]/g,
+    (full, ticks, _body, fnId, offset: number, source: string) => {
+      if (ticks) return full
+      const isLineStartDef =
+        (offset === 0 || source[offset - 1] === '\n') &&
+        source[offset + full.length] === ':'
+      if (isLineStartDef) return full
+      const num = fnId ? footnoteNumbers[fnId] : undefined
+      if (num === undefined) return full
+      return `[[^${num}]](#fn-${fnId})`
+    },
+  )
 }
 
 export function InlineMarkdown({

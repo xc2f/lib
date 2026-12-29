@@ -1,7 +1,7 @@
 import type { ContentBlock } from '@/types/cms'
 
 const FOOTNOTE_DEF_RE = /^\[\^([^\s\]]+)\]:\s*([\s\S]+)$/
-const FOOTNOTE_REF_RE = /\[\^([^\s\]]+)\](?!:)/g
+const FOOTNOTE_REF_RE = /\[\^([^\s\]]+)\]/g
 
 export interface ParsedFootnoteDef {
   id: string
@@ -66,6 +66,15 @@ export function resolveFootnoteNumbers(blocks: ContentBlock[]): Record<string, n
       scanRefs(block.zh)
       scanRefs(block.en)
     }
+  }
+
+  // Second pass: scan nested citations inside footnote definitions
+  for (const block of blocks) {
+    if (block.blockType !== 'biParagraph') continue
+    const zhDef = parseFootnoteDefinition(block.zh)
+    const enDef = parseFootnoteDefinition(block.en)
+    if (zhDef) scanRefs(zhDef.body)
+    if (enDef) scanRefs(enDef.body)
   }
 
   for (const id of definitionOrder) {

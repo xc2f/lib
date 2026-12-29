@@ -233,15 +233,14 @@ export function FootnotePreviewProvider({
       ? (entry.en ?? entry.zh)
       : (entry.zh ?? entry.en)
     : undefined
+  const hasDistinctBilingual = Boolean(
+    entry?.zh && entry?.en && entry.zh.trim() !== entry.en.trim(),
+  )
   const secondaryText =
-    entry && showBoth
+    entry && showBoth && hasDistinctBilingual
       ? englishFirst
-        ? entry.en
-          ? entry.zh
-          : undefined
-        : entry.zh
-          ? entry.en
-          : undefined
+        ? entry.zh
+        : entry.en
       : undefined
 
   return (

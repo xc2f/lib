@@ -13,6 +13,7 @@ import {
   resolveStandaloneFigureBlock,
   stripInlineMarkdown,
 } from '../src/lib/markdown.ts'
+import { resolveFootnoteNumbers } from '../src/lib/footnotes.ts'
 import {
   pauseOtherAudioElements,
   rehypeAudioTableColspan,
@@ -189,5 +190,30 @@ describe('Lib inline Markdown bracketed citation links', () => {
     const matches = [...input.matchAll(INLINE_MARKDOWN_TOKEN_RE)]
     assert.equal(matches.length, 1)
     assert.equal(matches[0]?.[6], 'https://distill.pub/2021/understanding-gnns')
+  })
+
+  it('parses links with Turndown-escaped square brackets like [\\[HTML\\]](url)', () => {
+    const input = 'Graph Kernels [\\[HTML\\]](http://jmlr.org/papers/v11/vishwanathan10a.html)'
+    const matches = [...input.matchAll(INLINE_MARKDOWN_TOKEN_RE)]
+    assert.equal(matches.length, 1)
+    assert.equal(matches[0]?.[4], '\\[HTML\\]')
+    assert.equal(matches[0]?.[5], 'http://jmlr.org/papers/v11/vishwanathan10a.html')
+  })
+
+  it('recognizes inline footnote refs immediately followed by a colon and refs nested inside footnotes', () => {
+    const inlineInput = '- SortPool[^cite-sortpool]: Sort vertices of the graph.'
+    const matches = [...inlineInput.matchAll(INLINE_MARKDOWN_TOKEN_RE)]
+    assert.equal(matches.length, 1)
+    assert.equal(matches[0]?.[3], 'cite-sortpool')
+
+    const numbers = resolveFootnoteNumbers([
+      { blockType: 'biParagraph', zh: '', en: 'Intro[^fn-1] and SortPool[^cite-sortpool]: pooling.' },
+      { blockType: 'biParagraph', zh: '', en: '[^fn-1]: See also[^cite-patchysan].' },
+      { blockType: 'biParagraph', zh: '', en: '[^cite-patchysan]: Learning CNNs for Graphs.' },
+      { blockType: 'biParagraph', zh: '', en: '[^cite-sortpool]: SortPool paper.' },
+    ])
+    assert.equal(numbers['fn-1'], 1)
+    assert.equal(numbers['cite-sortpool'], 2)
+    assert.equal(numbers['cite-patchysan'], 3)
   })
 })

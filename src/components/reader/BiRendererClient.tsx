@@ -479,7 +479,8 @@ function FootnoteBlockView({
   const showBoth = mode === 'zh-en' || mode === 'en-zh'
 
   const primary = englishFirst ? (enNode ?? zhNode) : (zhNode ?? enNode)
-  const secondary = showBoth ? (englishFirst ? zhNode : enNode) : undefined
+  const secondary =
+    showBoth && zhNode && enNode ? (englishFirst ? zhNode : enNode) : undefined
 
   return (
     <>
@@ -546,8 +547,10 @@ export function BiRendererClient({
   }, [blocks, footnoteNumbers])
 
   const renderFootnoteBody = React.useCallback(
-    (content: string) => <InlineMarkdown content={content} inline />,
-    [],
+    (content: string) => (
+      <InlineMarkdown content={content} inline footnoteNumbers={footnoteNumbers} />
+    ),
+    [footnoteNumbers],
   )
 
   const [mounted, setMounted] = React.useState(false)
@@ -1145,6 +1148,9 @@ export function BiRendererClient({
                 )
               const prevIsHeading = prevBlock?.blockType === 'biHeading'
               const fnNum = footnoteNumbers?.[fnId] ?? 1
+              const hasDistinctEnFn = Boolean(
+                enFnDef && (!zhFnDef || enFnDef.body.trim() !== zhFnDef.body.trim()),
+              )
               return (
                 <FootnoteBlockView
                   key={key}
@@ -1155,12 +1161,20 @@ export function BiRendererClient({
                   showGroupHeading={!prevIsHeading}
                   zhNode={
                     zhFnDef ? (
-                      <InlineMarkdown content={zhFnDef.body} inline />
+                      <InlineMarkdown
+                        content={zhFnDef.body}
+                        inline
+                        footnoteNumbers={footnoteNumbers}
+                      />
                     ) : undefined
                   }
                   enNode={
-                    enFnDef ? (
-                      <InlineMarkdown content={enFnDef.body} inline />
+                    hasDistinctEnFn && enFnDef ? (
+                      <InlineMarkdown
+                        content={enFnDef.body}
+                        inline
+                        footnoteNumbers={footnoteNumbers}
+                      />
                     ) : undefined
                   }
                 />
