@@ -1,5 +1,8 @@
-import { escapeRegExp } from '@/lib/utils'
 import type { ContentBlock, LibDomain, LibGlossary } from '@/types/cms'
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
 export interface ReaderGlossaryTerm {
   id: string
@@ -133,6 +136,23 @@ function buildVariantSpecs(terms: ReaderGlossaryTerm[]): TermVariantSpec[] {
 }
 
 /**
+ * Whether a glossary enTerm is a single plain English word (e.g. "uniform", "normal", "view")
+ * rather than a multi-word phrase or uppercase acronym (e.g. "MCP", "GPU", "BRDF").
+ * Single plain words are prone to polysemy across general prose, so in translated entries
+ * we require the Chinese translation to actually mention the corresponding Chinese term.
+ */
+function isAmbiguousSingleWordTerm(enTerm: string): boolean {
+  const trimmed = enTerm.trim()
+  return /^[a-z]{3,}$/i.test(trimmed) && !isStrictCaseAcronym(trimmed)
+}
+
+function extractPrimaryChineseTerm(zhTerm: string): string {
+  return zhTerm
+    .replace(/\s*[（(][^（）()]+[）)]\s*/g, '')
+    .trim()
+}
+
+/**
  * Server-side pre-filter: returns only the same-domain English glossary terms
  * that actually appear in this entry's English paragraph/callout blocks,
  * sorted longest-first for deterministic matching.
@@ -144,18 +164,22 @@ export function filterEntryGlossaryTerms(
   if (!terms.length || !blocks.length) return []
 
   const englishChunks: string[] = []
+  const chineseChunks: string[] = []
   for (const block of blocks) {
-    if (
-      (block.blockType === 'biParagraph' || block.blockType === 'callout') &&
-      block.en &&
-      block.en.trim()
-    ) {
-      englishChunks.push(stripNonProseMarkdown(block.en))
+    if (block.blockType === 'biParagraph' || block.blockType === 'callout') {
+      if (block.en && block.en.trim()) {
+        englishChunks.push(stripNonProseMarkdown(block.en))
+      }
+      if (block.zh && block.zh.trim() && /[\u4e00-\u9fff]/.test(block.zh)) {
+        chineseChunks.push(block.zh)
+      }
     }
   }
   if (englishChunks.length === 0) return []
 
   const combinedEnglish = englishChunks.join('\n')
+  const combinedChinese = chineseChunks.join('\n')
+  const hasChineseTranslation = combinedChinese.length > 0
 
   const deduped = new Map<string, ReaderGlossaryTerm>()
   for (const term of terms) {
@@ -188,9 +212,24 @@ export function filterEntryGlossaryTerms(
       const regex = new RegExp(pattern, strictCase ? '' : 'i')
       return regex.test(combinedEnglish)
     })
-    if (hit) {
-      matched.push(candidate)
+    if (!hit) continue
+
+    if (
+      hasChineseTranslation &&
+      !candidate.keepOriginal &&
+      isAmbiguousSingleWordTerm(candidate.enTerm)
+    ) {
+      const primaryZh = extractPrimaryChineseTerm(candidate.zhTerm)
+      if (
+        primaryZh &&
+        /[\u4e00-\u9fff]/.test(primaryZh) &&
+        !combinedChinese.includes(primaryZh)
+      ) {
+        continue
+      }
     }
+
+    matched.push(candidate)
   }
 
   return matched
