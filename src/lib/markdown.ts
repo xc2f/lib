@@ -359,6 +359,25 @@ export function stripDuplicateImagesFromMarkdown(
     .trim()
 }
 
+export const DEFAULT_EMBED_FRAME_HEIGHT = 600
+export const MIN_EMBED_FRAME_HEIGHT = 120
+export const MAX_EMBED_FRAME_HEIGHT = 2400
+const EXPLICIT_EMBED_HEIGHT_BUFFER_PX = 64
+
+/**
+ * Resolves the initial display height for an embedded `<iframe>`.
+ * Author-provided heights are typically tuned for wider blog layouts (840–960px),
+ * so adding a modest buffer prevents narrow vertical scrollbars caused by 1–2
+ * wrapped caption lines inside Lib's 760px reading column.
+ */
+export function resolveInitialEmbedHeight(height?: number): number {
+  if (!height || !Number.isFinite(height)) return DEFAULT_EMBED_FRAME_HEIGHT
+  return Math.min(
+    MAX_EMBED_FRAME_HEIGHT,
+    Math.max(MIN_EMBED_FRAME_HEIGHT, Math.round(height) + EXPLICIT_EMBED_HEIGHT_BUFFER_PX),
+  )
+}
+
 export interface ParsedStandaloneIframe {
   src: string
   hostname?: string

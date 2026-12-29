@@ -8,7 +8,11 @@ import { FigureBlockView, ImageLightbox } from '@/components/reader/FigureBlockV
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 import { observeNearViewport } from '@/lib/lazyViewport'
 import { stripInlinePlaceholderImages } from '@/lib/markdown'
-import { rehypeAudioTableColspan, remarkSafeAudio } from '@/lib/markdownAudio'
+import {
+  pauseOtherAudioElements,
+  rehypeAudioTableColspan,
+  remarkSafeAudio,
+} from '@/lib/markdownAudio'
 import { cn } from '@/lib/utils'
 
 interface ClientRichMarkdownProps {
@@ -216,6 +220,7 @@ const AudioComponent: Components['audio'] = ({
   src,
   preload,
   className,
+  onPlay,
   ...props
 }) => {
   if (!src || typeof src !== 'string') return null
@@ -224,6 +229,15 @@ const AudioComponent: Components['audio'] = ({
       controls
       preload={preload ?? 'none'}
       src={src}
+      onPlay={(e) => {
+        onPlay?.(e)
+        if (typeof document !== 'undefined') {
+          pauseOtherAudioElements(
+            e.currentTarget,
+            document.querySelectorAll('audio'),
+          )
+        }
+      }}
       className={cn('my-1 block h-9 w-full min-w-[200px] max-w-full rounded-lg', className)}
       {...props}
     />

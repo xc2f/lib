@@ -201,3 +201,23 @@ export function rehypeAudioTableColspan() {
     transformAudioTableColspan(tree)
   }
 }
+
+export interface PausableMediaElement {
+  paused: boolean
+  pause: () => void
+}
+
+/**
+ * Pauses all other currently playing `<audio>` elements (across both main prose
+ * and pinned cards) when a new audio player starts playing.
+ */
+export function pauseOtherAudioElements(
+  current: PausableMediaElement,
+  audioElements: Iterable<PausableMediaElement>,
+): void {
+  for (const el of audioElements) {
+    if (el !== current && !el.paused) {
+      el.pause()
+    }
+  }
+}

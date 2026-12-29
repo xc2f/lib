@@ -5,8 +5,16 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { INLINE_MARKDOWN_TOKEN_RE, stripInlineMarkdown } from '../src/lib/markdown.ts'
-import { rehypeAudioTableColspan, remarkSafeAudio } from '../src/lib/markdownAudio.ts'
+import {
+  INLINE_MARKDOWN_TOKEN_RE,
+  resolveInitialEmbedHeight,
+  stripInlineMarkdown,
+} from '../src/lib/markdown.ts'
+import {
+  pauseOtherAudioElements,
+  rehypeAudioTableColspan,
+  remarkSafeAudio,
+} from '../src/lib/markdownAudio.ts'
 
 function renderMarkdown(md: string): string {
   return renderToStaticMarkup(
@@ -81,6 +89,27 @@ describe('Lib reader Markdown audio & table rendering', () => {
     assert.doesNotMatch(html, /colSpan/)
     assert.match(html, /<tr><td>Phonon 4\.5M<\/td><td><\/td><\/tr>/)
   })
+
+  it('pauses other playing audio elements without pausing the active one', () => {
+    const pausedCalls: string[] = []
+    const makeAudio = (id: string, paused: boolean) => ({
+      paused,
+      pause() {
+        this.paused = true
+        pausedCalls.push(id)
+      },
+    })
+
+    const active = makeAudio('active', false)
+    const playingOther = makeAudio('playing-other', false)
+    const alreadyPaused = makeAudio('already-paused', true)
+
+    pauseOtherAudioElements(active, [active, playingOther, alreadyPaused])
+
+    assert.deepEqual(pausedCalls, ['playing-other'])
+    assert.equal(active.paused, false)
+    assert.equal(playingOther.paused, true)
+  })
 })
 
 describe('Lib inline Markdown bracketed citation links', () => {
@@ -95,5 +124,12 @@ describe('Lib inline Markdown bracketed citation links', () => {
       stripInlineMarkdown(input),
       'inspired by [Orsini, 2026].',
     )
+  })
+
+  it('adds a vertical buffer to explicit iframe heights to avoid minor scrollbars in narrower columns', () => {
+    assert.equal(resolveInitialEmbedHeight(undefined), 600)
+    assert.equal(resolveInitialEmbedHeight(440), 504)
+    assert.equal(resolveInitialEmbedHeight(400), 464)
+    assert.equal(resolveInitialEmbedHeight(2400), 2400)
   })
 })

@@ -6,6 +6,12 @@ import { createPortal } from 'react-dom'
 
 import { useTheme } from '@/components/layout/ThemeProvider'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
+import {
+  DEFAULT_EMBED_FRAME_HEIGHT,
+  MAX_EMBED_FRAME_HEIGHT,
+  MIN_EMBED_FRAME_HEIGHT,
+  resolveInitialEmbedHeight,
+} from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
 interface EmbedFrameViewProps {
@@ -21,9 +27,9 @@ interface EmbedFrameViewProps {
   isCorruptedSrc: boolean
 }
 
-const DEFAULT_FRAME_HEIGHT = 600
-const MIN_FRAME_HEIGHT = 120
-const MAX_FRAME_HEIGHT = 2400
+const DEFAULT_FRAME_HEIGHT = DEFAULT_EMBED_FRAME_HEIGHT
+const MIN_FRAME_HEIGHT = MIN_EMBED_FRAME_HEIGHT
+const MAX_FRAME_HEIGHT = MAX_EMBED_FRAME_HEIGHT
 const DESKTOP_REF_WIDTH = 680
 const MIN_SCALED_HEIGHT = 160
 
@@ -182,7 +188,7 @@ function EmbedFrameViewInner({
   const { resolvedTheme } = useTheme()
   const activeSrc = resolvedTheme === 'dark' && darkSrc ? darkSrc : src
   const pinnedCtx = useOptionalBlockPin()
-  const initialHeight = clampFrameHeight(height)
+  const initialHeight = resolveInitialEmbedHeight(height)
   const [autoHeight, setAutoHeight] = React.useState<number | null>(null)
   const [manualHeight, setManualHeight] = React.useState<number | null>(null)
   const [containerWidth, setContainerWidth] = React.useState<number | null>(null)
