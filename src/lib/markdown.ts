@@ -223,6 +223,19 @@ function normalizeMarkdownImageSrc(rawSrc: string): string {
   return trimmed
 }
 
+function extractImageStemWithoutHash(url: string): string | null {
+  try {
+    const pathname = new URL(url, 'https://placeholder.local').pathname
+    const base = decodeURIComponent(pathname.split('/').filter(Boolean).pop() ?? '')
+    if (!base) return null
+    const noExt = base.replace(/\.[^.]+$/, '')
+    // Strip trailing 16-hex R2 mirror content hash if present
+    return noExt.replace(/-[0-9a-f]{16}$/i, '').toLowerCase() || null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Parses a standalone Markdown figure block — supporting both plain `![alt](src)`
  * and link-wrapped `[![alt](src)](href)` images, with an optional italic/bold caption.
@@ -271,7 +284,12 @@ export function parseStandaloneFigureMarkdown(
   const is2Dark = URL_DARK_THEME_HINT_RE.test(src2)
 
   const hasExplicitThemePair = (is1Light && is2Dark) || (is1Dark && is2Light)
-  const hasMatchingAltPair = cleanAlt1.length > 0 && cleanAlt1 === cleanAlt2
+  const stem1 = extractImageStemWithoutHash(src1)
+  const stem2 = extractImageStemWithoutHash(src2)
+  // Only infer a light/dark pair from identical alt text when filenames also share the same stem
+  // (avoids merging distinct side-by-side diagrams that reuse the article title as alt, e.g. WordPress)
+  const hasMatchingAltPair =
+    cleanAlt1.length > 0 && cleanAlt1 === cleanAlt2 && Boolean(stem1 && stem1 === stem2)
   if (!hasExplicitThemePair && !hasMatchingAltPair) return null
 
   const swapOrder = is1Dark && !is2Dark
@@ -487,12 +505,23 @@ export function parseStandaloneIframeMarkdown(
         isCorruptedSrc: true,
       }
     }
+    let normalizedSrc = parsed.toString()
+    const host = parsed.hostname.toLowerCase()
+    if (
+      (host === 'desmos.com' || host === 'www.desmos.com') &&
+      /^\/(?:calculator|geometry|3d)\/[^/]+/i.test(parsed.pathname) &&
+      !parsed.searchParams.has('embed')
+    ) {
+      normalizedSrc = parsed.search
+        ? `${parsed.origin}${parsed.pathname}${parsed.search}&embed${parsed.hash}`
+        : `${parsed.origin}${parsed.pathname}?embed${parsed.hash}`
+    }
     return {
-      src: parsed.toString(),
+      src: normalizedSrc,
       hostname: parsed.hostname,
       title,
       height,
-      themeHint: detectElementThemeHint(attrs, parsed.toString()),
+      themeHint: detectElementThemeHint(attrs, normalizedSrc),
       isAllowedHost: isAllowedEmbedHost(parsed.hostname),
       isCorruptedSrc: false,
     }
