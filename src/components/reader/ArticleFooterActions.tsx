@@ -17,6 +17,7 @@ interface ArticleFooterActionsProps {
   slug: string
   seriesTitle?: string
   originalAuthor?: string | null
+  originalOnly?: boolean
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -45,6 +46,7 @@ export function ArticleFooterActions({
   slug,
   seriesTitle,
   originalAuthor,
+  originalOnly = false,
 }: ArticleFooterActionsProps) {
   const { mode } = useBilingualMode()
   const [copiedCite, setCopiedCite] = React.useState(false)
@@ -114,7 +116,9 @@ export function ArticleFooterActions({
 
   const feedbackHref = React.useMemo(() => {
     const fullTitle = seriesTitle ? `${seriesTitle} · ${title}` : title
-    const subject = `Lib 文库译文勘误：${fullTitle}`
+    const subject = originalOnly
+      ? `Lib 文库内容勘误：${fullTitle}`
+      : `Lib 文库译文勘误：${fullTitle}`
     const body = [
       `文章/章节：${fullTitle}`,
       `标识：${slug}`,
@@ -125,7 +129,7 @@ export function ArticleFooterActions({
       '',
     ].join('\n')
     return `mailto:lib@xc2f.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-  }, [seriesTitle, title, slug])
+  }, [seriesTitle, title, slug, originalOnly])
 
   return (
     <div
@@ -174,7 +178,7 @@ export function ArticleFooterActions({
         className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-muted/65 hover:text-foreground"
       >
         <MessageSquareWarning className="h-3.5 w-3.5 opacity-75" strokeWidth={1.75} />
-        <span>译文勘误</span>
+        <span>{originalOnly ? '内容勘误' : '译文勘误'}</span>
       </a>
       </div>
     </div>

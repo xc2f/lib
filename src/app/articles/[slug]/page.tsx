@@ -204,6 +204,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
             title={entry.title}
             slug={entry.slug}
             originalAuthor={entry.sourceMeta?.author}
+            originalOnly={originalOnly}
           />
 
           {relatedArticles.length > 0 && (

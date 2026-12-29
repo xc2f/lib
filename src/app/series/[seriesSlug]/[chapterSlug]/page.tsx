@@ -241,6 +241,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             slug={entry.slug}
             seriesTitle={series.title}
             originalAuthor={entry.sourceMeta?.author}
+            originalOnly={originalOnly}
           />
 
           {/* Mandatory Prev / Next Chapter Navigation */}

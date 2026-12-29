@@ -153,6 +153,9 @@ export function normalizeLatexDelimiters(
   return text
 }
 
+export const INLINE_MARKDOWN_TOKEN_RE =
+  /(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)|\[([^\[\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~$])/g
+
 /**
  * Strips inline Markdown syntax (code ticks, emphasis, links) for plain-text
  * surfaces like Table of Contents labels and `aria-label` attributes.
@@ -161,7 +164,7 @@ export function stripInlineMarkdown(input: string): string {
   if (!input) return ''
   return normalizeMarkdownEmphasis(input)
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\[\]]+)\]\([^)]+\)/g, '$1')
     .replace(/(`+)([\s\S]*?)\1/g, (_m, _ticks, code: string) => code.trim())
     .replace(/(\*{1,3}|~~)(.+?)\1/g, '$2')
     .replace(/\\([\\`*_{}[\]()#+\-.!])/g, '$1')

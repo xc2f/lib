@@ -47,8 +47,9 @@
 - `prerequisites` 支持 Payload 三种链接模式：`linkType: 'reference' | 'custom' | 'none'`，关联文档位于 `reference: { relationTo, value }`；`getSeriesBySlug` 与 `getEntryBySlug` 需保持 `depth: 2` 以解析章节所属专题 `series.slug`。
 - 搜索接口 `src/app/api/search/route.ts` 代理至主站 CMS `/api/lib/search`（`searchLibCms`）；全局搜索弹窗可通过 `src/components/search/events.ts` 导出的 `openGlobalSearch(query)` 触发。
 
-## 验证命令
+## 回归测试与验证命令
 
-- 修改 TypeScript/TSX 后务必运行 `pnpm typecheck` 确认零报错。
+- **修复前先补回归测试**：修复 Markdown 解析、富媒体（图片/视频/音频/iframe）、表格、公式、链接或数据转换等渲染缺陷前，务必先在 `tests/*.test.ts` 中添加可复现该问题的测试用例（必要时将纯逻辑抽离至 `src/lib/` 以便直测），再实施修复并运行 `pnpm test` 确认全部通过，避免后续改动导致已修复问题回退。
+- 修改 TypeScript/TSX 后务必运行 `pnpm test` 与 `pnpm typecheck` 确认零报错。
 - 涉及构建或 Workers 适配改动时运行 `pnpm cf:build` 验证打包产物。
 - 注意：项目未初始化 ESLint 交互配置，不要无交互运行 `pnpm lint`（会卡在配置提示）。

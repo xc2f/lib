@@ -8,6 +8,7 @@ import { FigureBlockView, ImageLightbox } from '@/components/reader/FigureBlockV
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 import { observeNearViewport } from '@/lib/lazyViewport'
 import { stripInlinePlaceholderImages } from '@/lib/markdown'
+import { rehypeAudioTableColspan, remarkSafeAudio } from '@/lib/markdownAudio'
 import { cn } from '@/lib/utils'
 
 interface ClientRichMarkdownProps {
@@ -210,10 +211,30 @@ const TableComponent: Components['table'] = ({
   </div>
 )
 
+const AudioComponent: Components['audio'] = ({
+  node: _node,
+  src,
+  preload,
+  className,
+  ...props
+}) => {
+  if (!src || typeof src !== 'string') return null
+  return (
+    <audio
+      controls
+      preload={preload ?? 'none'}
+      src={src}
+      className={cn('my-1 block h-9 w-full min-w-[200px] max-w-full rounded-lg', className)}
+      {...props}
+    />
+  )
+}
+
 const INLINE_COMPONENTS: Components = {
   p: ({ children }) => <>{children}</>,
   a: AnchorComponent,
   img: ImageComponent,
+  audio: AudioComponent,
 }
 
 const BLOCK_COMPONENTS: Components = {
@@ -221,6 +242,7 @@ const BLOCK_COMPONENTS: Components = {
   a: AnchorComponent,
   img: ImageComponent,
   table: TableComponent,
+  audio: AudioComponent,
 }
 
 const MATH_DELIM_RE = /\$\$[\s\S]+?\$\$|(?<!\\)(?:\\\\)*\$[^$\n]+?(?<!\\)\$/
@@ -318,15 +340,25 @@ function ClientRichMarkdownInner({
       remarkMath,
     } = runtime
     return hasMath && remarkMath
-      ? [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough, remarkMath]
-      : [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough]
+      ? [
+          remarkGfm,
+          remarkCjkFriendly,
+          remarkCjkFriendlyGfmStrikethrough,
+          remarkMath,
+          remarkSafeAudio,
+        ]
+      : [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough, remarkSafeAudio]
   }, [runtime, hasMath])
 
   const rehypePlugins = React.useMemo(() => {
-    if (!runtime || !hasMath || !runtime.rehypeKatex) return undefined
-    return [
-      [runtime.rehypeKatex, { throwOnError: false, strict: false }],
-    ] as React.ComponentProps<typeof runtime.ReactMarkdown>['rehypePlugins']
+    if (!runtime) return undefined
+    const plugins: NonNullable<
+      React.ComponentProps<typeof runtime.ReactMarkdown>['rehypePlugins']
+    > = [rehypeAudioTableColspan]
+    if (hasMath && runtime.rehypeKatex) {
+      plugins.push([runtime.rehypeKatex, { throwOnError: false, strict: false }])
+    }
+    return plugins
   }, [runtime, hasMath])
 
   if (!runtime) {
