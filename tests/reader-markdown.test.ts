@@ -8,6 +8,7 @@ import remarkGfm from 'remark-gfm'
 import {
   getFigureSizingClasses,
   INLINE_MARKDOWN_TOKEN_RE,
+  normalizeLatexDelimiters,
   resolveInitialEmbedHeight,
   resolveStandaloneFigureBlock,
   stripInlineMarkdown,
@@ -174,5 +175,19 @@ describe('Lib inline Markdown bracketed citation links', () => {
     })
     assert.equal(rasterLoaded.wrapperWidthClass, 'w-fit max-w-full')
     assert.equal(rasterLoaded.imageWidthClass, 'w-auto')
+  })
+
+  it('does not treat Turndown-escaped bracketed link labels like \\[HTML\\], \\[PDF\\], or \\[link\\] as display math', () => {
+    const input =
+      'Graph Kernels [\\[HTML\\]](http://jmlr.org/papers/v11/vishwanathan10a.html) · [\\[PDF\\]](https://example.com/a.pdf) · [\\[link\\]](https://doi.org/10.1145/123)'
+    const out = normalizeLatexDelimiters(input)
+    assert.equal(out, input)
+  })
+
+  it('excludes closing curly braces from bare URL matching in BibTeX-like text', () => {
+    const input = 'note = {https://distill.pub/2021/understanding-gnns},'
+    const matches = [...input.matchAll(INLINE_MARKDOWN_TOKEN_RE)]
+    assert.equal(matches.length, 1)
+    assert.equal(matches[0]?.[6], 'https://distill.pub/2021/understanding-gnns')
   })
 })

@@ -111,7 +111,9 @@ export function normalizeLatexDelimiters(
     .replace(/\$\$[\s\S]*?\$\$/g, (match) => stash(match))
 
   const isEscapedNonMathBracket = (trimmed: string): boolean =>
-    /\]\((?:#|https?:\/\/|\/)/i.test(trimmed) || /^\d+(?:\s*[,–-]\s*\d+)*$/.test(trimmed)
+    /\]\((?:#|https?:\/\/|\/)/i.test(trimmed) ||
+    /^\d+(?:\s*[,–-]\s*\d+)*$/.test(trimmed) ||
+    /^[A-Za-z][A-Za-z0-9\s.-]{1,31}$/.test(trimmed)
 
   text = text.replace(/(?<!\\)\\\\\[([\s\S]*?)(?<!\\)\\\\\]/g, (full, inner: string) => {
     const trimmed = inner.trim()
@@ -154,7 +156,7 @@ export function normalizeLatexDelimiters(
 }
 
 export const INLINE_MARKDOWN_TOKEN_RE =
-  /(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)|\[([^\[\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~$])/g
+  /(`+)([^`]+?)\1|\[\^([^\s\]]+)\](?!:)|\[([^\[\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]{}"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~$])/g
 
 /**
  * Strips inline Markdown syntax (code ticks, emphasis, links) for plain-text

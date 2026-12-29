@@ -367,6 +367,13 @@ html[data-mobile-dock='true'] .lib-site-footer {
   font-size: 1.03em;
 }
 
+.katex-error {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
 /* Keep screen-reader MathML out of mouse drag selections & excerpt copies */
 .bi-article-content .katex-mathml {
   user-select: none;
