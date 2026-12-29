@@ -8,6 +8,7 @@ import {
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotationTapGuard } from '@/components/reader/AnnotationProvider'
+import { FootnoteSecondaryScope } from '@/components/reader/FootnoteAnchor'
 import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { useReaderPreferences } from '@/components/reader/ReaderPreferencesProvider'
@@ -189,7 +190,9 @@ function BiParagraphViewInner({
               data-bilingual-split-right="true"
               className="mt-1 min-w-0 lg:mt-0 lg:border-l lg:border-border/80 lg:pl-6"
             >
-              {englishFirst ? chineseBlock : englishBlock}
+              <FootnoteSecondaryScope>
+                {englishFirst ? chineseBlock : englishBlock}
+              </FootnoteSecondaryScope>
             </div>
           </>
         ) : (
@@ -279,7 +282,9 @@ function BiParagraphViewInner({
         >
           <div className="overflow-hidden">
             <div className="mt-1">
-              {englishFirst ? chineseBlock : englishBlock}
+              <FootnoteSecondaryScope>
+                {englishFirst ? chineseBlock : englishBlock}
+              </FootnoteSecondaryScope>
             </div>
           </div>
         </div>

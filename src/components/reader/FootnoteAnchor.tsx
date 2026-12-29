@@ -72,6 +72,20 @@ interface FootnotePreviewContextValue {
 const FootnotePreviewContext =
   React.createContext<FootnotePreviewContextValue | null>(null)
 
+const FootnoteSecondaryContext = React.createContext(false)
+
+export function FootnoteSecondaryScope({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <FootnoteSecondaryContext.Provider value={true}>
+      {children}
+    </FootnoteSecondaryContext.Provider>
+  )
+}
+
 function flashElement(
   el: HTMLElement,
   className: 'lib-term-locate-flash' | 'lib-fnref-locate-flash' = 'lib-term-locate-flash',
@@ -316,10 +330,12 @@ export function FootnotePreviewProvider({
 interface FootnoteAnchorProps {
   id: string
   number: number | string
+  className?: string
 }
 
 export function FootnoteRefLink({ id, number }: FootnoteAnchorProps) {
   const previewCtx = React.useContext(FootnotePreviewContext)
+  const isSecondary = React.useContext(FootnoteSecondaryContext)
   const targetId = `fn-${id}`
   const isOpen = previewCtx?.activeId === id
 
@@ -341,7 +357,7 @@ export function FootnoteRefLink({ id, number }: FootnoteAnchorProps) {
   return (
     <sup className="not-prose ml-0.5 align-super">
       <a
-        id={`fnref-${id}`}
+        id={isSecondary ? undefined : `fnref-${id}`}
         href={`#${targetId}`}
         onClick={handleClick}
         aria-expanded={previewCtx?.hasEntry(id) ? isOpen : undefined}
@@ -359,7 +375,7 @@ export function FootnoteRefLink({ id, number }: FootnoteAnchorProps) {
   )
 }
 
-export function FootnoteBackLink({ id, number }: FootnoteAnchorProps) {
+export function FootnoteBackLink({ id, number, className }: FootnoteAnchorProps) {
   const targetId = `fnref-${id}`
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -376,7 +392,10 @@ export function FootnoteBackLink({ id, number }: FootnoteAnchorProps) {
       onClick={handleClick}
       aria-label={`返回正文注释 ${number}`}
       title="返回正文"
-      className="inline-flex shrink-0 cursor-pointer items-center font-sans text-xs font-medium leading-none tabular-nums text-primary no-underline transition-colors hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className={cn(
+        'inline-flex shrink-0 cursor-pointer items-center font-sans text-xs font-medium leading-none tabular-nums text-primary no-underline transition-colors hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+        className,
+      )}
     >
       [{number}]
     </a>

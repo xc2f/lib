@@ -8,6 +8,7 @@ import {
   useBilingualMode,
 } from '@/components/bilingual/BilingualProvider'
 import { useOptionalAnnotationTapGuard } from '@/components/reader/AnnotationProvider'
+import { FootnoteSecondaryScope } from '@/components/reader/FootnoteAnchor'
 import { useOptionalGlossary } from '@/components/reader/GlossaryHighlightLayer'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { cn } from '@/lib/utils'
@@ -269,7 +270,9 @@ function BiCalloutViewInner({
                 data-reader-prose="callout-secondary"
                 className="mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground"
               >
-                {englishFirst ? zhNode : enNode}
+                <FootnoteSecondaryScope>
+                  {englishFirst ? zhNode : enNode}
+                </FootnoteSecondaryScope>
               </div>
             </div>
           </div>

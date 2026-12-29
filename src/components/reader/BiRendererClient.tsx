@@ -459,6 +459,7 @@ interface FootnoteBlockViewProps {
   blockId?: string
   id: string
   number: number
+  labelWidthClass?: string
   isFirstInGroup: boolean
   showGroupHeading?: boolean
   zhNode?: React.ReactNode
@@ -469,6 +470,7 @@ function FootnoteBlockView({
   blockId,
   id,
   number,
+  labelWidthClass,
   isFirstInGroup,
   showGroupHeading = true,
   zhNode,
@@ -497,8 +499,8 @@ function FootnoteBlockView({
         data-block-id={blockId}
         className={isFirstInGroup ? 'mt-3 scroll-mt-24' : 'mt-2.5 scroll-mt-24'}
       >
-        <div className="flex items-baseline gap-2.5 text-[13.5px] leading-relaxed text-muted-foreground">
-          <FootnoteBackLink id={id} number={number} />
+        <div className="flex items-baseline gap-2 text-[13.5px] leading-relaxed text-muted-foreground">
+          <FootnoteBackLink id={id} number={number} className={labelWidthClass} />
           <div className="min-w-0 flex-1 space-y-1 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/55 [&_a]:decoration-[1px] [&_a]:underline-offset-[3px] [&_a]:transition-colors hover:[&_a]:decoration-primary [&_a_code]:text-primary">
             {primary && <div>{primary}</div>}
             {secondary && (
@@ -545,6 +547,15 @@ export function BiRendererClient({
     }
     return map
   }, [blocks, footnoteNumbers])
+
+  const footnoteLabelWidthClass = React.useMemo(() => {
+    const maxNum = footnoteNumbers
+      ? Math.max(0, ...Object.values(footnoteNumbers))
+      : 0
+    if (maxNum >= 100) return 'min-w-9'
+    if (maxNum >= 10) return 'min-w-7'
+    return 'min-w-5'
+  }, [footnoteNumbers])
 
   const renderFootnoteBody = React.useCallback(
     (content: string) => (
@@ -1067,11 +1078,59 @@ export function BiRendererClient({
       }
     }
 
-    if (blocks.length <= INITIAL_SSR_BLOCKS) return
     if (!decodedHash) return
-    const target = document.getElementById(decodedHash)
-    if (target) {
-      target.scrollIntoView()
+
+    const scrollToHashTarget = (el: HTMLElement) => {
+      el.scrollIntoView({ behavior: 'instant', block: 'start' })
+      if (decodedHash.startsWith('fnref-') || decodedHash.startsWith('fn-')) {
+        const cls = decodedHash.startsWith('fnref-')
+          ? 'lib-fnref-locate-flash'
+          : 'lib-term-locate-flash'
+        el.classList.remove(cls)
+        void el.offsetWidth
+        el.classList.add(cls)
+        window.setTimeout(() => el.classList.remove(cls), 2600)
+      }
+    }
+
+    const immediate = document.getElementById(decodedHash)
+    if (immediate) {
+      if (blocks.length > INITIAL_SSR_BLOCKS || window.scrollY < 16) {
+        const rafId = window.requestAnimationFrame(() => scrollToHashTarget(immediate))
+        return () => window.cancelAnimationFrame(rafId)
+      }
+      return
+    }
+
+    // Target may live inside an async-hydrating ClientRichMarkdown block (e.g. #fnref-*)
+    const root = containerRef.current
+    if (!root || typeof MutationObserver === 'undefined') return
+    let settled = false
+    const observer = new MutationObserver(() => {
+      if (settled) return
+      const found = document.getElementById(decodedHash)
+      if (!found) return
+      settled = true
+      observer.disconnect()
+      scrollToHashTarget(found)
+    })
+    observer.observe(root, { childList: true, subtree: true })
+    const stopTimer = window.setTimeout(() => {
+      settled = true
+      observer.disconnect()
+    }, 3500)
+    const cancelOnInteract = () => {
+      settled = true
+      observer.disconnect()
+    }
+    window.addEventListener('wheel', cancelOnInteract, { passive: true, once: true })
+    window.addEventListener('touchstart', cancelOnInteract, { passive: true, once: true })
+    return () => {
+      settled = true
+      observer.disconnect()
+      window.clearTimeout(stopTimer)
+      window.removeEventListener('wheel', cancelOnInteract)
+      window.removeEventListener('touchstart', cancelOnInteract)
     }
   }, [mounted, blocks, anchors])
 
@@ -1157,6 +1216,7 @@ export function BiRendererClient({
                   blockId={key}
                   id={fnId}
                   number={fnNum}
+                  labelWidthClass={footnoteLabelWidthClass}
                   isFirstInGroup={!prevIsFootnote}
                   showGroupHeading={!prevIsHeading}
                   zhNode={
