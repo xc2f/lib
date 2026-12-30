@@ -6,9 +6,12 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 import {
+  extractCollapsibleCalloutParts,
+  extractStandaloneCodeFromCallout,
   getFigureDisplayProfile,
   getFigureSizingClasses,
   INLINE_MARKDOWN_TOKEN_RE,
+  isCollapsibleCalloutBlock,
   normalizeLatexDelimiters,
   parseFigureWidthPercentHint,
   parseStandaloneVideoMarkdown,
@@ -389,5 +392,73 @@ describe('Lib inline Markdown bracketed citation links', () => {
     )
     assert.equal(percentSizedVideo?.width, undefined)
     assert.equal(percentSizedVideo?.height, undefined)
+  })
+
+  it('unwraps standalone code-only note callouts while preserving real note/warning callouts', () => {
+    const genericCodeCallout = extractStandaloneCodeFromCallout(
+      'note',
+      '',
+      '**Code**\n\n```js\nimport { Generator } from "@huggingface/diffusers";\n```',
+    )
+    assert.deepEqual(genericCodeCallout, {
+      language: 'js',
+      code: 'import { Generator } from "@huggingface/diffusers";',
+      caption: undefined,
+    })
+
+    const namedCodeCallout = extractStandaloneCodeFromCallout(
+      'note',
+      '**完整生成脚本**\n\n```js\nconst pipe = await init();\n```',
+      '**Full generation script**\n\n```js\nconst pipe = await init();\n```',
+    )
+    assert.deepEqual(namedCodeCallout, {
+      language: 'js',
+      code: 'const pipe = await init();',
+      caption: '完整生成脚本',
+    })
+
+    const noteWithProseAndCode = extractStandaloneCodeFromCallout(
+      'note',
+      '',
+      'Run the command below to install:\n\n```bash\nnpm i @huggingface/diffusers\n```',
+    )
+    assert.equal(noteWithProseAndCode, null)
+
+    const warningWithCode = extractStandaloneCodeFromCallout(
+      'warning',
+      '',
+      '**Code**\n\n```js\nrmSync("/tmp/cache");\n```',
+    )
+    assert.equal(warningWithCode, null)
+  })
+
+  it('extracts collapsible callout summaries and detects explicit or legacy code-example details blocks', () => {
+    const sample = '**Example: CPU offload**\n\nWith offloading:\n\n```js\npipe.enable_model_cpu_offload();\n```'
+    const parts = extractCollapsibleCalloutParts(sample)
+    assert.equal(parts.summary, 'Example: CPU offload')
+    assert.equal(parts.body, 'With offloading:\n\n```js\npipe.enable_model_cpu_offload();\n```')
+
+    const multiBold = '**First** and **Second**\n\nBody text'
+    assert.equal(extractCollapsibleCalloutParts(multiBold).summary, null)
+
+    assert.equal(
+      isCollapsibleCalloutBlock({ variant: 'note', collapsible: true, zh: 'Plain body' }),
+      true,
+    )
+    assert.equal(
+      isCollapsibleCalloutBlock({ variant: 'note', collapsible: false, en: sample }),
+      false,
+    )
+    assert.equal(
+      isCollapsibleCalloutBlock({ variant: 'note', en: sample }),
+      true,
+    )
+    assert.equal(
+      isCollapsibleCalloutBlock({
+        variant: 'note',
+        en: '**Heads up**\n\nThis is a regular note without code blocks.',
+      }),
+      false,
+    )
   })
 })

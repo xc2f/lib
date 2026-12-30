@@ -397,6 +397,22 @@ html[data-mobile-dock='true'] .lib-site-footer {
   font-weight: inherit;
 }
 
+/* Inline code wrapping: keep rounded corners/padding intact across line breaks in prose,
+   and render long code identifiers inside table cells as a single unified wrapped box
+   so borders never slice open or collide between lines. */
+:is(.bi-prose, .lib-rich-links) > code,
+:is(.bi-prose, .lib-rich-links) :not(pre) > code {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+:is(.bi-prose, .lib-rich-links) :is(td, th) > code,
+:is(.bi-prose, .lib-rich-links) :is(td, th) :not(pre) > code {
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 /* Inline-code links (`a > code`): suppress double bottom line inside the code pill
    and signal interactivity via subtle primary border/tint instead. */
 :is(.bi-prose, .lib-rich-links) a:has(> code) {
@@ -406,7 +422,11 @@ html[data-mobile-dock='true'] .lib-site-footer {
   color: hsl(var(--primary));
   background-color: hsl(var(--primary) / 0.045);
   border: 1px solid hsl(var(--primary) / 0.24);
+  padding-block: 1px;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+:is(.bi-prose, .lib-rich-links) :is(td, th) a > code {
+  padding-block: 2px;
 }
 :is(.bi-prose, .lib-rich-links) a:is(:hover, :focus-visible) > code {
   background-color: hsl(var(--primary) / 0.1);

@@ -30,7 +30,10 @@ import { useReaderPreferences } from '@/components/reader/ReaderPreferencesProvi
 import { parseFootnoteDefinition } from '@/lib/footnotes'
 import type { ReaderGlossaryTerm } from '@/lib/glossaryHighlight'
 import {
+  extractCollapsibleCalloutParts,
+  extractStandaloneCodeFromCallout,
   getIframePairingKey,
+  isCollapsibleCalloutBlock,
   resolveStandaloneFigureBlock,
   parseStandaloneIframeMarkdown,
   parseStandaloneVideosMarkdown,
@@ -857,6 +860,25 @@ export function BiRendererClient({
           break
         }
         case 'callout': {
+          const standaloneCode = extractStandaloneCodeFromCallout(
+            block.variant,
+            block.zh,
+            block.en,
+          )
+          if (standaloneCode) {
+            catalog.set(key, {
+              blockId: key,
+              kind: 'code',
+              label: '代码',
+              payload: {
+                kind: 'code',
+                rawCode: standaloneCode.code,
+                language: standaloneCode.language,
+                caption: standaloneCode.caption,
+              },
+            })
+            break
+          }
           const variant = block.variant || 'note'
           const hasZh = Boolean(block.zh && block.zh.trim())
           const hasEn = Boolean(block.en && block.en.trim())
@@ -1517,8 +1539,28 @@ export function BiRendererClient({
           case 'callout': {
             const rawZh = block.zh ?? ''
             const rawEn = block.en ?? ''
-            const hasEn = Boolean(rawEn.trim())
             const englishFirst = mode === 'en' || mode === 'en-zh'
+            const collapsible = isCollapsibleCalloutBlock(block)
+            if (!collapsible) {
+              const standaloneCode = extractStandaloneCodeFromCallout(
+                block.variant,
+                rawZh,
+                rawEn,
+                englishFirst,
+              )
+              if (standaloneCode) {
+                return (
+                  <CodeBlockView
+                    key={key}
+                    blockId={key}
+                    rawCode={standaloneCode.code}
+                    language={standaloneCode.language}
+                    caption={standaloneCode.caption}
+                  />
+                )
+              }
+            }
+            const hasEn = Boolean(rawEn.trim())
             const effectiveZh =
               hasEn && englishFirst
                 ? stripDuplicateImagesFromMarkdown(rawZh, rawEn)
@@ -1529,18 +1571,37 @@ export function BiRendererClient({
                 : rawEn
             const zhHasContent = Boolean(effectiveZh.trim())
             const enHasContent = Boolean(effectiveEn.trim())
+            const zhParts = collapsible
+              ? extractCollapsibleCalloutParts(effectiveZh)
+              : { summary: null, body: effectiveZh }
+            const enParts = collapsible
+              ? extractCollapsibleCalloutParts(effectiveEn)
+              : { summary: null, body: effectiveEn }
+            const summaryZhNode = zhParts.summary ? (
+              <InlineMarkdown content={zhParts.summary} inline />
+            ) : undefined
+            const summaryEnNode = enParts.summary ? (
+              <InlineMarkdown content={enParts.summary} inline />
+            ) : undefined
             if (!zhHasContent && enHasContent) {
               return (
                 <BiCalloutView
                   key={key}
                   blockId={key}
                   variant={block.variant || 'note'}
+                  collapsible={collapsible}
+                  summaryZhNode={summaryEnNode}
                   hasEn={false}
                   pinContent={{
                     zh: effectiveEn,
                     en: null,
                   }}
-                  zhNode={<InlineMarkdown content={effectiveEn} footnoteNumbers={footnoteNumbers} />}
+                  zhNode={
+                    <InlineMarkdown
+                      content={enParts.body || effectiveEn}
+                      footnoteNumbers={footnoteNumbers}
+                    />
+                  }
                 />
               )
             }
@@ -1549,16 +1610,24 @@ export function BiRendererClient({
                 key={key}
                 blockId={key}
                 variant={block.variant || 'note'}
+                collapsible={collapsible}
+                summaryZhNode={summaryZhNode}
+                summaryEnNode={summaryEnNode}
                 hasEn={enHasContent}
                 pinContent={{
                   zh: effectiveZh,
                   en: enHasContent ? effectiveEn : null,
                 }}
-                zhNode={<InlineMarkdown content={effectiveZh} footnoteNumbers={footnoteNumbers} />}
+                zhNode={
+                  <InlineMarkdown
+                    content={zhParts.body || effectiveZh}
+                    footnoteNumbers={footnoteNumbers}
+                  />
+                }
                 enNode={
                   enHasContent ? (
                     <InlineMarkdown
-                      content={effectiveEn}
+                      content={enParts.body || effectiveEn}
                       className="prose-p:my-1"
                       footnoteNumbers={footnoteNumbers}
                     />

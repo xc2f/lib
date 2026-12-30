@@ -19,6 +19,7 @@ import {
   SERIES_STATUS_LABELS,
   SERIES_TYPE_LABELS,
 } from '@/lib/domains'
+import { extractStandaloneCodeFromCallout } from '@/lib/markdown'
 import { isMarkdownExportDisabled } from '@/lib/markdownExport'
 import { flattenGroupedChapters, groupChaptersBySection } from '@/lib/utils'
 import type {
@@ -234,6 +235,19 @@ function renderContentBlocks(
         break
       }
       case 'callout': {
+        const standaloneCode = extractStandaloneCodeFromCallout(
+          block.variant,
+          block.zh,
+          block.en,
+          mode === 'en' || mode === 'en-zh',
+        )
+        if (standaloneCode) {
+          const fence = `\`\`\`${standaloneCode.language}\n${standaloneCode.code}\n\`\`\``
+          parts.push(
+            standaloneCode.caption ? `${fence}\n\n*${standaloneCode.caption}*` : fence,
+          )
+          break
+        }
         const label = CALLOUT_LABELS[block.variant] ?? '提示'
         const zh = block.zh?.trim() || ''
         const en = block.en?.trim() || ''

@@ -931,3 +931,159 @@ export function parseStandaloneVideoMarkdown(
   if (!videos || videos.length !== 1) return null
   return videos[0]!
 }
+
+const CALLOUT_BOLD_SUMMARY_RE = /^\*\*([^\n]+?)\*\*[ \t]*(?:\n{2,}([\s\S]*))?$/
+const FENCED_CODE_START_RE = /(?:^|\n)(?:`{3,}|~{3,})/
+
+/**
+ * Splits a `<details>`-originated callout's leading standalone bold line (`**Summary**`)
+ * into a header summary and the remaining body Markdown so collapsible callouts don't
+ * repeat their title inside the expanded body.
+ */
+export function extractCollapsibleCalloutParts(markdown?: string | null): {
+  summary: string | null
+  body: string
+} {
+  const trimmed = markdown?.trim() ?? ''
+  if (!trimmed) return { summary: null, body: '' }
+
+  const match = trimmed.match(CALLOUT_BOLD_SUMMARY_RE)
+  if (!match) return { summary: null, body: trimmed }
+
+  const candidateSummary = match[1]?.trim() ?? ''
+  // Guard against lines with multiple separate bold segments like `**A** and **B**`
+  if (!candidateSummary || candidateSummary.includes('**')) {
+    return { summary: null, body: trimmed }
+  }
+
+  return {
+    summary: candidateSummary,
+    body: (match[2] ?? '').trim(),
+  }
+}
+
+/**
+ * Determines whether a callout block should render as a collapsible (default-collapsed)
+ * disclosure card. Honors explicit `collapsible` flags, and gracefully detects legacy
+ * `<details>` code examples imported before the `collapsible` field existed.
+ */
+export function isCollapsibleCalloutBlock(block: {
+  variant?: string | null
+  collapsible?: boolean | null
+  zh?: string | null
+  en?: string | null
+}): boolean {
+  if (block.collapsible === true) return true
+  if (block.collapsible === false) return false
+  if ((block.variant ?? 'note') !== 'note') return false
+
+  const texts = [block.zh, block.en].filter(
+    (v): v is string => typeof v === 'string' && v.trim().length > 0,
+  )
+  return texts.some((text) => {
+    const { summary, body } = extractCollapsibleCalloutParts(text)
+    return Boolean(summary && body && FENCED_CODE_START_RE.test(body))
+  })
+}
+
+export interface ExtractedCalloutCodeBlock {
+  language: string
+  code: string
+  caption?: string
+}
+
+const GENERIC_CODE_CALLOUT_LABEL_RE =
+  /^(?:(?:show|view|see|expand|toggle|click\s+to\s+(?:show|view|expand))\s+)?(?:the\s+)?(?:full\s+|complete\s+|source\s+)?(?:code(?:\s+(?:snippet|example|block|listing))?|代码|源码|源代码|查看代码|展开代码|完整代码)\s*[:：…]?$/i
+
+function parseSingleCodeBlockMarkdown(
+  raw?: string | null,
+): { language: string; code: string; label?: string } | null {
+  if (!raw) return null
+  const lines = raw.replace(/\r\n/g, '\n').trim().split('\n')
+  if (lines.length === 0) return null
+
+  let idx = 0
+  let label: string | undefined
+
+  const firstLine = lines[idx]!.trim()
+  if (!/^(`{3,}|~{3,})/.test(firstLine)) {
+    const boldMatch = firstLine.match(/^\*\*([^*\n]+)\*\*$/)
+    const headingMatch = firstLine.match(/^#{1,6}\s+([^\n]+)$/)
+    const matchedLabel = (boldMatch?.[1] ?? headingMatch?.[1])?.trim()
+    if (!matchedLabel) return null
+    label = matchedLabel
+    idx += 1
+    while (idx < lines.length && !lines[idx]!.trim()) {
+      idx += 1
+    }
+    if (idx >= lines.length) return null
+  }
+
+  const fenceMatch = lines[idx]!.trim().match(/^(`{3,}|~{3,})([^\n]*)$/)
+  if (!fenceMatch) return null
+  const fenceChar = fenceMatch[1]![0]!
+  const fenceLen = fenceMatch[1]!.length
+  const info = fenceMatch[2]!.trim()
+  const language = info.split(/\s+/)[0] || 'text'
+  const closeRe = new RegExp(`^${fenceChar}{${fenceLen},}\\s*$`)
+
+  idx += 1
+  const codeLines: string[] = []
+  let closed = false
+  while (idx < lines.length) {
+    if (closeRe.test(lines[idx]!.trim())) {
+      closed = true
+      idx += 1
+      break
+    }
+    codeLines.push(lines[idx]!)
+    idx += 1
+  }
+  if (!closed) return null
+
+  while (idx < lines.length) {
+    if (lines[idx]!.trim()) return null
+    idx += 1
+  }
+
+  return {
+    language,
+    code: codeLines.join('\n'),
+    ...(label ? { label } : {}),
+  }
+}
+
+/**
+ * Detects legacy `note` callouts produced from `<details><summary>Code</summary>`
+ * wrappers whose entire body is a single fenced code block (with an optional bold/heading label),
+ * so the reader can render them directly as standalone code blocks instead of double-boxed callouts.
+ */
+export function extractStandaloneCodeFromCallout(
+  variant: string | undefined | null,
+  zh?: string | null,
+  en?: string | null,
+  preferEnglish = false,
+): ExtractedCalloutCodeBlock | null {
+  if ((variant || 'note') !== 'note') return null
+  const hasZh = Boolean(zh?.trim())
+  const hasEn = Boolean(en?.trim())
+  if (!hasZh && !hasEn) return null
+
+  const parsedZh = hasZh ? parseSingleCodeBlockMarkdown(zh) : null
+  const parsedEn = hasEn ? parseSingleCodeBlockMarkdown(en) : null
+
+  if ((hasZh && !parsedZh) || (hasEn && !parsedEn)) return null
+
+  const primary = preferEnglish ? (parsedEn ?? parsedZh) : (parsedZh ?? parsedEn)
+  if (!primary) return null
+
+  const rawLabel = primary.label?.trim()
+  const caption =
+    rawLabel && !GENERIC_CODE_CALLOUT_LABEL_RE.test(rawLabel) ? rawLabel : undefined
+
+  return {
+    language: primary.language,
+    code: primary.code,
+    caption,
+  }
+}

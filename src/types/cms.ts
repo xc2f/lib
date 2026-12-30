@@ -72,6 +72,7 @@ export interface CalloutBlock {
   id?: string
   blockType: 'callout'
   variant: CalloutVariant
+  collapsible?: boolean | null
   zh?: string | null
   en?: string | null
 }

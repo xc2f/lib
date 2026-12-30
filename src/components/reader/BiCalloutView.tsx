@@ -1,7 +1,16 @@
 'use client'
 
 import * as React from 'react'
-import { AlertTriangle, Feather, Info, Languages, Pin, type LucideIcon } from 'lucide-react'
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronRight,
+  Feather,
+  Info,
+  Languages,
+  Pin,
+  type LucideIcon,
+} from 'lucide-react'
 
 import {
   type BilingualMode,
@@ -17,6 +26,9 @@ import type { CalloutVariant } from '@/types/cms'
 interface BiCalloutViewProps {
   blockId?: string
   variant: CalloutVariant
+  collapsible?: boolean
+  summaryZhNode?: React.ReactNode
+  summaryEnNode?: React.ReactNode
   zhNode: React.ReactNode
   enNode?: React.ReactNode
   hasEn: boolean
@@ -50,6 +62,9 @@ export const CALLOUT_VARIANT_META: Record<
 function BiCalloutViewInner({
   blockId,
   variant,
+  collapsible = false,
+  summaryZhNode,
+  summaryEnNode,
   zhNode,
   enNode,
   hasEn,
@@ -59,6 +74,7 @@ function BiCalloutViewInner({
   const annotationTapGuard = useOptionalAnnotationTapGuard()
   const glossaryCtx = useOptionalGlossary()
   const pinnedCtx = useOptionalBlockPin()
+  const [isOpen, setIsOpen] = React.useState(!collapsible)
   const [expandedForMode, setExpandedForMode] = React.useState<BilingualMode | null>(null)
   if (expandedForMode !== null && expandedForMode !== mode) {
     setExpandedForMode(null)
@@ -69,6 +85,10 @@ function BiCalloutViewInner({
   const didMountExpandRef = React.useRef(false)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
 
+  React.useEffect(() => {
+    if (!collapsible) setIsOpen(true)
+  }, [collapsible])
+
   const toggleExpanded = React.useCallback(() => {
     setExpandedForMode((prev) => (prev === modeRef.current ? null : modeRef.current))
   }, [])
@@ -78,6 +98,7 @@ function BiCalloutViewInner({
     const onExpand = (event: Event) => {
       const detail = (event as CustomEvent<{ blockId?: string }>).detail
       if (detail?.blockId === blockId) {
+        setIsOpen(true)
         setExpandedForMode(modeRef.current)
       }
     }
@@ -91,7 +112,7 @@ function BiCalloutViewInner({
       return
     }
     window.dispatchEvent(new Event('lib:block-expanded'))
-  }, [expanded])
+  }, [expanded, isOpen])
 
   const canToggle = (mode === 'zh' || mode === 'en') && hasEn
   const config = CALLOUT_VARIANT_META[variant] ?? CALLOUT_VARIANT_META.note
@@ -125,31 +146,67 @@ function BiCalloutViewInner({
     toggleExpanded()
   }
 
+  const showBody = !collapsible || isOpen
+  const primarySummaryNode = renderEnglishPrimary
+    ? (summaryEnNode ?? summaryZhNode)
+    : (summaryZhNode ?? summaryEnNode)
+
   return (
     <aside
       data-block-id={blockId}
-      onClick={handleMobileTap}
+      onClick={showBody ? handleMobileTap : undefined}
       className={cn(
         'lib-surface my-6 scroll-mt-28 overflow-hidden rounded-xl',
-        canToggle && 'max-lg:cursor-pointer',
+        showBody && canToggle && 'max-lg:cursor-pointer',
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-muted/55 px-3.5 py-2 text-xs sm:px-4 dark:bg-muted/45">
-        <div
-          className={cn(
-            'flex min-w-0 items-center gap-1.5',
-            config.labelClass,
-          )}
-        >
-          <VariantIcon
-            aria-hidden="true"
-            className="h-3.5 w-3.5 shrink-0 opacity-80"
-            strokeWidth={1.7}
-          />
-          <span className="text-[12px] font-medium">{config.label}</span>
-        </div>
+      <div
+        className={cn(
+          'flex items-center justify-between gap-2 bg-muted/55 px-3.5 py-2 text-xs sm:px-4 dark:bg-muted/45',
+          showBody && 'border-b border-border/80',
+        )}
+      >
+        {collapsible ? (
+          <button
+            type="button"
+            onClick={() => setIsOpen((prev) => !prev)}
+            aria-expanded={isOpen}
+            className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left text-[13.5px] font-medium text-foreground/90 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {isOpen ? (
+              <ChevronDown
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-muted-foreground"
+                strokeWidth={1.75}
+              />
+            ) : (
+              <ChevronRight
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-muted-foreground"
+                strokeWidth={1.75}
+              />
+            )}
+            <span className="min-w-0 leading-snug">
+              {primarySummaryNode ?? config.label}
+            </span>
+          </button>
+        ) : (
+          <div
+            className={cn(
+              'flex min-w-0 items-center gap-1.5',
+              config.labelClass,
+            )}
+          >
+            <VariantIcon
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0 opacity-80"
+              strokeWidth={1.7}
+            />
+            <span className="text-[12px] font-medium">{config.label}</span>
+          </div>
+        )}
 
-        {(canToggle || (blockId && pinnedCtx && pinContent)) && (
+        {showBody && (canToggle || (blockId && pinnedCtx && pinContent)) && (
           <div className="lib-print-hidden flex shrink-0 items-center gap-1">
             {blockId && pinnedCtx && pinContent && (
               <button
@@ -231,52 +288,61 @@ function BiCalloutViewInner({
         )}
       </div>
 
-      <div className="px-3.5 py-3 text-[15px] leading-[1.85] sm:px-4 sm:py-3.5">
-        {renderEnglishPrimary ? (
-          <div
-            data-ann-block={blockId}
-            data-ann-lang={blockId ? 'en' : undefined}
-            data-reader-prose="callout-primary"
-            className={cn(
-              'mb-1',
-              'text-[15px] leading-[1.85] text-foreground/90 [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
-            )}
-          >
-            {enNode}
-          </div>
-        ) : (
-          <div
-            data-ann-block={blockId}
-            data-ann-lang={blockId ? 'zh' : undefined}
-            data-reader-prose="callout-primary"
-            className="text-foreground/90"
-          >
-            {zhNode}
-          </div>
+      <div
+        className={cn(
+          'bi-collapse-transition grid transition-[grid-template-rows,opacity] duration-200 ease-out print:!grid-rows-[1fr] print:!opacity-100',
+          showBody ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
         )}
-
-        {enNode && (
-          <div
-            data-ann-collapsed={showSecondary ? undefined : 'true'}
-            className={cn(
-              'bi-collapse-transition grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-              showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-            )}
-          >
-            <div className="overflow-hidden">
+      >
+        <div className="overflow-hidden">
+          <div className="px-3.5 py-3 text-[15px] leading-[1.85] sm:px-4 sm:py-3.5">
+            {renderEnglishPrimary ? (
               <div
                 data-ann-block={blockId}
-                data-ann-lang={blockId ? (englishFirst ? 'zh' : 'en') : undefined}
-                data-reader-prose="callout-secondary"
-                className="mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground"
+                data-ann-lang={blockId ? 'en' : undefined}
+                data-reader-prose="callout-primary"
+                className={cn(
+                  'mb-1',
+                  'text-[15px] leading-[1.85] text-foreground/90 [&_.bi-prose]:text-foreground [&_.bi-prose_p]:text-foreground',
+                )}
               >
-                <FootnoteSecondaryScope>
-                  {englishFirst ? zhNode : enNode}
-                </FootnoteSecondaryScope>
+                {enNode}
               </div>
-            </div>
+            ) : (
+              <div
+                data-ann-block={blockId}
+                data-ann-lang={blockId ? 'zh' : undefined}
+                data-reader-prose="callout-primary"
+                className="text-foreground/90"
+              >
+                {zhNode}
+              </div>
+            )}
+
+            {enNode && (
+              <div
+                data-ann-collapsed={showSecondary ? undefined : 'true'}
+                className={cn(
+                  'bi-collapse-transition grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+                  showSecondary ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                )}
+              >
+                <div className="overflow-hidden">
+                  <div
+                    data-ann-block={blockId}
+                    data-ann-lang={blockId ? (englishFirst ? 'zh' : 'en') : undefined}
+                    data-reader-prose="callout-secondary"
+                    className="mt-1 border-t border-border/50 pt-2.5 text-[13.5px] leading-relaxed text-muted-foreground [&_.bi-prose]:text-muted-foreground [&_.bi-prose_p]:text-muted-foreground [&_.bi-prose_strong]:text-foreground [&_.bi-prose_em]:text-foreground"
+                  >
+                    <FootnoteSecondaryScope>
+                      {englishFirst ? zhNode : enNode}
+                    </FootnoteSecondaryScope>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </aside>
   )
