@@ -8,6 +8,7 @@ import remarkGfm from 'remark-gfm'
 import {
   extractCollapsibleCalloutParts,
   extractStandaloneCodeFromCallout,
+  getFigureBackdropClasses,
   getFigureDisplayProfile,
   getFigureSizingClasses,
   INLINE_MARKDOWN_TOKEN_RE,
@@ -330,6 +331,38 @@ describe('Lib inline Markdown bracketed citation links', () => {
       }).variant,
       'default',
     )
+
+    // Tall vertical flowcharts/diagrams (e.g. GitHub DNS Client-Flow 543x1206 or 1086x2412)
+    // must NOT be squished to compact-portrait (340px tall -> 153px wide) or capped at 540px tall
+    const tallDiagram = getFigureDisplayProfile({
+      naturalWidth: 543,
+      naturalHeight: 1206,
+      isSvg: false,
+      hasCaption: false,
+    })
+    assert.equal(tallDiagram.variant, 'tall-diagram')
+    assert.equal(tallDiagram.wrapperExtraClass, 'max-w-[540px]')
+    assert.equal(tallDiagram.imageMaxHeightClass, 'max-h-none')
+
+    const tallCaptionedDiagram = getFigureDisplayProfile({
+      naturalWidth: 1086,
+      naturalHeight: 2412,
+      isSvg: false,
+      hasCaption: true,
+    })
+    assert.equal(tallCaptionedDiagram.variant, 'tall-diagram')
+    assert.equal(tallCaptionedDiagram.imageMaxHeightClass, 'max-h-none')
+
+    // Large regular portrait screenshots (1000x1400) stay default instead of compact-portrait
+    assert.equal(
+      getFigureDisplayProfile({
+        naturalWidth: 1000,
+        naturalHeight: 1400,
+        isSvg: false,
+        hasCaption: false,
+      }).variant,
+      'default',
+    )
   })
 
   it('strips Markdown link targets when generating heading anchors so slugs are not doubled', () => {
@@ -346,10 +379,18 @@ describe('Lib inline Markdown bracketed citation links', () => {
         zh: '[Does it work?](#does-it-work)',
         en: '[Does it work?](#does-it-work)',
       },
+      {
+        blockType: 'biHeading',
+        level: 'h2',
+        anchor: 'initial-probleminitial-problem',
+        zh: '[Initial problem](#initial-problem)',
+        en: '[Initial problem](#initial-problem)',
+      },
     ])
 
     assert.equal(anchors.get(0), 'why-we-built-two-learning-loops')
     assert.equal(anchors.get(1), 'does-it-work')
+    assert.equal(anchors.get(2), 'initial-problem')
   })
 
   it('keeps distinct sibling <video> tags separate instead of collapsing them into a light/dark pair', () => {
@@ -460,5 +501,42 @@ describe('Lib inline Markdown bracketed citation links', () => {
       }),
       false,
     )
+  })
+
+  it('gives single-variant transparent raster diagrams a light paper backdrop in dark mode and lightbox without padding opaque images', () => {
+    const raster = getFigureBackdropClasses({
+      isSvg: false,
+      isDarkVariant: false,
+      isLoading: false,
+    })
+    assert.equal(raster.wrapperClass, '')
+    assert.equal(raster.imageClass, 'dark:bg-[#f4f1ea]')
+    assert.equal(raster.lightboxImageClass, 'bg-[#f4f1ea]')
+
+    const darkVariant = getFigureBackdropClasses({
+      isSvg: false,
+      isDarkVariant: true,
+      isLoading: false,
+    })
+    assert.equal(darkVariant.wrapperClass, '')
+    assert.equal(darkVariant.imageClass, '')
+    assert.equal(darkVariant.lightboxImageClass, '')
+
+    const loading = getFigureBackdropClasses({
+      isSvg: false,
+      isDarkVariant: false,
+      isLoading: true,
+    })
+    assert.equal(loading.wrapperClass, '')
+    assert.equal(loading.imageClass, '')
+
+    const svg = getFigureBackdropClasses({
+      isSvg: true,
+      isDarkVariant: false,
+      isLoading: false,
+    })
+    assert.equal(svg.wrapperClass, 'dark:bg-[#f4f1ea] dark:p-3')
+    assert.equal(svg.imageClass, '')
+    assert.equal(svg.lightboxImageClass, 'w-[min(92vw,960px)] bg-[#f4f1ea] p-4')
   })
 })

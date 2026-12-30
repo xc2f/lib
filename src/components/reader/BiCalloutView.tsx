@@ -162,8 +162,8 @@ function BiCalloutViewInner({
     >
       <div
         className={cn(
-          'flex items-center justify-between gap-2 bg-muted/55 px-3.5 py-2 text-xs sm:px-4 dark:bg-muted/45',
-          showBody && 'border-b border-border/80',
+          'flex min-h-[40px] items-center justify-between gap-2 border-b bg-muted/55 px-3.5 py-2 text-xs transition-colors duration-200 sm:px-4 dark:bg-muted/45',
+          showBody ? 'border-border/80' : 'border-transparent',
         )}
       >
         {collapsible ? (
@@ -206,11 +206,18 @@ function BiCalloutViewInner({
           </div>
         )}
 
-        {showBody && (canToggle || (blockId && pinnedCtx && pinContent)) && (
-          <div className="lib-print-hidden flex shrink-0 items-center gap-1">
+        {(canToggle || (blockId && pinnedCtx && pinContent)) && (
+          <div
+            aria-hidden={!showBody}
+            className={cn(
+              'lib-print-hidden flex shrink-0 items-center gap-1 transition-opacity duration-200',
+              showBody ? 'opacity-100' : 'pointer-events-none opacity-0',
+            )}
+          >
             {blockId && pinnedCtx && pinContent && (
               <button
                 type="button"
+                tabIndex={showBody ? 0 : -1}
                 onClick={(event) => {
                   event.stopPropagation()
                   pinnedCtx.togglePin({
@@ -242,6 +249,7 @@ function BiCalloutViewInner({
             {canToggle && (
               <button
                 type="button"
+                tabIndex={showBody ? 0 : -1}
                 onClick={(event) => {
                   event.stopPropagation()
                   toggleExpanded()
@@ -294,7 +302,7 @@ function BiCalloutViewInner({
           showBody ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
         )}
       >
-        <div className="overflow-hidden">
+        <div className="min-h-0 overflow-hidden">
           <div className="px-3.5 py-3 text-[15px] leading-[1.85] sm:px-4 sm:py-3.5">
             {renderEnglishPrimary ? (
               <div

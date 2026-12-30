@@ -133,13 +133,13 @@ function CodeBlockViewInner({
   }
 
   React.useEffect(() => {
-    if (shouldHighlight || !rawCode || !showBody) return
+    if (shouldHighlight || !rawCode) return
     return observeNearViewport(
       figureRef.current,
       () => setShouldHighlight(true),
       '400px 0px',
     )
-  }, [shouldHighlight, rawCode, showBody])
+  }, [shouldHighlight, rawCode])
 
   React.useEffect(() => {
     if (!shouldHighlight || !rawCode) {
@@ -186,11 +186,11 @@ function CodeBlockViewInner({
     >
       <div
         className={cn(
-          'flex items-center justify-between gap-2 px-3.5 py-2 text-xs sm:px-4',
+          'flex min-h-[40px] items-center justify-between gap-2 border-b px-3.5 py-2 text-xs transition-colors duration-200 sm:px-4',
           embedded
             ? 'bg-muted/35 dark:bg-muted/25'
             : 'bg-muted/55 dark:bg-muted/45',
-          showBody && 'border-b border-border/80',
+          showBody ? 'border-border/80' : 'border-transparent',
         )}
       >
         {collapsible ? (
@@ -266,64 +266,71 @@ function CodeBlockViewInner({
           </div>
         )}
 
-        {showBody && (
-          <div className="lib-print-hidden flex shrink-0 items-center gap-1">
+        <div
+          aria-hidden={!showBody}
+          className={cn(
+            'lib-print-hidden flex shrink-0 items-center gap-1 transition-opacity duration-200',
+            showBody ? 'opacity-100' : 'pointer-events-none opacity-0',
+          )}
+        >
+          <button
+            type="button"
+            tabIndex={showBody ? 0 : -1}
+            onClick={() => setWrapped((prev) => !prev)}
+            aria-pressed={wrapped}
+            aria-label={wrapped ? '关闭自动换行' : '开启自动换行'}
+            title={wrapped ? '关闭自动换行' : '开启自动换行'}
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
+              wrapped
+                ? 'bg-primary/[0.09] text-primary'
+                : 'text-muted-foreground hover:bg-background hover:text-foreground',
+            )}
+          >
+            <WrapText className="h-3.5 w-3.5" strokeWidth={1.7} />
+            <span className="hidden sm:inline">{wrapped ? '已换行' : '换行'}</span>
+          </button>
+
+          {blockId && pinnedCtx && (
             <button
               type="button"
-              onClick={() => setWrapped((prev) => !prev)}
-              aria-pressed={wrapped}
-              aria-label={wrapped ? '关闭自动换行' : '开启自动换行'}
-              title={wrapped ? '关闭自动换行' : '开启自动换行'}
+              tabIndex={showBody ? 0 : -1}
+              onClick={handleTogglePin}
+              aria-pressed={pinned}
+              aria-label={pinned ? '取消钉住代码块' : '钉住代码块以便对照'}
+              title={pinned ? '取消钉住' : '钉住对照'}
               className={cn(
                 'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
-                wrapped
+                pinned
                   ? 'bg-primary/[0.09] text-primary'
                   : 'text-muted-foreground hover:bg-background hover:text-foreground',
               )}
             >
-              <WrapText className="h-3.5 w-3.5" strokeWidth={1.7} />
-              <span className="hidden sm:inline">{wrapped ? '已换行' : '换行'}</span>
+              <Pin className="h-3.5 w-3.5" strokeWidth={1.7} />
+              <span>{pinned ? '已钉' : '钉住'}</span>
             </button>
+          )}
 
-            {blockId && pinnedCtx && (
-              <button
-                type="button"
-                onClick={handleTogglePin}
-                aria-pressed={pinned}
-                aria-label={pinned ? '取消钉住代码块' : '钉住代码块以便对照'}
-                title={pinned ? '取消钉住' : '钉住对照'}
-                className={cn(
-                  'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
-                  pinned
-                    ? 'bg-primary/[0.09] text-primary'
-                    : 'text-muted-foreground hover:bg-background hover:text-foreground',
-                )}
-              >
-                <Pin className="h-3.5 w-3.5" strokeWidth={1.7} />
-                <span>{pinned ? '已钉' : '钉住'}</span>
-              </button>
+          <button
+            type="button"
+            tabIndex={showBody ? 0 : -1}
+            onClick={handleCopy}
+            aria-label="复制代码"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={1.8} />
+                <span className="text-emerald-600 dark:text-emerald-400">已复制</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.65} />
+                <span>复制</span>
+              </>
             )}
-
-            <button
-              type="button"
-              onClick={handleCopy}
-              aria-label="复制代码"
-              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={1.8} />
-                  <span className="text-emerald-600 dark:text-emerald-400">已复制</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" strokeWidth={1.65} />
-                  <span>复制</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
+          </button>
+        </div>
       </div>
 
       <div
@@ -332,7 +339,7 @@ function CodeBlockViewInner({
           showBody ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
         )}
       >
-        <div className="overflow-hidden">
+        <div className="min-h-0 overflow-hidden">
           {highlightedMarkup ? (
             <div
               className={cn('shiki-wrapper', wrapped && 'shiki-wrapper--wrap')}

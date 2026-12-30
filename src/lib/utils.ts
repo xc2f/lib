@@ -62,10 +62,19 @@ export function resolveHeadingAnchors(blocks: ContentBlock[] = []): Map<number, 
 
   blocks.forEach((block, index) => {
     if (block.blockType !== 'biHeading') return
-    const rawBase =
-      (block.anchor && block.anchor.trim()) ||
+    const derivedSlug =
       (block.en && slugifyHeading(block.en)) ||
       (block.zh && slugifyHeading(block.zh)) ||
+      ''
+    const storedAnchor = block.anchor ? slugifyHeading(block.anchor.trim()) : ''
+    const isStaleDoubledAnchor =
+      Boolean(storedAnchor) &&
+      derivedSlug.length >= 2 &&
+      storedAnchor === `${derivedSlug}${derivedSlug}`
+
+    const rawBase =
+      (!isStaleDoubledAnchor && storedAnchor) ||
+      derivedSlug ||
       `section-${index + 1}`
 
     const base = slugifyHeading(rawBase) || `section-${index + 1}`

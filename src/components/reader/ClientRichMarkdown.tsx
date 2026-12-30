@@ -157,8 +157,8 @@ const ImageComponent: Components['img'] = ({
           setZoomed(true)
         }}
         className={cn(
-          'my-4 max-h-[540px] max-w-full cursor-zoom-in rounded-lg border border-border/60 object-contain',
-          isSvg && 'dark:bg-[#f4f1ea] dark:p-2',
+          'my-4 max-h-[540px] max-w-full cursor-zoom-in rounded-lg border border-border/60 object-contain dark:bg-[#f4f1ea]',
+          isSvg && 'dark:p-2',
           className,
         )}
         {...props}
@@ -252,6 +252,7 @@ function GridImageCell({ src, alt }: { src: string; alt: string }) {
             isLoading
               ? 'pointer-events-none absolute inset-0 h-full opacity-0'
               : 'relative h-auto cursor-zoom-in opacity-100',
+            !isLoading && !isSvg && 'dark:bg-[#f4f1ea]',
           )}
         />
       </div>

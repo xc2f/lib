@@ -11,6 +11,7 @@ import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useTheme } from '@/components/layout/ThemeProvider'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import {
+  getFigureBackdropClasses,
   getFigureDisplayProfile,
   getFigureSizingClasses,
   parseFigureWidthPercentHint,
@@ -33,6 +34,7 @@ interface FigureBlockViewProps {
 export interface ImageLightboxProps {
   src: string
   alt: string
+  isDarkVariant?: boolean
   caption?: React.ReactNode
   secondaryCaption?: React.ReactNode
   onClose: () => void
@@ -45,11 +47,16 @@ const isSvgImageSrc = (src: string): boolean => SVG_SRC_RE.test(src.trim())
 export function ImageLightbox({
   src,
   alt,
+  isDarkVariant = false,
   caption,
   secondaryCaption,
   onClose,
 }: ImageLightboxProps) {
   const isSvg = isSvgImageSrc(src)
+  const { lightboxImageClass } = getFigureBackdropClasses({
+    isSvg,
+    isDarkVariant,
+  })
   React.useEffect(() => {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -95,7 +102,7 @@ export function ImageLightbox({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           'max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl',
-          isSvg && 'w-[min(92vw,960px)] bg-[#f4f1ea] p-4',
+          lightboxImageClass,
         )}
       />
       {(caption || secondaryCaption) && (
@@ -131,7 +138,8 @@ function FigureBlockViewInner({
   height,
 }: FigureBlockViewProps) {
   const { resolvedTheme } = useTheme()
-  const activeSrc = resolvedTheme === 'dark' && darkSrc ? darkSrc : src
+  const isDarkVariant = resolvedTheme === 'dark' && Boolean(darkSrc)
+  const activeSrc = isDarkVariant && darkSrc ? darkSrc : src
   const pinnedCtx = useOptionalBlockPin()
   const [zoomed, setZoomed] = React.useState(false)
   const [loadState, setLoadState] = React.useState<'loading' | 'loaded' | 'error'>('loading')
@@ -173,6 +181,11 @@ function FigureBlockViewInner({
     naturalHeight: naturalSize?.height ?? height,
     isSvg,
     hasCaption,
+  })
+  const backdrop = getFigureBackdropClasses({
+    isSvg,
+    isDarkVariant,
+    isLoading,
   })
 
   const handleTogglePin = () => {
@@ -221,7 +234,7 @@ function FigureBlockViewInner({
               !isLoading &&
                 !displayProfile.borderless &&
                 'ring-1 ring-border/75 shadow-[0_1px_2px_rgba(28,24,18,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]',
-              !isLoading && isSvg && 'dark:bg-[#f4f1ea] dark:p-3',
+              backdrop.wrapperClass,
             )}
           >
             {isLoading && (
@@ -269,6 +282,7 @@ function FigureBlockViewInner({
                     ? 'pointer-events-none opacity-0'
                     : 'pointer-events-none absolute inset-0 h-full w-full opacity-0'
                   : 'relative cursor-zoom-in opacity-100',
+                backdrop.imageClass,
               )}
             />
 
@@ -330,6 +344,7 @@ function FigureBlockViewInner({
         <ImageLightbox
           src={activeSrc}
           alt={alt}
+          isDarkVariant={isDarkVariant}
           caption={caption}
           secondaryCaption={secondaryCaption}
           onClose={handleCloseZoom}

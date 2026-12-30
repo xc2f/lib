@@ -393,17 +393,65 @@ export function getFigureSizingClasses(params: {
   }
 }
 
+/**
+ * Computes dark-mode & lightbox backdrop classes for figures so transparent
+ * diagrams (both SVGs and transparent-background PNG/WebP charts) stay legible
+ * on dark surfaces without adding padding or borders around opaque images or
+ * overriding dedicated dark-mode image variants (`darkSrc`).
+ */
+export function getFigureBackdropClasses(params: {
+  isSvg: boolean
+  isDarkVariant?: boolean
+  isLoading?: boolean
+  svgPaddingClass?: string
+}): { wrapperClass: string; imageClass: string; lightboxImageClass: string } {
+  const {
+    isSvg,
+    isDarkVariant = false,
+    isLoading = false,
+    svgPaddingClass = 'dark:p-3',
+  } = params
+
+  const lightboxImageClass = isSvg
+    ? 'w-[min(92vw,960px)] bg-[#f4f1ea] p-4'
+    : !isDarkVariant
+      ? 'bg-[#f4f1ea]'
+      : ''
+
+  if (isLoading || isDarkVariant) {
+    return {
+      wrapperClass: '',
+      imageClass: '',
+      lightboxImageClass,
+    }
+  }
+
+  if (isSvg) {
+    return {
+      wrapperClass: `dark:bg-[#f4f1ea] ${svgPaddingClass}`,
+      imageClass: '',
+      lightboxImageClass,
+    }
+  }
+
+  return {
+    wrapperClass: '',
+    imageClass: 'dark:bg-[#f4f1ea]',
+    lightboxImageClass,
+  }
+}
+
 export interface FigureDisplayProfile {
-  variant: 'default' | 'banner' | 'compact-portrait' | 'compact-square'
+  variant: 'default' | 'banner' | 'compact-portrait' | 'compact-square' | 'tall-diagram'
   wrapperExtraClass: string
   imageMaxHeightClass: string
   borderless: boolean
 }
 
 /**
- * Classifies uncaptioned non-SVG images by natural dimensions & aspect ratio so
- * editorial banners, tall portraits, and small near-square illustrations render at
- * balanced proportions instead of stretching to 540px tall.
+ * Classifies non-SVG images by natural dimensions & aspect ratio so editorial
+ * banners, small portrait/near-square spot illustrations, and tall vertical
+ * flowcharts/diagrams each render at legible, balanced proportions.
  */
 export function getFigureDisplayProfile(params: {
   naturalWidth?: number | null
@@ -420,7 +468,6 @@ export function getFigureDisplayProfile(params: {
   }
   if (
     isSvg ||
-    hasCaption ||
     !naturalWidth ||
     !naturalHeight ||
     naturalWidth <= 0 ||
@@ -430,6 +477,21 @@ export function getFigureDisplayProfile(params: {
   }
 
   const ratio = naturalWidth / naturalHeight
+
+  // Tall vertical flowchart / architecture diagram (e.g. 543x1206 or 1086x2412)
+  // Needs width-bounded rendering without a tight height cap so diagram labels stay legible inline
+  if (ratio < 0.65 && naturalHeight > 900) {
+    return {
+      variant: 'tall-diagram',
+      wrapperExtraClass: 'max-w-[540px]',
+      imageMaxHeightClass: 'max-h-none',
+      borderless: false,
+    }
+  }
+
+  if (hasCaption) {
+    return defaultProfile
+  }
 
   // Ultra-wide uncaptioned decorative banner (e.g. 1720x223 column header strip)
   if (ratio >= 5) {
@@ -441,8 +503,8 @@ export function getFigureDisplayProfile(params: {
     }
   }
 
-  // Uncaptioned portrait image (e.g. 414x686 sidebar spot illustration)
-  if (ratio < 0.85) {
+  // Small uncaptioned portrait spot illustration (e.g. 414x686 sidebar spot illustration)
+  if (ratio < 0.85 && naturalWidth <= 600 && naturalHeight <= 900) {
     return {
       variant: 'compact-portrait',
       wrapperExtraClass: '',
@@ -452,7 +514,7 @@ export function getFigureDisplayProfile(params: {
   }
 
   // Uncaptioned modest-resolution near-square image (e.g. 900x745 or 880x811 spot illustration)
-  if (ratio <= 1.35 && naturalWidth <= 1000) {
+  if (ratio >= 0.85 && ratio <= 1.35 && naturalWidth <= 1000) {
     return {
       variant: 'compact-square',
       wrapperExtraClass: '',

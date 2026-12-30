@@ -303,6 +303,7 @@ function PinnedFigurePreview({
             onClick={() => setZoomed(true)}
             className={cn(
               'block h-auto w-auto max-w-full cursor-zoom-in object-contain',
+              !isSvg && 'dark:bg-[#f4f1ea]',
               wide ? 'max-h-[38vh]' : 'max-h-40',
             )}
           />
@@ -353,8 +354,8 @@ function PinnedFigurePreview({
               referrerPolicy="no-referrer"
               onClick={(e) => e.stopPropagation()}
               className={cn(
-                'max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl',
-                isSvg && 'bg-[#f4f1ea] p-4',
+                'max-h-[84vh] max-w-[92vw] rounded-lg bg-[#f4f1ea] object-contain shadow-2xl',
+                isSvg && 'p-4',
               )}
             />
             {captionText && (
