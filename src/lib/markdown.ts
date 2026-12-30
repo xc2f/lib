@@ -393,6 +393,77 @@ export function getFigureSizingClasses(params: {
   }
 }
 
+export interface FigureDisplayProfile {
+  variant: 'default' | 'banner' | 'compact-portrait' | 'compact-square'
+  wrapperExtraClass: string
+  imageMaxHeightClass: string
+  borderless: boolean
+}
+
+/**
+ * Classifies uncaptioned non-SVG images by natural dimensions & aspect ratio so
+ * editorial banners, tall portraits, and small near-square illustrations render at
+ * balanced proportions instead of stretching to 540px tall.
+ */
+export function getFigureDisplayProfile(params: {
+  naturalWidth?: number | null
+  naturalHeight?: number | null
+  isSvg: boolean
+  hasCaption: boolean
+}): FigureDisplayProfile {
+  const { naturalWidth, naturalHeight, isSvg, hasCaption } = params
+  const defaultProfile: FigureDisplayProfile = {
+    variant: 'default',
+    wrapperExtraClass: '',
+    imageMaxHeightClass: 'max-h-[540px]',
+    borderless: false,
+  }
+  if (
+    isSvg ||
+    hasCaption ||
+    !naturalWidth ||
+    !naturalHeight ||
+    naturalWidth <= 0 ||
+    naturalHeight <= 0
+  ) {
+    return defaultProfile
+  }
+
+  const ratio = naturalWidth / naturalHeight
+
+  // Ultra-wide uncaptioned decorative banner (e.g. 1720x223 column header strip)
+  if (ratio >= 5) {
+    return {
+      variant: 'banner',
+      wrapperExtraClass: 'max-w-[560px]',
+      imageMaxHeightClass: 'max-h-[160px]',
+      borderless: true,
+    }
+  }
+
+  // Uncaptioned portrait image (e.g. 414x686 sidebar spot illustration)
+  if (ratio < 0.85) {
+    return {
+      variant: 'compact-portrait',
+      wrapperExtraClass: '',
+      imageMaxHeightClass: 'max-h-[300px] sm:max-h-[340px]',
+      borderless: false,
+    }
+  }
+
+  // Uncaptioned modest-resolution near-square image (e.g. 900x745 or 880x811 spot illustration)
+  if (ratio <= 1.35 && naturalWidth <= 1000) {
+    return {
+      variant: 'compact-square',
+      wrapperExtraClass: '',
+      imageMaxHeightClass: 'max-h-[320px] sm:max-h-[360px]',
+      borderless: false,
+    }
+  }
+
+  return defaultProfile
+}
+
 const LIB_FIGURE_WIDTH_HINT_RE = /[#&]lib-w=(\d{1,3})(?:&|$)/i
 
 /**

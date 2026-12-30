@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 import {
+  getFigureDisplayProfile,
   getFigureSizingClasses,
   INLINE_MARKDOWN_TOKEN_RE,
   normalizeLatexDelimiters,
@@ -20,6 +21,7 @@ import {
   rehypeAudioTableColspan,
   remarkSafeAudio,
 } from '../src/lib/markdownAudio.ts'
+import { resolveHeadingAnchors } from '../src/lib/utils.ts'
 
 function renderMarkdown(md: string): string {
   return renderToStaticMarkup(
@@ -261,5 +263,87 @@ describe('Lib inline Markdown bracketed citation links', () => {
       parseFigureWidthPercentHint('https://public.xc2f.com/prod/lib/tiny.webp#lib-w=10'),
       null,
     )
+  })
+
+  it('classifies uncaptioned banners, portraits, and modest near-square illustrations while keeping captioned/SVG/wide figures full size', () => {
+    // Ultra-wide uncaptioned banner (Qualia 1720x223) -> borderless + max-w-[560px]
+    const banner = getFigureDisplayProfile({
+      naturalWidth: 1720,
+      naturalHeight: 223,
+      isSvg: false,
+      hasCaption: false,
+    })
+    assert.equal(banner.variant, 'banner')
+    assert.equal(banner.borderless, true)
+    assert.equal(banner.wrapperExtraClass, 'max-w-[560px]')
+
+    // Uncaptioned portrait spot (414x686) -> compact portrait height cap
+    const portrait = getFigureDisplayProfile({
+      naturalWidth: 414,
+      naturalHeight: 686,
+      isSvg: false,
+      hasCaption: false,
+    })
+    assert.equal(portrait.variant, 'compact-portrait')
+    assert.equal(portrait.imageMaxHeightClass, 'max-h-[300px] sm:max-h-[340px]')
+
+    // Uncaptioned modest near-square spot (900x745) -> compact square height cap
+    const spot = getFigureDisplayProfile({
+      naturalWidth: 900,
+      naturalHeight: 745,
+      isSvg: false,
+      hasCaption: false,
+    })
+    assert.equal(spot.variant, 'compact-square')
+    assert.equal(spot.imageMaxHeightClass, 'max-h-[320px] sm:max-h-[360px]')
+
+    // Wide hero photo (2560x1440), captioned portrait, and SVG stay default full size
+    assert.equal(
+      getFigureDisplayProfile({
+        naturalWidth: 2560,
+        naturalHeight: 1440,
+        isSvg: false,
+        hasCaption: false,
+      }).variant,
+      'default',
+    )
+    assert.equal(
+      getFigureDisplayProfile({
+        naturalWidth: 414,
+        naturalHeight: 686,
+        isSvg: false,
+        hasCaption: true,
+      }).variant,
+      'default',
+    )
+    assert.equal(
+      getFigureDisplayProfile({
+        naturalWidth: 760,
+        naturalHeight: 491,
+        isSvg: true,
+        hasCaption: false,
+      }).variant,
+      'default',
+    )
+  })
+
+  it('strips Markdown link targets when generating heading anchors so slugs are not doubled', () => {
+    const anchors = resolveHeadingAnchors([
+      {
+        blockType: 'biHeading',
+        level: 'h2',
+        zh: '[Why we built two learning loops](#why-we-built-two-learning-loops)',
+        en: '[Why we built two learning loops](#why-we-built-two-learning-loops)',
+      },
+      {
+        blockType: 'biHeading',
+        level: 'h3',
+        zh: '[Does it work?](#does-it-work)',
+        en: '[Does it work?](#does-it-work)',
+      },
+    ])
+
+    assert.equal(anchors.get(0), 'why-we-built-two-learning-loops')
+    assert.equal(anchors.get(1), 'does-it-work')
   })
 })

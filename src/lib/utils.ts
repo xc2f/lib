@@ -33,7 +33,7 @@ export function formatDate(dateStr?: string | null): string {
 }
 
 function slugifyHeading(text: string): string {
-  const trimmed = text.trim()
+  const trimmed = text.trim().replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
   if (!trimmed) return ''
 
   const ascii = trimmed

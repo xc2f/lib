@@ -10,7 +10,11 @@ const useIsomorphicLayoutEffect =
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useTheme } from '@/components/layout/ThemeProvider'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
-import { getFigureSizingClasses, parseFigureWidthPercentHint } from '@/lib/markdown'
+import {
+  getFigureDisplayProfile,
+  getFigureSizingClasses,
+  parseFigureWidthPercentHint,
+} from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
 interface FigureBlockViewProps {
@@ -131,17 +135,28 @@ function FigureBlockViewInner({
   const pinnedCtx = useOptionalBlockPin()
   const [zoomed, setZoomed] = React.useState(false)
   const [loadState, setLoadState] = React.useState<'loading' | 'loaded' | 'error'>('loading')
+  const [naturalSize, setNaturalSize] = React.useState<{ width: number; height: number } | null>(
+    null,
+  )
   const imgRef = React.useRef<HTMLImageElement | null>(null)
   const pinned = Boolean(blockId && pinnedCtx?.isPinned(blockId))
   const hasDimensions = Boolean(width && height)
+  const hasCaption = Boolean(caption || secondaryCaption || captionText || secondaryCaptionText)
   const isSvg = isSvgImageSrc(activeSrc)
 
   useIsomorphicLayoutEffect(() => {
     const img = imgRef.current
     if (img && img.complete) {
-      setLoadState(img.naturalWidth > 0 ? 'loaded' : 'error')
+      if (img.naturalWidth > 0) {
+        setLoadState('loaded')
+        setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
+      } else {
+        setLoadState('error')
+        setNaturalSize(null)
+      }
     } else {
       setLoadState('loading')
+      setNaturalSize(null)
     }
   }, [activeSrc])
 
@@ -152,6 +167,12 @@ function FigureBlockViewInner({
     isSvg,
     hasDimensions,
     isLoading,
+  })
+  const displayProfile = getFigureDisplayProfile({
+    naturalWidth: naturalSize?.width ?? width,
+    naturalHeight: naturalSize?.height ?? height,
+    isSvg,
+    hasCaption,
   })
 
   const handleTogglePin = () => {
@@ -196,7 +217,9 @@ function FigureBlockViewInner({
             className={cn(
               'group relative mx-auto overflow-hidden rounded-xl',
               wrapperWidthClass,
+              displayProfile.wrapperExtraClass,
               !isLoading &&
+                !displayProfile.borderless &&
                 'ring-1 ring-border/75 shadow-[0_1px_2px_rgba(28,24,18,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]',
               !isLoading && isSvg && 'dark:bg-[#f4f1ea] dark:p-3',
             )}
@@ -224,7 +247,13 @@ function FigureBlockViewInner({
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
-              onLoad={() => setLoadState('loaded')}
+              onLoad={(e) => {
+                setLoadState('loaded')
+                const img = e.currentTarget
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                  setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
+                }
+              }}
               onError={() => setLoadState('error')}
               onClick={(e) => {
                 if (isLoading) return
@@ -232,7 +261,8 @@ function FigureBlockViewInner({
                 setZoomed(true)
               }}
               className={cn(
-                'block h-auto max-h-[540px] max-w-full object-contain transition-opacity duration-200 print:static print:opacity-100',
+                'block h-auto max-w-full object-contain transition-opacity duration-200 print:static print:opacity-100',
+                displayProfile.imageMaxHeightClass,
                 imageWidthClass,
                 isLoading
                   ? hasDimensions
