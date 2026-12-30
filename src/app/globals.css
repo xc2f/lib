@@ -397,48 +397,37 @@ html[data-mobile-dock='true'] .lib-site-footer {
   font-weight: inherit;
 }
 
-/* Inline code wrapping: keep rounded corners/padding intact across line breaks in prose,
-   and render long code identifiers inside table cells as a single unified wrapped box
-   so borders never slice open or collide between lines. */
+/* Inline code wrapping: keep inline flow while preserving rounded corners and padding across line breaks. */
 :is(.bi-prose, .lib-rich-links) > code,
 :is(.bi-prose, .lib-rich-links) :not(pre) > code {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-:is(.bi-prose, .lib-rich-links) :is(td, th) > code,
-:is(.bi-prose, .lib-rich-links) :is(td, th) :not(pre) > code {
-  display: inline-block;
-  max-width: 100%;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
 
-/* Inline-code links (`a > code`): suppress double bottom line inside the code pill
-   and signal interactivity via subtle primary border/tint instead. */
+/* Inline-code links (`a > code`): borderless pill with subtle primary tint at rest,
+   revealing an underline on hover/focus without breaking inline wrapping. */
 :is(.bi-prose, .lib-rich-links) a:has(> code) {
   text-decoration-line: none;
 }
 :is(.bi-prose, .lib-rich-links) a > code {
   color: hsl(var(--primary));
-  background-color: hsl(var(--primary) / 0.045);
-  border: 1px solid hsl(var(--primary) / 0.24);
-  padding-block: 1px;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-:is(.bi-prose, .lib-rich-links) :is(td, th) a > code {
-  padding-block: 2px;
+  background-color: hsl(var(--primary) / 0.055);
+  border: 0;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 :is(.bi-prose, .lib-rich-links) a:is(:hover, :focus-visible) > code {
-  background-color: hsl(var(--primary) / 0.1);
-  border-color: hsl(var(--primary) / 0.55);
+  background-color: hsl(var(--primary) / 0.11);
+  text-decoration-line: underline;
+  text-decoration-color: hsl(var(--primary) / 0.65);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 .dark :is(.bi-prose, .lib-rich-links) a > code {
-  background-color: hsl(var(--primary) / 0.08);
-  border-color: hsl(var(--primary) / 0.28);
+  background-color: hsl(var(--primary) / 0.1);
 }
 .dark :is(.bi-prose, .lib-rich-links) a:is(:hover, :focus-visible) > code {
-  background-color: hsl(var(--primary) / 0.15);
-  border-color: hsl(var(--primary) / 0.62);
+  background-color: hsl(var(--primary) / 0.17);
+  text-decoration-color: hsl(var(--primary) / 0.75);
 }
 
 /* Disable secondary-language collapse transitions and native scroll anchoring

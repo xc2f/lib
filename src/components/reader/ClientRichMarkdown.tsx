@@ -339,6 +339,7 @@ const PreComponent: Components['pre'] = ({ node: _node, children, ...props }) =>
     <CodeBlockView
       rawCode={rawCode}
       language={language}
+      embedded
     />
   )
 }

@@ -1541,24 +1541,24 @@ export function BiRendererClient({
             const rawEn = block.en ?? ''
             const englishFirst = mode === 'en' || mode === 'en-zh'
             const collapsible = isCollapsibleCalloutBlock(block)
-            if (!collapsible) {
-              const standaloneCode = extractStandaloneCodeFromCallout(
-                block.variant,
-                rawZh,
-                rawEn,
-                englishFirst,
+            const standaloneCode = extractStandaloneCodeFromCallout(
+              block.variant,
+              rawZh,
+              rawEn,
+              englishFirst,
+            )
+            if (standaloneCode) {
+              return (
+                <CodeBlockView
+                  key={key}
+                  blockId={key}
+                  rawCode={standaloneCode.code}
+                  language={standaloneCode.language}
+                  collapsible={collapsible}
+                  collapseTitle={collapsible ? standaloneCode.caption : undefined}
+                  caption={collapsible ? undefined : standaloneCode.caption}
+                />
               )
-              if (standaloneCode) {
-                return (
-                  <CodeBlockView
-                    key={key}
-                    blockId={key}
-                    rawCode={standaloneCode.code}
-                    language={standaloneCode.language}
-                    caption={standaloneCode.caption}
-                  />
-                )
-              }
             }
             const hasEn = Boolean(rawEn.trim())
             const effectiveZh =
