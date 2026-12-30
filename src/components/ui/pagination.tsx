@@ -48,18 +48,18 @@ export function Pagination({
 
   const navBtnClass = (disabled: boolean) =>
     cn(
-      'inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors',
+      'inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium transition-colors',
       disabled
         ? 'pointer-events-none text-muted-foreground/40'
-        : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+        : 'text-muted-foreground hover:bg-card/85 hover:text-foreground',
     )
 
   const pageBtnClass = (active: boolean) =>
     cn(
-      'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs tabular-nums transition-colors',
+      'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs tabular-nums transition-colors',
       active
-        ? 'bg-foreground font-medium text-background shadow-[0_1px_2px_rgba(28,24,18,0.18)]'
-        : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+        ? 'lib-surface font-medium text-foreground'
+        : 'text-muted-foreground hover:bg-card/85 hover:text-foreground',
     )
 
   const renderControl = (
@@ -107,7 +107,7 @@ export function Pagination({
     <nav
       aria-label="分页导航"
       className={cn(
-        'mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row',
+        'mt-6 flex flex-col items-center justify-between gap-4 border-t border-border/80 pt-5 sm:flex-row',
         className,
       )}
     >

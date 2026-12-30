@@ -348,6 +348,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
             totalPages={articlesPage.totalPages}
             totalItems={articlesPage.totalDocs}
             itemUnit="篇文章"
+            className="mt-1"
             getPageHref={(p) =>
               buildArticlesHref({
                 domain: activeDomain,
