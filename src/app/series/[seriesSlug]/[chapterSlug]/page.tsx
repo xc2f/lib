@@ -30,6 +30,7 @@ import {
 } from '@/lib/cms'
 import { getDomainMeta } from '@/lib/domains'
 import { blocksHaveExternalMarkdownLinks } from '@/lib/internalLinks'
+import { isMarkdownExportDisabled } from '@/lib/markdownExport'
 import {
   extractToc,
   flattenGroupedChapters,
@@ -242,6 +243,7 @@ export default async function SeriesChapterPage({ params }: SeriesChapterPagePro
             seriesTitle={series.title}
             originalAuthor={entry.sourceMeta?.author}
             originalOnly={originalOnly}
+            allowMarkdownDownload={!isMarkdownExportDisabled(entry, series)}
           />
 
           {/* Mandatory Prev / Next Chapter Navigation */}

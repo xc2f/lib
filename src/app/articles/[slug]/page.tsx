@@ -27,6 +27,7 @@ import {
 } from '@/lib/cms'
 import { getDomainMeta } from '@/lib/domains'
 import { blocksHaveExternalMarkdownLinks } from '@/lib/internalLinks'
+import { isMarkdownExportDisabled } from '@/lib/markdownExport'
 import {
   extractToc,
   formatDate,
@@ -205,6 +206,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
             slug={entry.slug}
             originalAuthor={entry.sourceMeta?.author}
             originalOnly={originalOnly}
+            allowMarkdownDownload={!isMarkdownExportDisabled(entry)}
           />
 
           {relatedArticles.length > 0 && (

@@ -19,6 +19,7 @@ import {
   SERIES_STATUS_LABELS,
   SERIES_TYPE_LABELS,
 } from '@/lib/domains'
+import { isMarkdownExportDisabled } from '@/lib/markdownExport'
 import { flattenGroupedChapters, groupChaptersBySection } from '@/lib/utils'
 import type {
   CalloutVariant,
@@ -370,6 +371,55 @@ function renderEntryMarkdown(
   return sections.join('\n\n') + '\n'
 }
 
+export function renderRestrictedEntryMarkdown(
+  entry: LibEntry,
+  canonicalUrl: string,
+  siteUrl: string,
+  series?: LibSeries,
+): string {
+  const domain = getDomainMeta(entry.domain)
+  const frontmatter = buildFrontmatter({
+    title: entry.title,
+    url: canonicalUrl,
+    type: entry.entryType,
+    domain: domain.label,
+    series: series?.title,
+    originalTitle: entry.sourceMeta?.originalTitle ?? undefined,
+    author: entry.sourceMeta?.author ?? undefined,
+    sourceUrl: entry.sourceMeta?.sourceUrl ?? undefined,
+    license: entry.sourceMeta?.license ?? undefined,
+    markdownExport: 'disabled',
+  })
+
+  const metaLines: string[] = [
+    `- 学科：[${domain.label}](${siteUrl}/topics/${domain.value})`,
+  ]
+  if (series) {
+    metaLines.push(`- 所属专题：[${series.title}](${siteUrl}/series/${series.slug})`)
+  }
+  if (entry.sourceMeta?.originalTitle) {
+    metaLines.push(`- 原文标题：${entry.sourceMeta.originalTitle}`)
+  }
+  if (entry.sourceMeta?.author) {
+    metaLines.push(`- 原作者：${entry.sourceMeta.author}`)
+  }
+  if (entry.sourceMeta?.sourceUrl) {
+    metaLines.push(`- 原文链接：${entry.sourceMeta.sourceUrl}`)
+  }
+  if (entry.sourceMeta?.license) {
+    metaLines.push(`- 许可协议：${entry.sourceMeta.license}`)
+  }
+
+  return (
+    [
+      frontmatter,
+      `# ${entry.title}`,
+      metaLines.join('\n'),
+      `本文版权受限，不提供 Markdown 正文导出。请在网页端在线阅读（${canonicalUrl}）${entry.sourceMeta?.sourceUrl ? `，或访问原文（${entry.sourceMeta.sourceUrl}）` : ''}。`,
+    ].join('\n\n') + '\n'
+  )
+}
+
 function renderSeriesItem(
   series: LibSeries,
   siteUrl: string,
@@ -610,6 +660,18 @@ async function renderSeriesChapter(
     return { status: 404, markdown: '# 404 Not Found\n\n未找到该章节。\n' }
   }
 
+  if (isMarkdownExportDisabled(entry, series)) {
+    return {
+      status: 403,
+      markdown: renderRestrictedEntryMarkdown(
+        entry,
+        `${siteUrl}/series/${series.slug}/${entry.slug}`,
+        siteUrl,
+        series,
+      ),
+    }
+  }
+
   const chapters = await getSeriesChapters(series.id, series.slug)
   const ordered = flattenGroupedChapters(groupChaptersBySection(series, chapters))
   const currentIndex = ordered.findIndex((ch) => ch.slug === entry.slug)
@@ -684,6 +746,17 @@ async function renderArticleDetail(
   const entry = await getEntryBySlug(slug)
   if (!entry || entry.entryType !== 'article') {
     return { status: 404, markdown: '# 404 Not Found\n\n未找到该文章。\n' }
+  }
+
+  if (isMarkdownExportDisabled(entry)) {
+    return {
+      status: 403,
+      markdown: renderRestrictedEntryMarkdown(
+        entry,
+        `${siteUrl}/articles/${entry.slug}`,
+        siteUrl,
+      ),
+    }
   }
 
   return {

@@ -100,6 +100,7 @@ export interface SourceMeta {
   canonicalUrl?: string | null
   techVersion?: string | null
   license?: string | null
+  disableMarkdownExport?: boolean | null
 }
 
 export interface AiKeyTakeaway {
@@ -150,6 +151,7 @@ export interface LibSeries {
   description?: string | null
   prerequisites?: PrerequisiteItem[] | null
   coverImage?: MediaDoc | number | string | null
+  disableMarkdownExport?: boolean | null
   sectionGroups?: Array<{ id?: string; title: string }> | null
   createdAt: string
   updatedAt: string

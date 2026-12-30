@@ -18,6 +18,7 @@ interface ArticleFooterActionsProps {
   seriesTitle?: string
   originalAuthor?: string | null
   originalOnly?: boolean
+  allowMarkdownDownload?: boolean
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -47,6 +48,7 @@ export function ArticleFooterActions({
   seriesTitle,
   originalAuthor,
   originalOnly = false,
+  allowMarkdownDownload = true,
 }: ArticleFooterActionsProps) {
   const { mode } = useBilingualMode()
   const [copiedCite, setCopiedCite] = React.useState(false)
@@ -150,19 +152,21 @@ export function ArticleFooterActions({
         <span>{copiedCite ? '已复制引用' : '复制引用'}</span>
       </button>
 
-      <button
-        type="button"
-        disabled={downloadingMd}
-        onClick={() => void handleDownloadMarkdown()}
-        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-muted/65 hover:text-foreground disabled:opacity-50"
-      >
-        {downloadingMd ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin opacity-75" strokeWidth={1.75} />
-        ) : (
-          <Download className="h-3.5 w-3.5 opacity-75" strokeWidth={1.75} />
-        )}
-        <span>下载 Markdown</span>
-      </button>
+      {allowMarkdownDownload && (
+        <button
+          type="button"
+          disabled={downloadingMd}
+          onClick={() => void handleDownloadMarkdown()}
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-muted/65 hover:text-foreground disabled:opacity-50"
+        >
+          {downloadingMd ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin opacity-75" strokeWidth={1.75} />
+          ) : (
+            <Download className="h-3.5 w-3.5 opacity-75" strokeWidth={1.75} />
+          )}
+          <span>下载 Markdown</span>
+        </button>
+      )}
 
       <button
         type="button"
