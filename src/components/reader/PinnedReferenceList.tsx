@@ -419,7 +419,7 @@ function PinnedVideoPreview({
             href={activeSrc}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-primary underline decoration-primary/55 underline-offset-[3px] hover:decoration-primary"
+            className="inline-flex items-center gap-1 text-primary underline decoration-primary/35 underline-offset-[3px] hover:decoration-primary"
           >
             <span>在新窗口查看视频</span>
             <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />

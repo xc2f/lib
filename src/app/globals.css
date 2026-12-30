@@ -397,6 +397,30 @@ html[data-mobile-dock='true'] .lib-site-footer {
   font-weight: inherit;
 }
 
+/* Inline-code links (`a > code`): suppress double bottom line inside the code pill
+   and signal interactivity via subtle primary border/tint instead. */
+:is(.bi-prose, .lib-rich-links) a:has(> code) {
+  text-decoration-line: none;
+}
+:is(.bi-prose, .lib-rich-links) a > code {
+  color: hsl(var(--primary));
+  background-color: hsl(var(--primary) / 0.045);
+  border: 1px solid hsl(var(--primary) / 0.24);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+:is(.bi-prose, .lib-rich-links) a:is(:hover, :focus-visible) > code {
+  background-color: hsl(var(--primary) / 0.1);
+  border-color: hsl(var(--primary) / 0.55);
+}
+.dark :is(.bi-prose, .lib-rich-links) a > code {
+  background-color: hsl(var(--primary) / 0.08);
+  border-color: hsl(var(--primary) / 0.28);
+}
+.dark :is(.bi-prose, .lib-rich-links) a:is(:hover, :focus-visible) > code {
+  background-color: hsl(var(--primary) / 0.15);
+  border-color: hsl(var(--primary) / 0.62);
+}
+
 /* Disable secondary-language collapse transitions and native scroll anchoring
    during global bilingual view switches so block-level scroll anchoring stays locked. */
 .bi-article-content[data-bilingual-switching='true'] {

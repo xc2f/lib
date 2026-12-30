@@ -311,7 +311,7 @@ export function FootnotePreviewProvider({
                 </div>
               </div>
 
-              <div className="lib-scrollbar max-h-[38vh] space-y-1.5 overflow-y-auto overscroll-contain text-[13px] leading-[1.7] text-foreground/90 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/55 [&_a]:decoration-[1px] [&_a]:underline-offset-[3px] [&_a]:transition-colors hover:[&_a]:decoration-primary [&_a_code]:text-primary">
+              <div className="lib-rich-links lib-scrollbar max-h-[38vh] space-y-1.5 overflow-y-auto overscroll-contain text-[13px] leading-[1.7] text-foreground/90 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/35 [&_a]:decoration-[1px] [&_a]:underline-offset-[3px] [&_a]:transition-colors hover:[&_a]:decoration-primary [&_a_code]:text-primary">
                 {primaryText && <div>{renderBody(primaryText)}</div>}
                 {secondaryText && (
                   <div className="border-t border-border/70 pt-1.5 text-[12px] leading-[1.65] text-muted-foreground">

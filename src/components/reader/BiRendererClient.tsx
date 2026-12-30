@@ -501,7 +501,7 @@ function FootnoteBlockView({
       >
         <div className="flex items-baseline gap-2 text-[13.5px] leading-relaxed text-muted-foreground">
           <FootnoteBackLink id={id} number={number} className={labelWidthClass} />
-          <div className="min-w-0 flex-1 space-y-1 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/55 [&_a]:decoration-[1px] [&_a]:underline-offset-[3px] [&_a]:transition-colors hover:[&_a]:decoration-primary [&_a_code]:text-primary">
+          <div className="lib-rich-links min-w-0 flex-1 space-y-1 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/35 [&_a]:decoration-[1px] [&_a]:underline-offset-[3px] [&_a]:transition-colors hover:[&_a]:decoration-primary [&_a_code]:text-primary">
             {primary && <div>{primary}</div>}
             {secondary && (
               <div className="text-xs leading-relaxed text-muted-foreground/75">

@@ -19,7 +19,7 @@
 - **字体排版与链接**：
   - 页面主标题（`.lib-page-title`）、区块标题（`.lib-section-title`）、文章/章节/卡片/翻页标题、`h2` 节标题与 `Lib 文库` 字标使用 `font-serif`（`Newsreader` + `Lib CJK Serif`）；正文与控件保持无衬线（`Inter` + `PingFang SC`）。
   - `Newsreader` 在 `layout.tsx` 中通过 `declarations` 对齐字面比例与行框，`globals.css` 通过 `Lib CJK Serif` 将 `600–900` 映射至 `Songti SC Bold` 等粗体，避免 macOS 宋体在 `font-semibold` 下回退细体；品牌字标 `Lib 文库` 保持同色同粗细，仅对 `文库` 做轻度光学补偿（`relative -top-[0.115em] text-[0.88em]`）。
-  - 正文及脚注链接统一使用 `text-primary underline decoration-primary/55 decoration-[1px] underline-offset-[3px]`（悬停 `decoration-primary`），并保持 `[&_a_code]:text-primary`。
+  - 正文及脚注链接统一使用 `text-primary underline decoration-primary/35 decoration-[1px] underline-offset-[3px]`（悬停 `decoration-primary`）；行内代码链接（`a:has(> code)`）在 `globals.css` 中隐藏默认下划线以避免胶囊内双层底线，改以 `text-primary` + 轻靛蓝微底色/边框区分，悬停时加深底色与边框。
 - **圆角、分隔线与微标签**：
   - 全站悬浮控件（移动端底部阅读栏、划选工具条、划选钉住条、框选提示、回到顶部、返回刚才位置）统一采用**小圆角矩形（`rounded-xl` 外框 + `rounded-lg` 内部按钮）**；`rounded-full` 仅用于天然圆形元素（选色点、状态小圆点、进度细条、暗底大图关闭钮）。
   - `divide-y` 容器的直接子元素**禁止**直接加 `rounded-*`（会使分割线两端向下弯折），圆角与 `hover:bg-card/85` 必须放在无圆角外层容器内部；行内分隔点 `·` / `/` 统一使用 `text-muted-foreground/45`，禁止使用 `text-border`。
