@@ -383,15 +383,20 @@ export function BilingualFigureView({
   const englishFirst = mode === 'en' || mode === 'en-zh'
   const showBoth = mode === 'zh-en' || mode === 'en-zh'
 
+  const hasDistinctCaptions = Boolean(
+    zhCaptionText && enCaptionText && zhCaptionText.trim() !== enCaptionText.trim(),
+  )
+  const showDistinctBoth = showBoth && (!zhCaptionText || !enCaptionText || hasDistinctCaptions)
+
   const primaryCaption = englishFirst ? (enCaptionNode ?? zhCaptionNode) : zhCaptionNode
-  const secondaryCaption = showBoth
+  const secondaryCaption = showDistinctBoth
     ? englishFirst
       ? zhCaptionNode
       : enCaptionNode
     : undefined
 
   const primaryCaptionText = englishFirst ? (enCaptionText ?? zhCaptionText) : zhCaptionText
-  const secondaryCaptionText = showBoth
+  const secondaryCaptionText = showDistinctBoth
     ? englishFirst
       ? zhCaptionText
       : enCaptionText

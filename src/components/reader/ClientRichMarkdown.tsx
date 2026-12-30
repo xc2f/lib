@@ -363,6 +363,7 @@ const AudioComponent: Components['audio'] = ({
   src,
   preload,
   className,
+  onClick,
   onPlay,
   ...props
 }) => {
@@ -372,6 +373,10 @@ const AudioComponent: Components['audio'] = ({
       controls
       preload={preload ?? 'none'}
       src={src}
+      onClick={(e) => {
+        onClick?.(e)
+        e.stopPropagation()
+      }}
       onPlay={(e) => {
         onPlay?.(e)
         if (typeof document !== 'undefined') {

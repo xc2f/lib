@@ -32,7 +32,7 @@ import {
   type PinnedBlockItem,
   useOptionalPinnedBlocks,
 } from '@/components/reader/PinnedBlocksProvider'
-import { stripInlineMarkdown } from '@/lib/markdown'
+import { resolveDistinctSecondaryMarkdown, stripInlineMarkdown } from '@/lib/markdown'
 import { formatStorageBytes } from '@/lib/pinned-storage'
 import { cn } from '@/lib/utils'
 import type { CalloutVariant, HeadingLevel } from '@/types/cms'
@@ -682,8 +682,11 @@ function PinnedTextPreview({
   const showBoth = hasEn && (mode === 'en-zh' || mode === 'zh-en')
 
   const primary = cleanPinnedFootnoteRefs(englishFirst && hasEn ? en! : zh)
-  const secondary = showBoth
+  const rawSecondary = showBoth
     ? cleanPinnedFootnoteRefs(englishFirst ? zh : en!)
+    : null
+  const secondary = rawSecondary
+    ? resolveDistinctSecondaryMarkdown(rawSecondary, primary) || null
     : null
 
   return (
@@ -763,7 +766,9 @@ function PinnedHeadingPreview({
   const englishFirst = mode === 'en' || mode === 'en-zh'
   const showBoth = hasEn && (mode === 'en-zh' || mode === 'zh-en')
   const primary = englishFirst && hasEn ? en! : zh
-  const secondary = showBoth ? (englishFirst ? zh : en!) : null
+  const rawSecondary = showBoth ? (englishFirst ? zh : en!) : null
+  const secondary =
+    rawSecondary && rawSecondary.trim() !== primary.trim() ? rawSecondary : null
 
   return (
     <div className="space-y-0.5">

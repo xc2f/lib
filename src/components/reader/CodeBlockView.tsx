@@ -177,6 +177,7 @@ function CodeBlockViewInner({
     <figure
       ref={figureRef}
       data-block-id={blockId}
+      onClick={embedded ? (e) => e.stopPropagation() : undefined}
       className={cn(
         'not-prose scroll-mt-28 overflow-hidden',
         embedded

@@ -221,3 +221,70 @@ export function pauseOtherAudioElements(
     }
   }
 }
+
+const AUDIO_ELEMENT_GLOBAL_RE = /<audio\b([^>]*?)(?:\/>|>([\s\S]*?)<\/audio\s*>)/gi
+
+function extractAudioSrcFromParts(attrs: string, innerHtml = ''): string | undefined {
+  let rawSrc = readTagAttr(attrs, 'src')
+  if (!rawSrc && innerHtml) {
+    const sourceMatch = innerHtml.match(SOURCE_TAG_RE)
+    if (sourceMatch) rawSrc = readTagAttr(sourceMatch[1] ?? '', 'src')
+  }
+  return sanitizeSafeAudioSrc(rawSrc)
+}
+
+function extractMarkdownAudioSrcs(markdown?: string | null): Set<string> {
+  const srcs = new Set<string>()
+  if (!markdown || !/<audio\b/i.test(markdown)) return srcs
+
+  for (const match of markdown.matchAll(AUDIO_ELEMENT_GLOBAL_RE)) {
+    const src = extractAudioSrcFromParts(match[1] ?? '', match[2] ?? '')
+    if (src) srcs.add(src)
+  }
+
+  return srcs
+}
+
+/**
+ * Removes standalone/prose `<audio>` tags from `secondary` Markdown when the exact
+ * same audio `src` already appears in `primary` Markdown, preventing duplicate
+ * audio players from rendering in bilingual views or mobile tap expansions while
+ * keeping GFM audio comparison table rows intact.
+ */
+export function stripDuplicateAudioFromMarkdown(
+  secondary: string,
+  primary: string,
+): string {
+  if (!secondary || !primary || !/<audio\b/i.test(secondary) || !/<audio\b/i.test(primary)) {
+    return secondary
+  }
+
+  const primarySrcs = extractMarkdownAudioSrcs(primary)
+  if (primarySrcs.size === 0) return secondary
+
+  let removedAny = false
+  const stripped = secondary.replace(
+    AUDIO_ELEMENT_GLOBAL_RE,
+    (full, attrs: string, innerHtml: string | undefined, offset: number, source: string) => {
+      const lineStart = source.lastIndexOf('\n', offset - 1) + 1
+      const lineEndIdx = source.indexOf('\n', offset + full.length)
+      const line = source.slice(lineStart, lineEndIdx === -1 ? source.length : lineEndIdx)
+      // Preserve `<audio>` inside GFM table rows so bilingual comparison tables keep their columns
+      if (line.includes('|')) return full
+
+      const src = extractAudioSrcFromParts(attrs ?? '', innerHtml ?? '')
+      if (src && primarySrcs.has(src)) {
+        removedAny = true
+        return ''
+      }
+      return full
+    },
+  )
+
+  if (!removedAny) return secondary
+
+  return stripped
+    .replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]*$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}

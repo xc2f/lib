@@ -153,7 +153,11 @@ function BiHeadingViewInner({
     if (!canToggle) return
     if (window.matchMedia('(min-width: 1024px)').matches) return
     const target = event.target as HTMLElement | null
-    if (target?.closest('a, button, input, textarea, select, summary, [role="button"]')) {
+    if (
+      target?.closest(
+        'a, button, input, textarea, select, summary, audio, video, iframe, [role="button"]',
+      )
+    ) {
       return
     }
     const selection = window.getSelection()

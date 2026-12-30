@@ -1,3 +1,5 @@
+import { stripDuplicateAudioFromMarkdown } from './markdownAudio.ts'
+
 const CJK_REGEX = /[\u4e00-\u9fff\u3400-\u4dbf\u3000-\u303f\uff00-\uffef]/
 const PLACEHOLDER_START = '\uE000'
 const PLACEHOLDER_END = '\uE001'
@@ -592,6 +594,32 @@ export function stripDuplicateImagesFromMarkdown(
     .replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]*$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
+
+/**
+ * Normalizes secondary bilingual Markdown relative to `primary`: removes
+ * duplicate images and `<audio>` players already rendered in `primary`, and
+ * returns `''` when the remaining secondary content is empty or identical to
+ * `primary` (e.g. untranslated proper nouns, formulas, or standalone media).
+ */
+export function resolveDistinctSecondaryMarkdown(
+  secondary: string,
+  primary: string,
+): string {
+  const trimmedSecondary = secondary.trim()
+  const trimmedPrimary = primary.trim()
+  if (!trimmedSecondary) return ''
+  if (trimmedPrimary && trimmedSecondary === trimmedPrimary) return ''
+
+  const deduped = stripDuplicateAudioFromMarkdown(
+    stripDuplicateImagesFromMarkdown(secondary, primary),
+    primary,
+  )
+  const trimmedDeduped = deduped.trim()
+  if (!trimmedDeduped || (trimmedPrimary && trimmedDeduped === trimmedPrimary)) {
+    return ''
+  }
+  return deduped
 }
 
 export const DEFAULT_EMBED_FRAME_HEIGHT = 600

@@ -34,10 +34,10 @@ import {
   extractStandaloneCodeFromCallout,
   getIframePairingKey,
   isCollapsibleCalloutBlock,
+  resolveDistinctSecondaryMarkdown,
   resolveStandaloneFigureBlock,
   parseStandaloneIframeMarkdown,
   parseStandaloneVideosMarkdown,
-  stripDuplicateImagesFromMarkdown,
   stripInlineMarkdown,
 } from '@/lib/markdown'
 import { escapeRegExp } from '@/lib/utils'
@@ -1401,11 +1401,11 @@ export function BiRendererClient({
             const englishFirst = mode === 'en' || mode === 'en-zh'
             const effectiveZh =
               hasEn && englishFirst
-                ? stripDuplicateImagesFromMarkdown(rawZh, rawEn)
+                ? resolveDistinctSecondaryMarkdown(rawZh, rawEn)
                 : rawZh
             const effectiveEn =
               hasEn && !englishFirst
-                ? stripDuplicateImagesFromMarkdown(rawEn, rawZh)
+                ? resolveDistinctSecondaryMarkdown(rawEn, rawZh)
                 : rawEn
 
             const zhHasContent = Boolean(effectiveZh.trim())
@@ -1495,7 +1495,7 @@ export function BiRendererClient({
             const zhText = block.zh?.trim() || ''
             const enText = block.en?.trim() || ''
             const primaryZh = zhText || enText
-            const secondaryEn = zhText && enText ? enText : null
+            const secondaryEn = zhText && enText && zhText !== enText ? enText : null
             return (
               <BiHeadingView
                 key={key}
@@ -1563,11 +1563,11 @@ export function BiRendererClient({
             const hasEn = Boolean(rawEn.trim())
             const effectiveZh =
               hasEn && englishFirst
-                ? stripDuplicateImagesFromMarkdown(rawZh, rawEn)
+                ? resolveDistinctSecondaryMarkdown(rawZh, rawEn)
                 : rawZh
             const effectiveEn =
               hasEn && !englishFirst
-                ? stripDuplicateImagesFromMarkdown(rawEn, rawZh)
+                ? resolveDistinctSecondaryMarkdown(rawEn, rawZh)
                 : rawEn
             const zhHasContent = Boolean(effectiveZh.trim())
             const enHasContent = Boolean(effectiveEn.trim())

@@ -17,6 +17,7 @@ import {
   parseFigureWidthPercentHint,
   parseStandaloneVideoMarkdown,
   parseStandaloneVideosMarkdown,
+  resolveDistinctSecondaryMarkdown,
   resolveInitialEmbedHeight,
   resolveStandaloneFigureBlock,
   stripInlineMarkdown,
@@ -26,6 +27,7 @@ import {
   pauseOtherAudioElements,
   rehypeAudioTableColspan,
   remarkSafeAudio,
+  stripDuplicateAudioFromMarkdown,
 } from '../src/lib/markdownAudio.ts'
 import { resolveHeadingAnchors } from '../src/lib/utils.ts'
 
@@ -122,6 +124,66 @@ describe('Lib reader Markdown audio & table rendering', () => {
     assert.deepEqual(pausedCalls, ['playing-other'])
     assert.equal(active.paused, false)
     assert.equal(playingOther.paused, true)
+  })
+
+  it('strips duplicate standalone or prose <audio> players from secondary bilingual markdown while preserving table rows and distinct audio', () => {
+    const standalone =
+      '<audio controls preload="none" src="https://example.com/ace-step-1.5.mp3"></audio>'
+    assert.equal(stripDuplicateAudioFromMarkdown(standalone, standalone), '')
+
+    const sourceTagPrimary =
+      '<audio controls><source src="https://example.com/ace-step-1.5.mp3" type="audio/mpeg" /></audio>'
+    assert.equal(stripDuplicateAudioFromMarkdown(standalone, sourceTagPrimary), '')
+
+    const proseZh =
+      '试听生成结果：\n\n<audio controls src="https://example.com/ace-step-1.5.mp3"></audio>'
+    const proseEn =
+      'Listen to the generated sample:\n\n<audio controls src="https://example.com/ace-step-1.5.mp3"></audio>'
+    assert.equal(
+      stripDuplicateAudioFromMarkdown(proseEn, proseZh),
+      'Listen to the generated sample:',
+    )
+
+    const distinctEn =
+      '<audio controls src="https://example.com/other-sample.mp3"></audio>'
+    assert.equal(stripDuplicateAudioFromMarkdown(distinctEn, standalone), distinctEn)
+
+    const tableZh = [
+      '| 模型 | 示例 |',
+      '| --- | --- |',
+      '| ACE-Step | <audio controls src="https://example.com/ace-step-1.5.mp3"></audio> |',
+    ].join('\n')
+    const tableEn = [
+      '| Model | Sample |',
+      '| --- | --- |',
+      '| ACE-Step | <audio controls src="https://example.com/ace-step-1.5.mp3"></audio> |',
+    ].join('\n')
+    assert.equal(stripDuplicateAudioFromMarkdown(tableEn, tableZh), tableEn)
+  })
+
+  it('suppresses identical or media-duplicate secondary bilingual markdown across paragraphs, headings, and pinned cards', () => {
+    assert.equal(
+      resolveDistinctSecondaryMarkdown('ACE-Step 1.5', '  ACE-Step 1.5  '),
+      '',
+    )
+    assert.equal(
+      resolveDistinctSecondaryMarkdown(
+        '```python\nprint("hi")\n```',
+        '```python\nprint("hi")\n```',
+      ),
+      '',
+    )
+    assert.equal(
+      resolveDistinctSecondaryMarkdown(
+        'Listen:\n\n<audio controls src="https://example.com/a.mp3"></audio>\n\n![chart](https://example.com/c.png)',
+        '试听：\n\n<audio controls src="https://example.com/a.mp3"></audio>\n\n![图](https://example.com/c.png)',
+      ),
+      'Listen:',
+    )
+    assert.equal(
+      resolveDistinctSecondaryMarkdown('Hello world', '你好世界'),
+      'Hello world',
+    )
   })
 })
 
