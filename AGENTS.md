@@ -46,6 +46,7 @@
 - CMS 类型定义集中在 `src/types/cms.ts`，查询封装在 `src/lib/cms.ts`。
 - `prerequisites` 支持 Payload 三种链接模式：`linkType: 'reference' | 'custom' | 'none'`，关联文档位于 `reference: { relationTo, value }`；`getSeriesBySlug` 与 `getEntryBySlug` 需保持 `depth: 2` 以解析章节所属专题 `series.slug`。
 - 搜索接口 `src/app/api/search/route.ts` 代理至主站 CMS `/api/lib/search`（`searchLibCms`）；全局搜索弹窗可通过 `src/components/search/events.ts` 导出的 `openGlobalSearch(query)` 触发。
+- **订阅源与文章来源映射同步**：每次在 `www/src/components/LibSourceActions/index.tsx`（`PRESET_GROUPS`）新增或调整订阅源预设时，必须同步更新本仓库 `src/lib/sources.ts`（`SOURCE_PLATFORM_RULES` 与 `GITHUB_ORG_TO_PLATFORM_KEY`）并补充 `tests/sources.test.ts` 校验（已从预设精简的站点可保留在「其他常见大平台」以兼容既有文章）。
 
 ## 检查导入 / 检查翻译规范
 
