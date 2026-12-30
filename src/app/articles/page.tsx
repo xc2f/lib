@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { ArticleTagFilter } from '@/app/articles/ArticleTagFilter'
 import { ArticleCard } from '@/components/cards/ArticleCard'
 import { EmptyState } from '@/components/cards/EmptyState'
 import { Pagination } from '@/components/ui/pagination'
@@ -144,9 +145,9 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
       }
     }
   }
-  const popularTags = Array.from(tagCounts.entries())
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 24)
+  const popularTags = Array.from(tagCounts.entries()).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )
 
   const popularSources = Array.from(sourceCounts.values())
     .filter(({ platform, count }) => platform.predefined || count >= 2)
@@ -257,53 +258,32 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
         </div>
 
         {(popularTags.length > 0 || activeTag) && (
-          <div className="flex items-start gap-x-2.5 text-xs leading-5 md:gap-x-3">
-            <span className="shrink-0 text-muted-foreground">标签：</span>
-            <div className="relative min-w-0 flex-1">
-              <div className="lib-no-scrollbar flex flex-nowrap items-center gap-x-3.5 overflow-x-auto pr-6 md:flex-wrap md:gap-x-3 md:gap-y-1.5 md:overflow-visible md:pr-0 lg:max-h-[46px] lg:overflow-hidden">
-                {activeTag && (
-                  <Link
-                    href={buildArticlesHref({
-                      domain: activeDomain,
-                      difficulty: activeDifficulty,
-                      source: activeSource,
-                    })}
-                    className="inline-flex h-5 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md bg-rose-500/[0.08] px-1.5 font-medium text-rose-600 transition-colors hover:bg-rose-500/15 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
-                  >
-                    <X className="h-3 w-3 shrink-0" strokeWidth={2} />
-                    <span>清除 #{activeTag}</span>
-                  </Link>
-                )}
-                {popularTags.map(([tag], index) => {
-                  const active = activeTag === tag
-                  return (
-                    <Link
-                      key={tag}
-                      href={buildArticlesHref({
-                        domain: activeDomain,
-                        difficulty: activeDifficulty,
-                        tag: active ? undefined : tag,
-                        source: activeSource,
-                      })}
-                      className={cn(
-                        'shrink-0 whitespace-nowrap transition-colors',
-                        index >= 12 && 'hidden lg:inline',
-                        active
-                          ? 'font-medium text-primary'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      #{tag}
-                    </Link>
-                  )
-                })}
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
-              />
-            </div>
-          </div>
+          <ArticleTagFilter
+            activeTag={activeTag}
+            clearHref={
+              activeTag
+                ? buildArticlesHref({
+                    domain: activeDomain,
+                    difficulty: activeDifficulty,
+                    source: activeSource,
+                  })
+                : undefined
+            }
+            tags={popularTags.map(([tag, count]) => {
+              const active = activeTag === tag
+              return {
+                tag,
+                count,
+                active,
+                href: buildArticlesHref({
+                  domain: activeDomain,
+                  difficulty: activeDifficulty,
+                  tag: active ? undefined : tag,
+                  source: activeSource,
+                }),
+              }
+            })}
+          />
         )}
 
         {(popularSources.length > 0 || activeSourceObj) && (

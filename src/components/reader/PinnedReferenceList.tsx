@@ -316,10 +316,14 @@ function PinnedFigurePreview({
           </button>
         </div>
         {(captionText || secondaryCaptionText) && (
-          <div className="text-center text-[11px] leading-snug text-muted-foreground">
-            {captionText && <div>{captionText}</div>}
+          <div className="text-[11px] leading-snug text-muted-foreground">
+            {captionText && (
+              <div className="mx-auto w-fit max-w-full text-left">{captionText}</div>
+            )}
             {secondaryCaptionText && (
-              <div className="mt-0.5 text-muted-foreground/75">{secondaryCaptionText}</div>
+              <div className="mx-auto mt-0.5 w-fit max-w-full text-left text-muted-foreground/75">
+                {secondaryCaptionText}
+              </div>
             )}
           </div>
         )}
@@ -356,9 +360,9 @@ function PinnedFigurePreview({
             {captionText && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="max-w-2xl text-center text-xs leading-relaxed text-white/80"
+                className="max-w-2xl text-xs leading-relaxed text-white/80"
               >
-                {captionText}
+                <div className="mx-auto w-fit max-w-full text-left">{captionText}</div>
               </div>
             )}
           </div>,

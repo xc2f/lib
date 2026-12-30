@@ -9,6 +9,7 @@ import {
   getFigureSizingClasses,
   INLINE_MARKDOWN_TOKEN_RE,
   normalizeLatexDelimiters,
+  parseFigureWidthPercentHint,
   resolveInitialEmbedHeight,
   resolveStandaloneFigureBlock,
   stripInlineMarkdown,
@@ -215,5 +216,50 @@ describe('Lib inline Markdown bracketed citation links', () => {
     assert.equal(numbers['fn-1'], 1)
     assert.equal(numbers['cite-sortpool'], 2)
     assert.equal(numbers['cite-patchysan'], 3)
+  })
+
+  it('parses and strips nested italic inside bold emphasis like **a diagram is *a functor*.**', () => {
+    const input = '**a diagram is *a functor*.**'
+    const matches = [...input.matchAll(INLINE_MARKDOWN_TOKEN_RE)]
+    assert.equal(matches.length, 1)
+    assert.equal(matches[0]?.[8], 'a diagram is *a functor*.')
+
+    // Nested pass inside the bold body should match the inner italic cleanly
+    const innerMatches = [...(matches[0]?.[8] ?? '').matchAll(INLINE_MARKDOWN_TOKEN_RE)]
+    assert.equal(innerMatches.length, 1)
+    assert.equal(innerMatches[0]?.[9], 'a functor')
+
+    // Adjacent bold spans must remain separate (no greedy crossing)
+    const adjacent = '**first** and **second**'
+    const adjMatches = [...adjacent.matchAll(INLINE_MARKDOWN_TOKEN_RE)]
+    assert.equal(adjMatches.length, 2)
+    assert.equal(adjMatches[0]?.[8], 'first')
+    assert.equal(adjMatches[1]?.[8], 'second')
+
+    // TOC / plain-text stripping removes both outer bold and inner italic markers
+    assert.equal(stripInlineMarkdown(input), 'a diagram is a functor.')
+  })
+
+  it('parses bounded #lib-w=NN figure width percentage hints from image URLs', () => {
+    assert.equal(
+      parseFigureWidthPercentHint('https://public.xc2f.com/prod/lib/three.webp#lib-w=30'),
+      30,
+    )
+    assert.equal(
+      parseFigureWidthPercentHint('https://public.xc2f.com/prod/lib/diagram.webp#lib-theme=dark&lib-w=60'),
+      60,
+    )
+    assert.equal(
+      parseFigureWidthPercentHint('https://public.xc2f.com/prod/lib/chart.webp'),
+      null,
+    )
+    assert.equal(
+      parseFigureWidthPercentHint('https://public.xc2f.com/prod/lib/chart.webp#lib-w=100'),
+      null,
+    )
+    assert.equal(
+      parseFigureWidthPercentHint('https://public.xc2f.com/prod/lib/tiny.webp#lib-w=10'),
+      null,
+    )
   })
 })

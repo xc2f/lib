@@ -156,7 +156,7 @@ export function normalizeLatexDelimiters(
 }
 
 export const INLINE_MARKDOWN_TOKEN_RE =
-  /(`+)([^`]+?)\1|\[\^([^\s\]]+)\]|\[((?:\\[\[\]]|[^\[\]])+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]{}"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~$])/g
+  /(`+)([^`]+?)\1|\[\^([^\s\]]+)\]|\[((?:\\[\[\]]|[^\[\]])+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]{}"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*((?:[^*\n]|(?<!\*)\*(?!\*))+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~$])/g
 
 /**
  * Strips inline Markdown syntax (code ticks, emphasis, links) for plain-text
@@ -164,13 +164,17 @@ export const INLINE_MARKDOWN_TOKEN_RE =
  */
 export function stripInlineMarkdown(input: string): string {
   if (!input) return ''
-  return normalizeMarkdownEmphasis(input)
+  let out = normalizeMarkdownEmphasis(input)
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
     .replace(/\[((?:\\[\[\]]|[^\[\]])+)\]\([^)]+\)/g, '$1')
     .replace(/(`+)([\s\S]*?)\1/g, (_m, _ticks, code: string) => code.trim())
-    .replace(/(\*{1,3}|~~)(.+?)\1/g, '$2')
-    .replace(/\\([\\`*_{}[\]()#+\-.!])/g, '$1')
-    .trim()
+  // Strip nested emphasis iteratively (e.g. `**a diagram is *a functor*.**`)
+  for (let i = 0; i < 3; i += 1) {
+    const next = out.replace(/(\*{1,3}|~~)(.+?)\1/g, '$2')
+    if (next === out) break
+    out = next
+  }
+  return out.replace(/\\([\\`*_{}[\]()#+\-.!])/g, '$1').trim()
 }
 
 export interface ParsedStandaloneFigure {
@@ -387,6 +391,20 @@ export function getFigureSizingClasses(params: {
     wrapperWidthClass: 'w-fit max-w-full',
     imageWidthClass: 'w-auto',
   }
+}
+
+const LIB_FIGURE_WIDTH_HINT_RE = /[#&]lib-w=(\d{1,3})(?:&|$)/i
+
+/**
+ * Extracts an optional relative max-width percentage hint (`#lib-w=NN`, 20–85)
+ * attached by the importer for intentionally narrow figures (e.g. Webflow `max-width: 30%`).
+ */
+export function parseFigureWidthPercentHint(src?: string | null): number | null {
+  if (!src) return null
+  const match = src.trim().match(LIB_FIGURE_WIDTH_HINT_RE)
+  if (!match?.[1]) return null
+  const pct = Number.parseInt(match[1], 10)
+  return pct >= 20 && pct <= 85 ? pct : null
 }
 
 /**

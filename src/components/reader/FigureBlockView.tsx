@@ -10,7 +10,7 @@ const useIsomorphicLayoutEffect =
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useTheme } from '@/components/layout/ThemeProvider'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
-import { getFigureSizingClasses } from '@/lib/markdown'
+import { getFigureSizingClasses, parseFigureWidthPercentHint } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
 interface FigureBlockViewProps {
@@ -97,11 +97,15 @@ export function ImageLightbox({
       {(caption || secondaryCaption) && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="max-w-2xl text-center text-xs font-normal leading-relaxed text-white/80"
+          className="max-w-2xl text-xs font-normal leading-relaxed text-white/80"
         >
-          {caption && <div>{caption}</div>}
+          {caption && (
+            <div className="mx-auto w-fit max-w-full text-left">{caption}</div>
+          )}
           {secondaryCaption && (
-            <div className="mt-0.5 text-white/60">{secondaryCaption}</div>
+            <div className="mx-auto mt-0.5 w-fit max-w-full text-left text-white/60">
+              {secondaryCaption}
+            </div>
           )}
         </div>
       )}
@@ -143,6 +147,7 @@ function FigureBlockViewInner({
 
   const isLoading = loadState === 'loading'
   const isError = loadState === 'error'
+  const maxWidthPercent = parseFigureWidthPercentHint(activeSrc)
   const { wrapperWidthClass, imageWidthClass } = getFigureSizingClasses({
     isSvg,
     hasDimensions,
@@ -183,6 +188,11 @@ function FigureBlockViewInner({
           </div>
         ) : (
           <div
+            style={
+              maxWidthPercent !== null
+                ? { maxWidth: `max(${maxWidthPercent}%, min(100%, 280px))` }
+                : undefined
+            }
             className={cn(
               'group relative mx-auto overflow-hidden rounded-xl',
               wrapperWidthClass,
@@ -273,10 +283,12 @@ function FigureBlockViewInner({
           </div>
         )}
         {(caption || secondaryCaption) && (
-          <figcaption className="mt-2.5 px-2 text-center text-[13px] font-normal leading-relaxed text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
-            {caption && <div>{caption}</div>}
+          <figcaption className="mt-2.5 px-2 text-[13px] font-normal leading-relaxed text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
+            {caption && (
+              <div className="mx-auto w-fit max-w-full text-left">{caption}</div>
+            )}
             {secondaryCaption && (
-              <div className="mt-0.5 text-xs text-muted-foreground/75">
+              <div className="mx-auto mt-0.5 w-fit max-w-full text-left text-xs text-muted-foreground/75">
                 {secondaryCaption}
               </div>
             )}
