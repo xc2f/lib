@@ -13,6 +13,8 @@ interface VideoBlockViewProps {
   darkSrc?: string
   poster?: string
   darkPoster?: string
+  width?: number
+  height?: number
   ariaLabel?: string
   autoPlay?: boolean
   loop?: boolean
@@ -20,6 +22,7 @@ interface VideoBlockViewProps {
   playsInline?: boolean
   controls?: boolean
   isCorruptedSrc?: boolean
+  compact?: boolean
 }
 
 function VideoBlockViewInner({
@@ -28,6 +31,8 @@ function VideoBlockViewInner({
   darkSrc,
   poster,
   darkPoster,
+  width,
+  height,
   ariaLabel,
   autoPlay = true,
   loop = true,
@@ -35,6 +40,7 @@ function VideoBlockViewInner({
   playsInline = true,
   controls = true,
   isCorruptedSrc = false,
+  compact = false,
 }: VideoBlockViewProps) {
   const { resolvedTheme } = useTheme()
   const pinnedCtx = useOptionalBlockPin()
@@ -43,6 +49,12 @@ function VideoBlockViewInner({
     resolvedTheme === 'dark' && darkPoster ? darkPoster : poster
   const [hasError, setHasError] = React.useState(false)
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false)
+  const explicitSize =
+    width && height && width > 0 && height > 0 ? { width, height } : null
+  const [intrinsicSize, setIntrinsicSize] = React.useState<{
+    width: number
+    height: number
+  } | null>(explicitSize)
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const userPausedRef = React.useRef(false)
   const isIntersectingRef = React.useRef(false)
@@ -52,7 +64,10 @@ function VideoBlockViewInner({
   React.useEffect(() => {
     setHasError(false)
     userPausedRef.current = false
-  }, [activeSrc])
+    setIntrinsicSize(
+      width && height && width > 0 && height > 0 ? { width, height } : null,
+    )
+  }, [activeSrc, width, height])
 
   React.useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
@@ -154,7 +169,10 @@ function VideoBlockViewInner({
   return (
     <figure
       data-block-id={blockId}
-      className="not-prose my-6 scroll-mt-28 sm:my-8"
+      className={cn(
+        'not-prose scroll-mt-28',
+        compact ? 'my-0' : 'my-6 sm:my-8',
+      )}
     >
       {isCorruptedSrc || !activeSrc || hasError ? (
         <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 bg-muted/25 px-4 py-6 text-center text-xs text-muted-foreground">
@@ -173,18 +191,40 @@ function VideoBlockViewInner({
           )}
         </div>
       ) : (
-        <div className="group relative mx-auto w-full overflow-hidden rounded-xl bg-card ring-1 ring-border/75 shadow-[0_1px_2px_rgba(28,24,18,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
+        <div
+          className={cn(
+            'group relative mx-auto overflow-hidden rounded-xl bg-card ring-1 ring-border/75 shadow-[0_1px_2px_rgba(28,24,18,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)]',
+            !intrinsicSize
+              ? 'w-full aspect-video max-h-[min(72vh,640px)] bg-muted/25'
+              : intrinsicSize.height > intrinsicSize.width
+                ? 'w-fit max-w-full'
+                : 'w-full',
+          )}
+        >
           <video
             ref={videoRef}
             key={activeSrc}
             src={activeSrc}
             poster={activePoster}
+            width={intrinsicSize?.width}
+            height={intrinsicSize?.height}
             aria-label={ariaLabel}
             loop={loop}
             muted={muted || shouldAutoPlay}
             playsInline={playsInline}
             controls={controls}
             preload="metadata"
+            onLoadedMetadata={(e) => {
+              const vw = e.currentTarget.videoWidth
+              const vh = e.currentTarget.videoHeight
+              if (vw > 0 && vh > 0) {
+                setIntrinsicSize((prev) =>
+                  prev && prev.width === vw && prev.height === vh
+                    ? prev
+                    : { width: vw, height: vh },
+                )
+              }
+            }}
             onPlay={() => {
               if (programmaticActionRef.current === 'play') {
                 programmaticActionRef.current = null
@@ -201,7 +241,14 @@ function VideoBlockViewInner({
               userPausedRef.current = true
             }}
             onError={() => setHasError(true)}
-            className="block h-auto w-full max-w-full bg-transparent"
+            className={cn(
+              'block bg-transparent',
+              !intrinsicSize
+                ? 'h-full w-full object-contain'
+                : intrinsicSize.height > intrinsicSize.width
+                  ? 'h-auto max-h-[min(72vh,640px)] w-auto max-w-full'
+                  : 'h-auto max-h-[min(72vh,640px)] w-full object-contain',
+            )}
           />
           {blockId && pinnedCtx && (
             <div className="lib-print-hidden absolute right-2.5 top-2.5 z-10 flex items-center gap-1.5">

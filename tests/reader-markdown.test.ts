@@ -11,6 +11,8 @@ import {
   INLINE_MARKDOWN_TOKEN_RE,
   normalizeLatexDelimiters,
   parseFigureWidthPercentHint,
+  parseStandaloneVideoMarkdown,
+  parseStandaloneVideosMarkdown,
   resolveInitialEmbedHeight,
   resolveStandaloneFigureBlock,
   stripInlineMarkdown,
@@ -345,5 +347,47 @@ describe('Lib inline Markdown bracketed citation links', () => {
 
     assert.equal(anchors.get(0), 'why-we-built-two-learning-loops')
     assert.equal(anchors.get(1), 'does-it-work')
+  })
+
+  it('keeps distinct sibling <video> tags separate instead of collapsing them into a light/dark pair', () => {
+    const distinctPair = [
+      '<video autoplay loop muted playsinline controls aria-label="Espresso pours from a spout into a white cup" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/diffusersjs/wan-espresso.mp4"></video>',
+      '<video autoplay loop muted playsinline controls aria-label="A tabby and white cat walks through grass toward the camera" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/diffusersjs/wan-cat.mp4"></video>',
+    ].join('\n')
+
+    const distinctVideos = parseStandaloneVideosMarkdown(distinctPair)
+    assert.ok(distinctVideos)
+    assert.equal(distinctVideos.length, 2)
+    assert.equal(distinctVideos[0]?.src, 'https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/diffusersjs/wan-espresso.mp4')
+    assert.equal(distinctVideos[0]?.darkSrc, undefined)
+    assert.equal(distinctVideos[0]?.ariaLabel, 'Espresso pours from a spout into a white cup')
+    assert.equal(distinctVideos[1]?.src, 'https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/diffusersjs/wan-cat.mp4')
+    assert.equal(distinctVideos[1]?.darkSrc, undefined)
+    assert.equal(distinctVideos[1]?.ariaLabel, 'A tabby and white cat walks through grass toward the camera')
+    assert.equal(parseStandaloneVideoMarkdown(distinctPair), null)
+
+    const themePair = [
+      '<video class="block dark:hidden" autoplay loop muted playsinline aria-label="Demo" src="https://huggingface.co/demo-light.mp4"></video>',
+      '<video class="hidden dark:block" autoplay loop muted playsinline aria-label="Demo" src="https://huggingface.co/demo-dark.mp4"></video>',
+    ].join('\n')
+
+    const pairedVideos = parseStandaloneVideosMarkdown(themePair)
+    assert.ok(pairedVideos)
+    assert.equal(pairedVideos.length, 1)
+    assert.equal(pairedVideos[0]?.src, 'https://huggingface.co/demo-light.mp4')
+    assert.equal(pairedVideos[0]?.darkSrc, 'https://huggingface.co/demo-dark.mp4')
+    assert.equal(parseStandaloneVideoMarkdown(themePair)?.darkSrc, 'https://huggingface.co/demo-dark.mp4')
+
+    const sizedVideo = parseStandaloneVideoMarkdown(
+      '<video width="672" height="378" controls src="https://betterexplained.com/media/demo.mp4"></video>',
+    )
+    assert.equal(sizedVideo?.width, 672)
+    assert.equal(sizedVideo?.height, 378)
+
+    const percentSizedVideo = parseStandaloneVideoMarkdown(
+      '<video width="100%" controls src="https://betterexplained.com/media/demo.mp4"></video>',
+    )
+    assert.equal(percentSizedVideo?.width, undefined)
+    assert.equal(percentSizedVideo?.height, undefined)
   })
 })

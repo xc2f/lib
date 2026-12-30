@@ -33,7 +33,7 @@ import {
   getIframePairingKey,
   resolveStandaloneFigureBlock,
   parseStandaloneIframeMarkdown,
-  parseStandaloneVideoMarkdown,
+  parseStandaloneVideosMarkdown,
   stripDuplicateImagesFromMarkdown,
   stripInlineMarkdown,
 } from '@/lib/markdown'
@@ -85,6 +85,8 @@ interface ResolvedStandaloneVideo {
   darkSrc?: string
   poster?: string
   darkPoster?: string
+  width?: number
+  height?: number
   zhAriaLabel?: string
   enAriaLabel?: string
   autoPlay: boolean
@@ -95,37 +97,50 @@ interface ResolvedStandaloneVideo {
   isCorruptedSrc: boolean
 }
 
-function resolveStandaloneVideo(
+function resolveStandaloneVideos(
   block: BiParagraphBlock,
-): ResolvedStandaloneVideo | null {
+): ResolvedStandaloneVideo[] | null {
   const hasZh = Boolean(block.zh && block.zh.trim())
   const hasEn = Boolean(block.en && block.en.trim())
-  const zhVideo = hasZh ? parseStandaloneVideoMarkdown(block.zh) : null
-  const enVideo = hasEn ? parseStandaloneVideoMarkdown(block.en) : null
-  if (!zhVideo && !enVideo) return null
-  // Only treat as standalone video if every non-empty language field is a standalone video
-  if (hasZh && !zhVideo) return null
-  if (hasEn && !enVideo) return null
-  const primary =
-    zhVideo && !zhVideo.isCorruptedSrc
-      ? zhVideo
-      : enVideo && !enVideo.isCorruptedSrc
-        ? enVideo
-        : (zhVideo ?? enVideo)!
-  return {
-    src: primary.src,
-    darkSrc: primary.darkSrc ?? enVideo?.darkSrc ?? zhVideo?.darkSrc,
-    poster: primary.poster ?? enVideo?.poster ?? zhVideo?.poster,
-    darkPoster: primary.darkPoster ?? enVideo?.darkPoster ?? zhVideo?.darkPoster,
-    zhAriaLabel: zhVideo?.ariaLabel,
-    enAriaLabel: enVideo?.ariaLabel,
-    autoPlay: primary.autoPlay,
-    loop: primary.loop,
-    muted: primary.muted,
-    playsInline: primary.playsInline,
-    controls: primary.controls,
-    isCorruptedSrc: primary.isCorruptedSrc,
+  const zhVideos = hasZh ? parseStandaloneVideosMarkdown(block.zh) : null
+  const enVideos = hasEn ? parseStandaloneVideosMarkdown(block.en) : null
+  if (!zhVideos && !enVideos) return null
+  // Only treat as standalone video(s) if every non-empty language field consists solely of videos
+  if (hasZh && !zhVideos) return null
+  if (hasEn && !enVideos) return null
+
+  const count = Math.max(zhVideos?.length ?? 0, enVideos?.length ?? 0)
+  if (count === 0) return null
+
+  const resolved: ResolvedStandaloneVideo[] = []
+  for (let i = 0; i < count; i += 1) {
+    const zhVideo = zhVideos?.[i]
+    const enVideo = enVideos?.[i]
+    const primary =
+      zhVideo && !zhVideo.isCorruptedSrc
+        ? zhVideo
+        : enVideo && !enVideo.isCorruptedSrc
+          ? enVideo
+          : (zhVideo ?? enVideo)
+    if (!primary) continue
+    resolved.push({
+      src: primary.src,
+      darkSrc: primary.darkSrc ?? enVideo?.darkSrc ?? zhVideo?.darkSrc,
+      poster: primary.poster ?? enVideo?.poster ?? zhVideo?.poster,
+      darkPoster: primary.darkPoster ?? enVideo?.darkPoster ?? zhVideo?.darkPoster,
+      width: primary.width ?? enVideo?.width ?? zhVideo?.width,
+      height: primary.height ?? enVideo?.height ?? zhVideo?.height,
+      zhAriaLabel: zhVideo?.ariaLabel,
+      enAriaLabel: enVideo?.ariaLabel,
+      autoPlay: primary.autoPlay,
+      loop: primary.loop,
+      muted: primary.muted,
+      playsInline: primary.playsInline,
+      controls: primary.controls,
+      isCorruptedSrc: primary.isCorruptedSrc,
+    })
   }
+  return resolved.length > 0 ? resolved : null
 }
 
 function computeThemePairedIframes(blocks: ContentBlock[]): {
@@ -727,16 +742,18 @@ export function BiRendererClient({
               return
             }
 
-            const video = resolveStandaloneVideo(block)
-            if (video) {
-              if (!video.isCorruptedSrc && video.src) {
-                const englishFirstVideo =
-                  modeRef.current === 'en' || modeRef.current === 'en-zh'
+            const videos = resolveStandaloneVideos(block)
+            if (videos) {
+              const englishFirstVideo =
+                modeRef.current === 'en' || modeRef.current === 'en-zh'
+              videos.forEach((video, videoIdx) => {
+                if (video.isCorruptedSrc || !video.src) return
+                const videoBlockId = videoIdx === 0 ? key : `${key}-v${videoIdx}`
                 const ariaLabel = englishFirstVideo
                   ? (video.enAriaLabel ?? video.zhAriaLabel)
                   : (video.zhAriaLabel ?? video.enAriaLabel)
-                catalog.set(key, {
-                  blockId: key,
+                catalog.set(videoBlockId, {
+                  blockId: videoBlockId,
                   kind: 'video',
                   label: '视频',
                   payload: {
@@ -754,7 +771,7 @@ export function BiRendererClient({
                     isCorruptedSrc: video.isCorruptedSrc,
                   },
                 })
-              }
+              })
               return
             }
 
@@ -1266,28 +1283,63 @@ export function BiRendererClient({
                 )
               }
 
-              const video = resolveStandaloneVideo(block)
-              if (video) {
+              const videos = resolveStandaloneVideos(block)
+              if (videos) {
                 const englishFirstVideo = mode === 'en' || mode === 'en-zh'
-                const ariaLabel = englishFirstVideo
-                  ? (video.enAriaLabel ?? video.zhAriaLabel)
-                  : (video.zhAriaLabel ?? video.enAriaLabel)
+                if (videos.length === 1) {
+                  const video = videos[0]!
+                  const ariaLabel = englishFirstVideo
+                    ? (video.enAriaLabel ?? video.zhAriaLabel)
+                    : (video.zhAriaLabel ?? video.enAriaLabel)
+                  return (
+                    <VideoBlockView
+                      key={key}
+                      blockId={key}
+                      src={video.src}
+                      darkSrc={video.darkSrc}
+                      poster={video.poster}
+                      darkPoster={video.darkPoster}
+                      width={video.width}
+                      height={video.height}
+                      ariaLabel={ariaLabel}
+                      autoPlay={video.autoPlay}
+                      loop={video.loop}
+                      muted={video.muted}
+                      playsInline={video.playsInline}
+                      controls={video.controls}
+                      isCorruptedSrc={video.isCorruptedSrc}
+                    />
+                  )
+                }
                 return (
-                  <VideoBlockView
-                    key={key}
-                    blockId={key}
-                    src={video.src}
-                    darkSrc={video.darkSrc}
-                    poster={video.poster}
-                    darkPoster={video.darkPoster}
-                    ariaLabel={ariaLabel}
-                    autoPlay={video.autoPlay}
-                    loop={video.loop}
-                    muted={video.muted}
-                    playsInline={video.playsInline}
-                    controls={video.controls}
-                    isCorruptedSrc={video.isCorruptedSrc}
-                  />
+                  <div key={key} className="not-prose my-6 space-y-4 sm:my-8">
+                    {videos.map((video, videoIdx) => {
+                      const videoBlockId = videoIdx === 0 ? key : `${key}-v${videoIdx}`
+                      const ariaLabel = englishFirstVideo
+                        ? (video.enAriaLabel ?? video.zhAriaLabel)
+                        : (video.zhAriaLabel ?? video.enAriaLabel)
+                      return (
+                        <VideoBlockView
+                          key={videoBlockId}
+                          blockId={videoBlockId}
+                          compact
+                          src={video.src}
+                          darkSrc={video.darkSrc}
+                          poster={video.poster}
+                          darkPoster={video.darkPoster}
+                          width={video.width}
+                          height={video.height}
+                          ariaLabel={ariaLabel}
+                          autoPlay={video.autoPlay}
+                          loop={video.loop}
+                          muted={video.muted}
+                          playsInline={video.playsInline}
+                          controls={video.controls}
+                          isCorruptedSrc={video.isCorruptedSrc}
+                        />
+                      )
+                    })}
+                  </div>
                 )
               }
 

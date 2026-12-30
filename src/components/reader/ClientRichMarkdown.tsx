@@ -1,9 +1,11 @@
 'use client'
 
+import { ImageIcon } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 import type { Components } from 'react-markdown'
 
+import { CodeBlockView } from '@/components/reader/CodeBlockView'
 import { FigureBlockView, ImageLightbox } from '@/components/reader/FigureBlockView'
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 import { observeNearViewport } from '@/lib/lazyViewport'
@@ -128,6 +130,7 @@ const ImageComponent: Components['img'] = ({
   node: _node,
   src,
   alt,
+  className,
   onClick,
   ...props
 }) => {
@@ -156,12 +159,103 @@ const ImageComponent: Components['img'] = ({
         className={cn(
           'my-4 max-h-[540px] max-w-full cursor-zoom-in rounded-lg border border-border/60 object-contain',
           isSvg && 'dark:bg-[#f4f1ea] dark:p-2',
+          className,
         )}
         {...props}
       />
       {zoomed && (
         <ImageLightbox src={src} alt={alt ?? ''} onClose={handleClose} />
       )}
+    </>
+  )
+}
+
+function isImageElement(
+  node: React.ReactNode,
+): node is React.ReactElement<{ src?: string; alt?: string; className?: string }> {
+  return (
+    React.isValidElement<{ src?: string; alt?: string; className?: string }>(node) &&
+    (node.type === ImageComponent || node.type === 'img') &&
+    typeof node.props.src === 'string' &&
+    node.props.src.length > 0
+  )
+}
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
+
+function GridImageCell({ src, alt }: { src: string; alt: string }) {
+  const [zoomed, setZoomed] = React.useState(false)
+  const [loadState, setLoadState] = React.useState<'loading' | 'loaded' | 'error'>('loading')
+  const imgRef = React.useRef<HTMLImageElement | null>(null)
+  const handleClose = React.useCallback(() => setZoomed(false), [])
+  const isSvg = /(?:^data:image\/svg\+xml\b|\.svg(?:$|[?#]))/i.test(src.trim())
+
+  useIsomorphicLayoutEffect(() => {
+    const img = imgRef.current
+    if (img && img.complete) {
+      setLoadState(img.naturalWidth > 0 ? 'loaded' : 'error')
+    } else {
+      setLoadState('loading')
+    }
+  }, [src])
+
+  const isLoading = loadState === 'loading'
+  const isError = loadState === 'error'
+
+  if (isError) {
+    return (
+      <div className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/80 bg-muted/25 px-3 py-4 text-center text-xs text-muted-foreground/80">
+        <ImageIcon className="h-5 w-5 opacity-55" strokeWidth={1.5} />
+        <span>图片加载失败</span>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div
+        className={cn(
+          'relative overflow-hidden rounded-lg border border-border/60',
+          isLoading && 'aspect-square',
+          !isLoading && isSvg && 'dark:bg-[#f4f1ea] dark:p-2',
+        )}
+      >
+        {isLoading && (
+          <div
+            aria-hidden="true"
+            className="lib-print-hidden pointer-events-none absolute inset-0 flex items-center justify-center bg-muted/65 animate-pulse motion-reduce:animate-none dark:bg-muted/35"
+          >
+            <ImageIcon
+              className="h-5 w-5 text-muted-foreground/30"
+              strokeWidth={1.5}
+            />
+          </div>
+        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={imgRef}
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoadState('loaded')}
+          onError={() => setLoadState('error')}
+          onClick={(e) => {
+            if (isLoading) return
+            e.stopPropagation()
+            setZoomed(true)
+          }}
+          className={cn(
+            'block w-full max-h-[380px] object-cover transition-opacity duration-200 print:static print:opacity-100',
+            isLoading
+              ? 'pointer-events-none absolute inset-0 h-full opacity-0'
+              : 'relative h-auto cursor-zoom-in opacity-100',
+          )}
+        />
+      </div>
+      {zoomed && <ImageLightbox src={src} alt={alt} onClose={handleClose} />}
     </>
   )
 }
@@ -175,12 +269,7 @@ const ParagraphComponent: Components['p'] = ({ children }) => {
 
   if (nodes.length >= 1 && nodes.length <= 2) {
     const first = nodes[0]
-    if (
-      React.isValidElement<{ src?: string; alt?: string }>(first) &&
-      (first.type === ImageComponent || first.type === 'img') &&
-      typeof first.props.src === 'string' &&
-      first.props.src.length > 0
-    ) {
+    if (isImageElement(first)) {
       const second = nodes[1]
       const isEmphasisCaption =
         second !== undefined &&
@@ -190,7 +279,7 @@ const ParagraphComponent: Components['p'] = ({ children }) => {
       if (nodes.length === 1 || isEmphasisCaption) {
         return (
           <FigureBlockView
-            src={first.props.src}
+            src={first.props.src!}
             alt={first.props.alt ?? ''}
             caption={isEmphasisCaption ? second.props.children : undefined}
           />
@@ -199,7 +288,59 @@ const ParagraphComponent: Components['p'] = ({ children }) => {
     }
   }
 
+  if (nodes.length >= 2 && nodes.every((node) => isImageElement(node))) {
+    const gridColsClass =
+      nodes.length === 2
+        ? 'grid-cols-1 sm:grid-cols-2'
+        : nodes.length === 3
+          ? 'grid-cols-1 sm:grid-cols-3'
+          : 'grid-cols-2 sm:grid-cols-3'
+    return (
+      <div className={cn('not-prose my-5 grid gap-3', gridColsClass)}>
+        {nodes.map((imgNode, idx) => (
+          <GridImageCell
+            key={imgNode.key ?? `${imgNode.props.src}-${idx}`}
+            src={imgNode.props.src!}
+            alt={imgNode.props.alt ?? ''}
+          />
+        ))}
+      </div>
+    )
+  }
+
   return <p>{children}</p>
+}
+
+function extractPlainTextFromReactNode(node: React.ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(extractPlainTextFromReactNode).join('')
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+    return extractPlainTextFromReactNode(node.props.children)
+  }
+  return ''
+}
+
+const PreComponent: Components['pre'] = ({ node: _node, children, ...props }) => {
+  const childArray = React.Children.toArray(children)
+  const codeChild = childArray.find(
+    (child): child is React.ReactElement<{ className?: string; children?: React.ReactNode }> =>
+      React.isValidElement(child) && child.type === 'code',
+  )
+  if (!codeChild) {
+    return <pre {...props}>{children}</pre>
+  }
+
+  const className = typeof codeChild.props.className === 'string' ? codeChild.props.className : ''
+  const langMatch = className.match(/\blanguage-([^\s]+)/i)
+  const language = langMatch?.[1] ?? 'text'
+  const rawCode = extractPlainTextFromReactNode(codeChild.props.children).replace(/\n$/, '')
+
+  return (
+    <CodeBlockView
+      rawCode={rawCode}
+      language={language}
+    />
+  )
 }
 
 const TableComponent: Components['table'] = ({
@@ -253,6 +394,7 @@ const INLINE_COMPONENTS: Components = {
 
 const BLOCK_COMPONENTS: Components = {
   p: ParagraphComponent,
+  pre: PreComponent,
   a: AnchorComponent,
   img: ImageComponent,
   table: TableComponent,

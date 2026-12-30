@@ -736,6 +736,8 @@ export interface ParsedStandaloneVideo {
   darkSrc?: string
   poster?: string
   darkPoster?: string
+  width?: number
+  height?: number
   ariaLabel?: string
   autoPlay: boolean
   loop: boolean
@@ -746,7 +748,7 @@ export interface ParsedStandaloneVideo {
 }
 
 const STANDALONE_VIDEO_BLOCK_RE =
-  /^(?:<video\b[^>]*>(?:[\s\S]*?<\/video>)?\s*){1,2}$/i
+  /^(?:<video\b[^>]*>(?:[\s\S]*?<\/video>)?\s*)+$/i
 const SINGLE_VIDEO_TAG_RE = /<video\b([^>]*)>([\s\S]*?)<\/video>|<video\b([^>]*?)\/>/gi
 
 function sanitizeHttpsUrl(raw?: string): string | undefined {
@@ -766,14 +768,24 @@ function hasHtmlBoolAttr(attrs: string, name: string): boolean {
   return new RegExp(`(?:^|\\s)${name}(?:\\s*=|\\s|$)`, 'i').test(attrs)
 }
 
+function parsePositivePixelAttr(raw?: string): number | undefined {
+  if (!raw) return undefined
+  const match = raw.trim().match(/^(\d+(?:\.\d+)?)(?:px)?$/i)
+  if (!match) return undefined
+  const value = Math.round(Number.parseFloat(match[1]!))
+  if (!Number.isFinite(value) || value <= 0 || value > 10000) return undefined
+  return value
+}
+
 /**
- * Parses a standalone `<video ...></video>` block — including light/dark theme
- * pairs (`class="block dark:hidden"` + `class="hidden dark:block"` as used in
- * Hugging Face Blog posts) — into a single theme-aware video descriptor.
+ * Parses one or more standalone `<video ...></video>` tags inside a block.
+ * Explicit light/dark theme pairs (`class="block dark:hidden"` + `class="hidden dark:block"`,
+ * or matching light/dark URL hints) are merged into a single theme-aware descriptor;
+ * unrelated sibling videos are returned as separate descriptors so none are dropped.
  */
-export function parseStandaloneVideoMarkdown(
+export function parseStandaloneVideosMarkdown(
   raw?: string | null,
-): ParsedStandaloneVideo | null {
+): ParsedStandaloneVideo[] | null {
   if (!raw) return null
   const trimmed = raw.trim()
   if (!/^<video\b/i.test(trimmed)) return null
@@ -782,6 +794,8 @@ export function parseStandaloneVideoMarkdown(
   interface VideoCandidate {
     src?: string
     poster?: string
+    width?: number
+    height?: number
     ariaLabel?: string
     themeHint?: 'light' | 'dark'
     autoPlay: boolean
@@ -804,12 +818,16 @@ export function parseStandaloneVideoMarkdown(
     }
     const src = sanitizeHttpsUrl(rawSrc)
     const poster = sanitizeHttpsUrl(readHtmlAttr(attrs, 'poster'))
+    const width = parsePositivePixelAttr(readHtmlAttr(attrs, 'width'))
+    const height = parsePositivePixelAttr(readHtmlAttr(attrs, 'height'))
     const ariaLabel =
       readHtmlAttr(attrs, 'aria-label') || readHtmlAttr(attrs, 'title') || undefined
     const themeHint = detectElementThemeHint(attrs, src)
     candidates.push({
       src,
       poster,
+      width,
+      height,
       ariaLabel,
       themeHint,
       autoPlay: hasHtmlBoolAttr(attrs, 'autoplay'),
@@ -827,50 +845,89 @@ export function parseStandaloneVideoMarkdown(
   )
   if (validCandidates.length === 0) {
     const first = candidates[0]!
-    return {
-      src: '',
-      ariaLabel: first.ariaLabel,
-      autoPlay: first.autoPlay,
-      loop: first.loop,
-      muted: first.muted,
-      playsInline: first.playsInline,
-      controls: first.controls,
-      isCorruptedSrc: true,
-    }
+    return [
+      {
+        src: '',
+        width: first.width,
+        height: first.height,
+        ariaLabel: first.ariaLabel,
+        autoPlay: first.autoPlay,
+        loop: first.loop,
+        muted: first.muted,
+        playsInline: first.playsInline,
+        controls: first.controls,
+        isCorruptedSrc: true,
+      },
+    ]
   }
 
   if (validCandidates.length === 1) {
     const only = validCandidates[0]!
-    return {
-      src: only.src,
-      poster: only.poster,
-      ariaLabel: only.ariaLabel,
-      autoPlay: only.autoPlay,
-      loop: only.loop,
-      muted: only.muted,
-      playsInline: only.playsInline,
-      controls: only.controls,
-      isCorruptedSrc: false,
+    return [
+      {
+        src: only.src,
+        poster: only.poster,
+        width: only.width,
+        height: only.height,
+        ariaLabel: only.ariaLabel,
+        autoPlay: only.autoPlay,
+        loop: only.loop,
+        muted: only.muted,
+        playsInline: only.playsInline,
+        controls: only.controls,
+        isCorruptedSrc: false,
+      },
+    ]
+  }
+
+  if (validCandidates.length === 2) {
+    const light = validCandidates.find((c) => c.themeHint === 'light')
+    const dark = validCandidates.find((c) => c.themeHint === 'dark' && c !== light)
+    if (light && dark) {
+      return [
+        {
+          src: light.src,
+          darkSrc: dark.src !== light.src ? dark.src : undefined,
+          poster: light.poster,
+          darkPoster: dark.poster,
+          width: light.width ?? dark.width,
+          height: light.height ?? dark.height,
+          ariaLabel: light.ariaLabel ?? dark.ariaLabel,
+          autoPlay: light.autoPlay || dark.autoPlay,
+          loop: light.loop || dark.loop,
+          muted: light.muted || dark.muted,
+          playsInline: light.playsInline,
+          controls: light.controls,
+          isCorruptedSrc: false,
+        },
+      ]
     }
   }
 
-  const light =
-    validCandidates.find((c) => c.themeHint === 'light') ?? validCandidates[0]!
-  const dark =
-    validCandidates.find((c) => c.themeHint === 'dark' && c !== light) ??
-    validCandidates.find((c) => c !== light)
-
-  return {
-    src: light.src,
-    darkSrc: dark && dark.src !== light.src ? dark.src : undefined,
-    poster: light.poster,
-    darkPoster: dark?.poster,
-    ariaLabel: light.ariaLabel ?? dark?.ariaLabel,
-    autoPlay: light.autoPlay || Boolean(dark?.autoPlay),
-    loop: light.loop || Boolean(dark?.loop),
-    muted: light.muted || Boolean(dark?.muted),
-    playsInline: light.playsInline,
-    controls: light.controls,
+  return validCandidates.map((candidate) => ({
+    src: candidate.src,
+    poster: candidate.poster,
+    width: candidate.width,
+    height: candidate.height,
+    ariaLabel: candidate.ariaLabel,
+    autoPlay: candidate.autoPlay,
+    loop: candidate.loop,
+    muted: candidate.muted,
+    playsInline: candidate.playsInline,
+    controls: candidate.controls,
     isCorruptedSrc: false,
-  }
+  }))
+}
+
+/**
+ * Parses a standalone `<video ...></video>` block (or explicit light/dark pair)
+ * into a single video descriptor. Returns `null` when multiple distinct videos
+ * are present so callers can handle them via `parseStandaloneVideosMarkdown`.
+ */
+export function parseStandaloneVideoMarkdown(
+  raw?: string | null,
+): ParsedStandaloneVideo | null {
+  const videos = parseStandaloneVideosMarkdown(raw)
+  if (!videos || videos.length !== 1) return null
+  return videos[0]!
 }
