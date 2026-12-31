@@ -417,10 +417,9 @@ html[data-mobile-dock='true'] .lib-site-footer {
   text-decoration-color: hsl(var(--primary) / 0.4);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  transition: background-color 150ms ease, color 150ms ease, text-decoration-color 150ms ease;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
 }
 :is(.bi-prose, .lib-rich-links) a:is(:hover, :focus-visible) > code {
-  background-color: hsl(var(--primary) / 0.11);
   text-decoration-color: hsl(var(--primary));
 }
 .dark :is(.bi-prose, .lib-rich-links) a > code {
@@ -428,7 +427,6 @@ html[data-mobile-dock='true'] .lib-site-footer {
   text-decoration-color: hsl(var(--primary) / 0.45);
 }
 .dark :is(.bi-prose, .lib-rich-links) a:is(:hover, :focus-visible) > code {
-  background-color: hsl(var(--primary) / 0.17);
   text-decoration-color: hsl(var(--primary));
 }
 

@@ -340,7 +340,19 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
         <>
           <div className="mt-3 divide-y divide-border/80">
             {articles.map((article) => (
-              <ArticleCard key={article.id} article={article} />
+              <ArticleCard
+                key={article.id}
+                article={article}
+                activeTag={activeTag}
+                getTagHref={(tag) =>
+                  buildArticlesHref({
+                    domain: activeDomain,
+                    difficulty: activeDifficulty,
+                    tag: activeTag === tag ? undefined : tag,
+                    source: activeSource,
+                  })
+                }
+              />
             ))}
           </div>
           <Pagination

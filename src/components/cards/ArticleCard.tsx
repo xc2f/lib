@@ -3,30 +3,42 @@ import Link from 'next/link'
 import { DifficultyIndicator } from '@/components/ui/difficulty-indicator'
 import { getDomainMeta } from '@/lib/domains'
 import { stripInlineMarkdown } from '@/lib/markdown'
-import { formatDate, isOriginalOnlyEntry } from '@/lib/utils'
+import { cn, formatDate, isOriginalOnlyEntry } from '@/lib/utils'
 import type { LibEntry } from '@/types/cms'
 
 interface ArticleCardProps {
   article: LibEntry
+  activeTag?: string
+  getTagHref?: (tag: string) => string
 }
 
-export function ArticleCard({ article }: ArticleCardProps) {
+export function ArticleCard({
+  article,
+  activeTag,
+  getTagHref,
+}: ArticleCardProps) {
   const domain = getDomainMeta(article.domain)
   const originalOnly = isOriginalOnlyEntry(article)
   const summaryText = article.aiSummary?.tldr
     ? stripInlineMarkdown(article.aiSummary.tldr)
     : null
+  const tags = (article.tags ?? [])
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 5)
 
   return (
     <article>
-      <Link
-        href={`/articles/${article.slug}`}
-        prefetch={false}
-        className="group -mx-3 grid grid-cols-1 gap-2 rounded-xl px-3 py-5 transition-colors hover:bg-card/85 md:grid-cols-[minmax(0,1fr)_184px] md:items-baseline md:gap-8"
-      >
+      <div className="group relative -mx-3 grid grid-cols-1 gap-2 rounded-xl px-3 py-5 transition-colors hover:bg-card/85 md:grid-cols-[minmax(0,1fr)_184px] md:items-baseline md:gap-8 [&:has([data-tag-link]:hover)_h3]:text-foreground">
         <div className="min-w-0 space-y-1.5">
           <h3 className="font-serif text-[18px] font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
-            <span>{article.title}</span>
+            <Link
+              href={`/articles/${article.slug}`}
+              prefetch={false}
+              className="rounded-sm after:absolute after:inset-0 after:z-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              {article.title}
+            </Link>
             {originalOnly && (
               <span className="ml-2 inline-flex translate-y-[-1px] items-center rounded-[5px] bg-muted/85 px-1.5 py-[3px] align-middle font-sans text-[10.5px] font-medium leading-none tracking-normal text-muted-foreground ring-1 ring-inset ring-border/90 dark:bg-muted/70">
                 原文
@@ -47,11 +59,30 @@ export function ArticleCard({ article }: ArticleCardProps) {
             </p>
           )}
 
-          {article.tags && article.tags.length > 0 && (
-            <div className="flex flex-wrap gap-x-2.5 gap-y-1 pt-1 text-[11.5px] text-muted-foreground/75">
-              {article.tags.slice(0, 5).map((tag) => (
-                <span key={tag}>#{tag}</span>
-              ))}
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-x-2.5 gap-y-1 pt-1 text-[11.5px]">
+              {tags.map((tag) => {
+                const active = Boolean(activeTag && tag === activeTag)
+                const href = getTagHref
+                  ? getTagHref(tag)
+                  : `/articles?tag=${encodeURIComponent(tag)}`
+                return (
+                  <Link
+                    key={tag}
+                    href={href}
+                    prefetch={false}
+                    data-tag-link=""
+                    className={cn(
+                      'relative z-10 transition-colors',
+                      active
+                        ? 'font-medium text-primary'
+                        : 'text-muted-foreground/75 hover:text-primary',
+                    )}
+                  >
+                    #{tag}
+                  </Link>
+                )
+              })}
             </div>
           )}
         </div>
@@ -74,7 +105,7 @@ export function ArticleCard({ article }: ArticleCardProps) {
             {article.publishedAt && <span>{formatDate(article.publishedAt)}</span>}
           </div>
         </div>
-      </Link>
+      </div>
     </article>
   )
 }
