@@ -242,14 +242,10 @@ export function ImageLightbox({
     y: number
     panX: number
     panY: number
-  } | null>(null)
-  const lastTouchTapRef = React.useRef<{
-    time: number
-    x: number
-    y: number
+    captured: boolean
   } | null>(null)
 
-  const toggleDoubleZoomAt = React.useCallback(
+  const toggleClickZoomAt = React.useCallback(
     (clientX: number, clientY: number) => {
       if (zoomRef.current > 1.05) {
         handleResetZoom()
@@ -285,6 +281,7 @@ export function ImageLightbox({
         midY: (p1.y + p2.y) / 2,
       }
       dragStartRef.current = null
+      dragMovedRef.current = true
       setIsDragging(true)
     } else if (pointersRef.current.size === 1 && canPan) {
       dragStartRef.current = {
@@ -292,9 +289,8 @@ export function ImageLightbox({
         y: e.clientY,
         panX: panRef.current.x,
         panY: panRef.current.y,
+        captured: false,
       }
-      e.currentTarget.setPointerCapture(e.pointerId)
-      setIsDragging(true)
     }
   }
 
@@ -341,9 +337,17 @@ export function ImageLightbox({
     if (pointersRef.current.size === 1 && dragStartRef.current) {
       const dx = e.clientX - dragStartRef.current.x
       const dy = e.clientY - dragStartRef.current.y
-      if (Math.hypot(dx, dy) > 4) {
+      if (!dragStartRef.current.captured && Math.hypot(dx, dy) > 4) {
         dragMovedRef.current = true
+        dragStartRef.current.captured = true
+        setIsDragging(true)
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId)
+        } catch {
+          // Ignore if pointer capture is unavailable
+        }
       }
+      if (!dragStartRef.current.captured) return
       const base = baseSizeRef.current
       if (base) {
         const stage = getStageDimensions()
@@ -361,7 +365,6 @@ export function ImageLightbox({
   }
 
   const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    const wasMultiTouch = pointersRef.current.size >= 2
     pointersRef.current.delete(e.pointerId)
 
     if (pointersRef.current.size < 2) {
@@ -376,6 +379,7 @@ export function ImageLightbox({
         y: remaining.y,
         panX: panRef.current.x,
         panY: panRef.current.y,
+        captured: true,
       }
       return
     }
@@ -383,35 +387,16 @@ export function ImageLightbox({
     if (pointersRef.current.size === 0) {
       dragStartRef.current = null
       setIsDragging(false)
-
-      // Explicit touch double-tap detection (touch-action: none suppresses native dblclick on iOS/Android)
-      if (
-        e.pointerType === 'touch' &&
-        !wasMultiTouch &&
-        !dragMovedRef.current &&
-        e.target === imgRef.current
-      ) {
-        const now = Date.now()
-        const prevTap = lastTouchTapRef.current
-        if (
-          prevTap &&
-          now - prevTap.time < 320 &&
-          Math.hypot(e.clientX - prevTap.x, e.clientY - prevTap.y) < 32
-        ) {
-          lastTouchTapRef.current = null
-          toggleDoubleZoomAt(e.clientX, e.clientY)
-        } else {
-          lastTouchTapRef.current = { time: now, x: e.clientX, y: e.clientY }
-        }
-      } else if (wasMultiTouch || dragMovedRef.current) {
-        lastTouchTapRef.current = null
-      }
     }
   }
 
-  const handleImageDoubleClick = (e: React.MouseEvent<HTMLImageElement>) => {
+  const handleImageClick = (e: React.MouseEvent<HTMLImageElement>) => {
     e.stopPropagation()
-    toggleDoubleZoomAt(e.clientX, e.clientY)
+    if (dragMovedRef.current) {
+      dragMovedRef.current = false
+      return
+    }
+    toggleClickZoomAt(e.clientX, e.clientY)
   }
 
   if (typeof document === 'undefined') return null
@@ -489,7 +474,7 @@ export function ImageLightbox({
           onClose()
         }}
         aria-label="关闭预览"
-        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-20 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-20 rounded-full border border-white/15 bg-black/60 p-2 text-white shadow-lg backdrop-blur-md transition-colors hover:bg-black/80"
       >
         <X className="h-5 w-5" />
       </button>
@@ -502,7 +487,7 @@ export function ImageLightbox({
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
         className={cn(
-          'relative flex h-full w-full touch-none select-none items-center justify-center overflow-hidden p-4',
+          'relative z-0 flex h-full w-full touch-none select-none items-center justify-center overflow-hidden p-4',
           canPan && (isDragging ? 'cursor-grabbing' : 'cursor-grab'),
         )}
       >
@@ -519,11 +504,7 @@ export function ImageLightbox({
               setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
             }
           }}
-          onClick={(e) => {
-            e.stopPropagation()
-            dragMovedRef.current = false
-          }}
-          onDoubleClick={handleImageDoubleClick}
+          onClick={handleImageClick}
           style={
             baseSize
               ? {
@@ -540,7 +521,7 @@ export function ImageLightbox({
               : isSvg
                 ? 'w-[92vw] max-h-[84vh]'
                 : 'max-h-[84vh] max-w-[92vw]',
-            !canPan && 'cursor-zoom-in',
+            !canPan && (zoom > 1.05 ? 'cursor-zoom-out' : 'cursor-zoom-in'),
             lightboxImageClass,
           )}
         />
