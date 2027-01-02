@@ -5,58 +5,8 @@ import * as React from 'react'
 
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
 import { observeNearViewport } from '@/lib/lazyViewport'
+import { formatCodeLanguageLabel } from '@/lib/codeLanguage'
 import { cn } from '@/lib/utils'
-
-const LANGUAGE_LABELS: Record<string, string> = {
-  ts: 'TypeScript',
-  typescript: 'TypeScript',
-  tsx: 'TSX',
-  js: 'JavaScript',
-  javascript: 'JavaScript',
-  jsx: 'JSX',
-  py: 'Python',
-  python: 'Python',
-  cpp: 'C++',
-  'c++': 'C++',
-  c: 'C',
-  cs: 'C#',
-  csharp: 'C#',
-  rs: 'Rust',
-  rust: 'Rust',
-  go: 'Go',
-  java: 'Java',
-  sh: 'Shell',
-  bash: 'Bash',
-  zsh: 'Zsh',
-  json: 'JSON',
-  yaml: 'YAML',
-  yml: 'YAML',
-  toml: 'TOML',
-  sql: 'SQL',
-  php: 'PHP',
-  html: 'HTML',
-  css: 'CSS',
-  scss: 'SCSS',
-  md: 'Markdown',
-  markdown: 'Markdown',
-  glsl: 'GLSL',
-  wgsl: 'WGSL',
-  hlsl: 'HLSL',
-  cuda: 'CUDA',
-  tex: 'LaTeX',
-  latex: 'LaTeX',
-  bib: 'BibTeX',
-  bibtex: 'BibTeX',
-  text: 'Text',
-  plaintext: 'Text',
-  txt: 'Text',
-}
-
-function formatLanguageLabel(language?: string): string {
-  const clean = language?.trim()
-  if (!clean) return 'Code'
-  return LANGUAGE_LABELS[clean.toLowerCase()] ?? clean
-}
 
 interface CodeBlockViewProps {
   blockId?: string
@@ -221,13 +171,13 @@ function CodeBlockViewInner({
                   ·
                 </span>
                 <span className="shrink-0 font-mono text-[11px] font-normal text-muted-foreground">
-                  {formatLanguageLabel(language)}
+                  {formatCodeLanguageLabel(language)}
                 </span>
               </>
             ) : (
               <>
                 <span className="font-mono text-[12px] font-medium">
-                  {formatLanguageLabel(language)}
+                  {formatCodeLanguageLabel(language)}
                 </span>
                 {lineCount > 0 && (
                   <>
@@ -251,7 +201,7 @@ function CodeBlockViewInner({
               </span>
             ) : (
               <span className="font-mono text-[11.5px] font-medium">
-                {formatLanguageLabel(language)}
+                {formatCodeLanguageLabel(language)}
               </span>
             )}
             {filename && language && (
@@ -260,7 +210,7 @@ function CodeBlockViewInner({
                   ·
                 </span>
                 <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground/80 sm:inline">
-                  {formatLanguageLabel(language)}
+                  {formatCodeLanguageLabel(language)}
                 </span>
               </>
             )}

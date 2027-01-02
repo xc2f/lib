@@ -18,6 +18,7 @@ import {
   rehypeAudioTableColspan,
   remarkSafeAudio,
 } from '@/lib/markdownAudio'
+import { remarkSafeInlineHtml } from '@/lib/markdownInlineHtml'
 import { cn } from '@/lib/utils'
 
 interface ClientRichMarkdownProps {
@@ -518,8 +519,15 @@ function ClientRichMarkdownInner({
           remarkCjkFriendlyGfmStrikethrough,
           remarkMath,
           remarkSafeAudio,
+          remarkSafeInlineHtml,
         ]
-      : [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough, remarkSafeAudio]
+      : [
+          remarkGfm,
+          remarkCjkFriendly,
+          remarkCjkFriendlyGfmStrikethrough,
+          remarkSafeAudio,
+          remarkSafeInlineHtml,
+        ]
   }, [runtime, hasMath])
 
   const rehypePlugins = React.useMemo(() => {

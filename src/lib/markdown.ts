@@ -157,6 +157,122 @@ export function normalizeLatexDelimiters(
   return text
 }
 
+const DOLLAR_PLACEHOLDER_START = '\uE022'
+const DOLLAR_PLACEHOLDER_END = '\uE023'
+
+function isEscapedAt(source: string, index: number): boolean {
+  let backslashes = 0
+  for (let i = index - 1; i >= 0 && source[i] === '\\'; i -= 1) {
+    backslashes += 1
+  }
+  return backslashes % 2 === 1
+}
+
+function isValidInlineMathSpan(inner: string, afterClose: string): boolean {
+  if (!inner) return false
+  // Pandoc tex_math_dollars boundary rules: no inner edge whitespace, and closing `$`
+  // must not be immediately followed by a digit (e.g. `$29.915B ... $1,619B`, `$10-$20`).
+  if (/^\s/.test(inner) || /\s$/.test(inner)) return false
+  if (/^\d/.test(afterClose)) return false
+  // Markdown bold / link syntax never appears inside LaTeX math
+  if (/\*\*|\]\(/.test(inner)) return false
+
+  const hasLatexCommand = /\\[a-zA-Z]+/.test(inner)
+  if (!hasLatexCommand) {
+    // Fullwidth CJK punctuation outside `\text{...}` indicates prose, not math
+    if (/[（），。、：；]/.test(inner)) return false
+    // Currency amount followed by English prose words (e.g. `500 and ...`, `29.915B from ...`)
+    if (/^\d[\d,]*(?:\.\d+)?(?:[kKmMbBtT])?\s+[A-Za-z]{2,}/.test(inner)) return false
+    // Currency amount followed by an unclosed opening parenthesis (e.g. `Costs $500 ($x$ total)`)
+    if (/^\d/.test(inner) && inner.includes('(')) {
+      let balance = 0
+      for (const ch of inner) {
+        if (ch === '(') balance += 1
+        else if (ch === ')') balance -= 1
+      }
+      if (balance > 0) return false
+    }
+  }
+
+  return true
+}
+
+/**
+ * Escapes non-math single `$` characters (such as currency amounts like `$29.915B`
+ * or `$10-$20`) to `\$` outside fenced code blocks, inline code spans, and `$$...$$`
+ * display math so `remark-math` + KaTeX do not misparse currency prose as inline LaTeX.
+ */
+export function escapeNonMathDollars(input: string): string {
+  if (!input || !input.includes('$')) return input
+
+  const protectedSpans: string[] = []
+  const stash = (segment: string): string => {
+    const idx = protectedSpans.length
+    protectedSpans.push(segment)
+    return `${DOLLAR_PLACEHOLDER_START}${idx}${DOLLAR_PLACEHOLDER_END}`
+  }
+
+  let text = input
+    .replace(/\r\n/g, '\n')
+    .replace(/(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2(?=\n|$)/g, (match) => stash(match))
+    .replace(/(`+)([\s\S]*?)\1/g, (match) => stash(match))
+    .replace(/\$\$[\s\S]*?\$\$/g, (match) => stash(match))
+
+  text = text
+    .split('\n')
+    .map((line) => {
+      if (!line.includes('$')) return line
+
+      const positions: number[] = []
+      for (let i = 0; i < line.length; i += 1) {
+        if (line[i] !== '$') continue
+        if (isEscapedAt(line, i)) continue
+        if (line[i - 1] === '$' || line[i + 1] === '$') continue
+        positions.push(i)
+      }
+      if (positions.length < 2) return line
+
+      const escapeIndices = new Set<number>()
+      let idx = 0
+      while (idx < positions.length - 1) {
+        const openPos = positions[idx]!
+        const closePos = positions[idx + 1]!
+        const inner = line.slice(openPos + 1, closePos)
+        const afterClose = line[closePos + 1] ?? ''
+        if (isValidInlineMathSpan(inner, afterClose)) {
+          idx += 2
+        } else {
+          escapeIndices.add(openPos)
+          idx += 1
+        }
+      }
+
+      if (escapeIndices.size === 0) return line
+      let out = ''
+      let cursor = 0
+      for (const pos of escapeIndices) {
+        out += `${line.slice(cursor, pos)}\\$`
+        cursor = pos + 1
+      }
+      return out + line.slice(cursor)
+    })
+    .join('\n')
+
+  if (protectedSpans.length > 0) {
+    const restoreRegex = new RegExp(
+      `${DOLLAR_PLACEHOLDER_START}(\\d+)${DOLLAR_PLACEHOLDER_END}`,
+      'g',
+    )
+    for (let pass = 0; pass < 4 && text.includes(DOLLAR_PLACEHOLDER_START); pass += 1) {
+      text = text.replace(restoreRegex, (_m, idxStr: string) => {
+        return protectedSpans[Number(idxStr)] ?? ''
+      })
+    }
+  }
+
+  return text
+}
+
 export const INLINE_MARKDOWN_TOKEN_RE =
   /(`+)([^`]+?)\1|\[\^([^\s\]]+)\]|\[((?:\\[\[\]]|[^\[\]])+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)|(https?:\/\/[^\s<>()[\]{}"'，。；：、！？）】》]+)|\*\*\*([^*\n]+?)\*\*\*|\*\*((?:[^*\n]|(?<!\*)\*(?!\*))+?)\*\*|\*([^*\n]+?)\*|~~([^~\n]+?)~~|\\([\\`*_{}[\]()#+\-.!~$])/g
 
@@ -176,7 +292,7 @@ export function stripInlineMarkdown(input: string): string {
     if (next === out) break
     out = next
   }
-  return out.replace(/\\([\\`*_{}[\]()#+\-.!])/g, '$1').trim()
+  return out.replace(/\\([\\`*_{}[\]()#+\-.!$])/g, '$1').trim()
 }
 
 export interface ParsedStandaloneFigure {

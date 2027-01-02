@@ -3,9 +3,12 @@ import { describe, it } from 'node:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ReactMarkdown from 'react-markdown'
+import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
 
 import {
+  escapeNonMathDollars,
   extractCollapsibleCalloutParts,
   extractStandaloneCodeFromCallout,
   getFigureBackdropClasses,
@@ -23,6 +26,7 @@ import {
   resolveStandaloneFigureBlock,
   stripInlineMarkdown,
 } from '../src/lib/markdown.ts'
+import { formatCodeLanguageLabel } from '../src/lib/codeLanguage.ts'
 import { resolveFootnoteNumbers } from '../src/lib/footnotes.ts'
 import {
   pauseOtherAudioElements,
@@ -30,6 +34,8 @@ import {
   remarkSafeAudio,
   stripDuplicateAudioFromMarkdown,
 } from '../src/lib/markdownAudio.ts'
+import { remarkSafeInlineHtml } from '../src/lib/markdownInlineHtml.ts'
+import { highlightCode } from '../src/lib/shiki.ts'
 import { resolveHeadingAnchors } from '../src/lib/utils.ts'
 
 function renderMarkdown(md: string): string {
@@ -37,7 +43,7 @@ function renderMarkdown(md: string): string {
     React.createElement(
       ReactMarkdown,
       {
-        remarkPlugins: [remarkGfm, remarkSafeAudio],
+        remarkPlugins: [remarkGfm, remarkSafeAudio, remarkSafeInlineHtml],
         rehypePlugins: [rehypeAudioTableColspan],
       },
       md,
@@ -645,5 +651,83 @@ describe('Lib inline Markdown bracketed citation links', () => {
     assert.match(linkedSvg, /\bcursor-pointer\b/)
     assert.match(linkedSvg, /\bdark:p-2\b/)
     assert.doesNotMatch(linkedSvg, /\bcursor-zoom-in\b/)
+  })
+
+  it('escapes currency dollar amounts so remark-math does not parse them as broken inline LaTeX while preserving real math', () => {
+    const currencyProse =
+      "Apple's R&D expense for fiscal 2023 (year ended 2023-09-30) was **$29.915B** from its 10-K at the SEC. Spain's 2023 R&D expenditure was **1.49%** of a **$1,619B** GDP—about **$24.2B**—from the World Bank WDI. So yes, by roughly **$5.7B**."
+
+    const escaped = escapeNonMathDollars(currencyProse)
+    const html = renderToStaticMarkup(
+      React.createElement(
+        ReactMarkdown,
+        {
+          remarkPlugins: [remarkGfm, remarkMath],
+          rehypePlugins: [[rehypeKatex, { throwOnError: false, strict: false }]],
+        },
+        escaped,
+      ),
+    )
+
+    assert.doesNotMatch(html, /katex/)
+    assert.match(html, /<strong>\$29\.915B<\/strong>/)
+    assert.match(html, /<strong>\$1,619B<\/strong>/)
+    assert.match(html, /<strong>\$24\.2B<\/strong>/)
+    assert.match(html, /<strong>\$5\.7B<\/strong>/)
+
+    // Currency ranges and mixed currency + real inline math on the same line
+    const mixed =
+      'The GPU costs $500 ($10-$20/hr) and achieves $2^n$ speedup with $6.28 \\times 10^{12}$ ops.'
+    const escapedMixed = escapeNonMathDollars(mixed)
+    const mixedHtml = renderToStaticMarkup(
+      React.createElement(
+        ReactMarkdown,
+        {
+          remarkPlugins: [remarkGfm, remarkMath],
+          rehypePlugins: [[rehypeKatex, { throwOnError: false, strict: false }]],
+        },
+        escapedMixed,
+      ),
+    )
+
+    assert.doesNotMatch(mixedHtml, /katex-error/)
+    assert.match(mixedHtml, /\$500/)
+    assert.match(mixedHtml, /\$10-\$20\/hr/)
+    assert.match(mixedHtml, /class="katex"/)
+    assert.match(mixedHtml, /2\^n/)
+    assert.match(mixedHtml, /6\.28 \\times 10\^\{12\}/)
+
+    // Code spans and display math blocks must remain untouched
+    const withCodeAndDisplay = 'Use `$10` and `$20`, or:\n\n$$\nx = $10 + $20\n$$'
+    assert.equal(escapeNonMathDollars(withCodeAndDisplay), withCodeAndDisplay)
+  })
+
+  it('renders safe inline <sub> and <sup> tags in GFM tables and prose without enabling raw HTML', () => {
+    const md = [
+      '| Protocol | System | n<sub>B</sub> | Accuracy |',
+      '| --- | --- | --- | --- |',
+      '| Debate | Solo<sup>*</sup> | 4 | 0.812 |',
+      '',
+      'Water is H<sub>2</sub>O and 2<sup>10</sup> = 1024. Unsafe <sub onclick="alert(1)">x</sub> strips attrs, `<sub class="raw">code</sub>` stays code, and <script>alert(1)</script> is dropped.',
+    ].join('\n')
+
+    const html = renderMarkdown(md)
+    assert.match(html, /<th>n<sub>B<\/sub><\/th>/)
+    assert.match(html, /<td>Solo<sup>\*<\/sup><\/td>/)
+    assert.match(html, /H<sub>2<\/sub>O/)
+    assert.match(html, /2<sup>10<\/sup>/)
+    assert.match(html, /Unsafe <sub>x<\/sub>/)
+    assert.doesNotMatch(html, /onclick/i)
+    assert.doesNotMatch(html, /<script/i)
+    assert.match(html, /<code>&lt;sub class=&quot;raw&quot;&gt;code&lt;\/sub&gt;<\/code>/)
+  })
+
+  it('highlights PowerShell code blocks instead of falling back to plain text', async () => {
+    assert.equal(formatCodeLanguageLabel('powershell'), 'PowerShell')
+    assert.equal(formatCodeLanguageLabel('ps1'), 'PowerShell')
+    assert.equal(formatCodeLanguageLabel('pwsh'), 'PowerShell')
+    const html = await highlightCode('winget install llama.cpp\n$env:PATH += ";C:\\tools"', 'powershell')
+    assert.match(html, /<span style="color:/)
+    assert.match(html, /--shiki-dark:/)
   })
 })

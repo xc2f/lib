@@ -177,7 +177,7 @@ export function ServiceWorkerRegister() {
     <div
       role="status"
       aria-live="polite"
-      className="lib-surface-popover lib-print-hidden fixed bottom-[calc(1.5rem+var(--lib-dock-offset,0px))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl px-3 py-2 text-xs text-foreground lg:bottom-[calc(2rem+var(--lib-dock-offset,0px))]"
+      className="lib-surface-popover lib-print-hidden fixed bottom-[calc(1.5rem+var(--lib-dock-offset,0px))] left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl px-3 py-2 text-xs text-foreground lg:bottom-[calc(2rem+var(--lib-dock-offset,0px))]"
     >
       <span
         aria-hidden="true"
@@ -189,9 +189,9 @@ export function ServiceWorkerRegister() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="inline-flex items-center gap-1 rounded-lg bg-primary/10 px-2 py-1 font-medium text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-primary/10 px-2 py-1 font-medium text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
       >
-        <RefreshCw className="h-3 w-3" strokeWidth={2} />
+        <RefreshCw className="h-3 w-3 shrink-0" strokeWidth={2} />
         刷新
       </button>
       <button
@@ -199,7 +199,7 @@ export function ServiceWorkerRegister() {
         onClick={() => setUpdatePromptVisible(false)}
         aria-label="关闭更新提示"
         title="关闭"
-        className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
       >
         <X className="h-3.5 w-3.5" strokeWidth={1.85} />
       </button>

@@ -4,6 +4,7 @@ import * as React from 'react'
 import { ClientRichMarkdown } from '@/components/reader/ClientRichMarkdown'
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 import {
+  escapeNonMathDollars,
   INLINE_MARKDOWN_TOKEN_RE,
   normalizeLatexDelimiters,
   normalizeMarkdownEmphasis,
@@ -185,7 +186,7 @@ export function InlineMarkdown({
   }
 
   const normalized = normalizeMarkdownEmphasis(
-    normalizeLatexDelimiters(content, { inline }),
+    escapeNonMathDollars(normalizeLatexDelimiters(content, { inline })),
   )
   const wrapperClassName = inline
     ? cn(INLINE_BASE_CLASS, className)
