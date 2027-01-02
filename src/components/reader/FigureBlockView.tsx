@@ -1,6 +1,6 @@
 'use client'
 
-import { ImageIcon, Maximize2, Pin, X } from 'lucide-react'
+import { ImageIcon, Maximize2, Minus, Pin, Plus, RotateCcw, X } from 'lucide-react'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 
@@ -10,6 +10,16 @@ const useIsomorphicLayoutEffect =
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useTheme } from '@/components/layout/ThemeProvider'
 import { useOptionalBlockPin } from '@/components/reader/PinnedBlocksProvider'
+import {
+  LIGHTBOX_MAX_ZOOM,
+  LIGHTBOX_MIN_ZOOM,
+  clampLightboxPan,
+  clampLightboxZoom,
+  computeLightboxBaseSize,
+  getDoubleTapZoom,
+  getNextLightboxZoom,
+  zoomLightboxAtPoint,
+} from '@/lib/lightbox'
 import {
   getFigureBackdropClasses,
   getFigureDisplayProfile,
@@ -53,24 +63,361 @@ export function ImageLightbox({
   onClose,
 }: ImageLightboxProps) {
   const isSvg = isSvgImageSrc(src)
+  const hasCaption = Boolean(caption || secondaryCaption)
   const { lightboxImageClass } = getFigureBackdropClasses({
     isSvg,
     isDarkVariant,
   })
+
+  const stageRef = React.useRef<HTMLDivElement | null>(null)
+  const imgRef = React.useRef<HTMLImageElement | null>(null)
+
+  const [viewport, setViewport] = React.useState<{ width: number; height: number }>(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }))
+  const [naturalSize, setNaturalSize] = React.useState<{ width: number; height: number } | null>(
+    null,
+  )
+  const [zoom, setZoom] = React.useState(1)
+  const [pan, setPan] = React.useState({ x: 0, y: 0 })
+  const [isDragging, setIsDragging] = React.useState(false)
+
+  // Keep latest zoom/pan/baseSize in refs for non-passive wheel & pointer handlers
+  const zoomRef = React.useRef(zoom)
+  const panRef = React.useRef(pan)
+  zoomRef.current = zoom
+  panRef.current = pan
+
+  const baseSize = React.useMemo(() => {
+    if (!naturalSize) return null
+    return computeLightboxBaseSize({
+      naturalWidth: naturalSize.width,
+      naturalHeight: naturalSize.height,
+      viewportWidth: viewport.width,
+      viewportHeight: viewport.height,
+      isSvg,
+      hasCaption,
+    })
+  }, [naturalSize, viewport.width, viewport.height, isSvg, hasCaption])
+
+  const baseSizeRef = React.useRef(baseSize)
+  baseSizeRef.current = baseSize
+
+  const getStageDimensions = React.useCallback(() => {
+    const rect = stageRef.current?.getBoundingClientRect()
+    return {
+      width: rect?.width || viewport.width,
+      height: rect?.height || viewport.height,
+      left: rect?.left ?? 0,
+      top: rect?.top ?? 0,
+    }
+  }, [viewport.width, viewport.height])
+
+  const applyZoomAt = React.useCallback(
+    (nextZoom: number, focalOffsetX = 0, focalOffsetY = 0) => {
+      const base = baseSizeRef.current
+      const clampedZoom = clampLightboxZoom(nextZoom)
+      if (!base) {
+        setZoom(clampedZoom)
+        if (clampedZoom <= 1) setPan({ x: 0, y: 0 })
+        return
+      }
+      const stage = getStageDimensions()
+      const next = zoomLightboxAtPoint({
+        currentZoom: zoomRef.current,
+        nextZoom: clampedZoom,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+        focalOffsetX,
+        focalOffsetY,
+        baseWidth: base.width,
+        baseHeight: base.height,
+        stageWidth: stage.width,
+        stageHeight: stage.height,
+      })
+      setZoom(next.zoom)
+      setPan({ x: next.x, y: next.y })
+    },
+    [getStageDimensions],
+  )
+
+  const handleZoomIn = React.useCallback(() => {
+    applyZoomAt(getNextLightboxZoom(zoomRef.current, 'in'))
+  }, [applyZoomAt])
+
+  const handleZoomOut = React.useCallback(() => {
+    applyZoomAt(getNextLightboxZoom(zoomRef.current, 'out'))
+  }, [applyZoomAt])
+
+  const handleResetZoom = React.useCallback(() => {
+    setZoom(1)
+    setPan({ x: 0, y: 0 })
+  }, [])
+
+  // Read cached natural dimensions immediately if image is already loaded
+  useIsomorphicLayoutEffect(() => {
+    const img = imgRef.current
+    if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
+    }
+  }, [src])
+
+  // Lock body scroll, handle viewport resize, and bind keyboard shortcuts
   React.useEffect(() => {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+    const onResize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight })
     }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose()
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault()
+        handleZoomIn()
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault()
+        handleZoomOut()
+      } else if (e.key === '0') {
+        e.preventDefault()
+        handleResetZoom()
+      }
+    }
+    window.addEventListener('resize', onResize)
     window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prevOverflow
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('keydown', onKey)
     }
-  }, [onClose])
+  }, [onClose, handleZoomIn, handleZoomOut, handleResetZoom])
+
+  // Re-clamp pan when viewport or baseSize changes
+  React.useEffect(() => {
+    if (!baseSize) return
+    const stage = getStageDimensions()
+    setPan((prev) => {
+      const clamped = clampLightboxPan({
+        panX: prev.x,
+        panY: prev.y,
+        renderedWidth: baseSize.width * zoom,
+        renderedHeight: baseSize.height * zoom,
+        stageWidth: stage.width,
+        stageHeight: stage.height,
+      })
+      if (clamped.x === prev.x && clamped.y === prev.y) return prev
+      return clamped
+    })
+  }, [baseSize, zoom, getStageDimensions])
+
+  // Non-passive wheel listener for smooth mouse-wheel & trackpad pinch zoom
+  React.useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const rect = el.getBoundingClientRect()
+      const focalX = e.clientX - (rect.left + rect.width / 2)
+      const focalY = e.clientY - (rect.top + rect.height / 2)
+      const clampedDelta = Math.max(-120, Math.min(120, e.deltaY))
+      const sensitivity = e.ctrlKey ? 0.01 : 0.0025
+      const factor = Math.exp(-clampedDelta * sensitivity)
+      applyZoomAt(zoomRef.current * factor, focalX, focalY)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [applyZoomAt])
+
+  // Unified pointer pan & two-finger touch pinch
+  const pointersRef = React.useRef<Map<number, { x: number; y: number }>>(new Map())
+  const dragMovedRef = React.useRef(false)
+  const pinchStateRef = React.useRef<{
+    distance: number
+    midX: number
+    midY: number
+  } | null>(null)
+  const dragStartRef = React.useRef<{
+    x: number
+    y: number
+    panX: number
+    panY: number
+  } | null>(null)
+  const lastTouchTapRef = React.useRef<{
+    time: number
+    x: number
+    y: number
+  } | null>(null)
+
+  const toggleDoubleZoomAt = React.useCallback(
+    (clientX: number, clientY: number) => {
+      if (zoomRef.current > 1.05) {
+        handleResetZoom()
+        return
+      }
+      const stage = getStageDimensions()
+      const focalX = clientX - (stage.left + stage.width / 2)
+      const focalY = clientY - (stage.top + stage.height / 2)
+      const targetZoom = getDoubleTapZoom(baseSizeRef.current?.height ?? 240)
+      applyZoomAt(targetZoom, focalX, focalY)
+    },
+    [applyZoomAt, getStageDimensions, handleResetZoom],
+  )
+
+  const canPan = React.useMemo(() => {
+    if (!baseSize) return zoom > 1
+    return (
+      baseSize.width * zoom > viewport.width ||
+      baseSize.height * zoom > viewport.height
+    )
+  }, [baseSize, zoom, viewport.width, viewport.height])
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    dragMovedRef.current = false
+
+    if (pointersRef.current.size === 2) {
+      const [p1, p2] = Array.from(pointersRef.current.values())
+      pinchStateRef.current = {
+        distance: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+        midX: (p1.x + p2.x) / 2,
+        midY: (p1.y + p2.y) / 2,
+      }
+      dragStartRef.current = null
+      setIsDragging(true)
+    } else if (pointersRef.current.size === 1 && canPan) {
+      dragStartRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+      }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      setIsDragging(true)
+    }
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+
+    if (pointersRef.current.size === 2 && pinchStateRef.current) {
+      const [p1, p2] = Array.from(pointersRef.current.values())
+      const nextDist = Math.hypot(p2.x - p1.x, p2.y - p1.y)
+      const nextMidX = (p1.x + p2.x) / 2
+      const nextMidY = (p1.y + p2.y) / 2
+      const prev = pinchStateRef.current
+      if (prev.distance > 0) {
+        const scaleFactor = nextDist / prev.distance
+        const stage = getStageDimensions()
+        const focalX = nextMidX - (stage.left + stage.width / 2)
+        const focalY = nextMidY - (stage.top + stage.height / 2)
+        const dx = nextMidX - prev.midX
+        const dy = nextMidY - prev.midY
+        const base = baseSizeRef.current
+        if (base) {
+          const next = zoomLightboxAtPoint({
+            currentZoom: zoomRef.current,
+            nextZoom: zoomRef.current * scaleFactor,
+            panX: panRef.current.x + dx,
+            panY: panRef.current.y + dy,
+            focalOffsetX: focalX,
+            focalOffsetY: focalY,
+            baseWidth: base.width,
+            baseHeight: base.height,
+            stageWidth: stage.width,
+            stageHeight: stage.height,
+          })
+          setZoom(next.zoom)
+          setPan({ x: next.x, y: next.y })
+        }
+      }
+      pinchStateRef.current = { distance: nextDist, midX: nextMidX, midY: nextMidY }
+      dragMovedRef.current = true
+      return
+    }
+
+    if (pointersRef.current.size === 1 && dragStartRef.current) {
+      const dx = e.clientX - dragStartRef.current.x
+      const dy = e.clientY - dragStartRef.current.y
+      if (Math.hypot(dx, dy) > 4) {
+        dragMovedRef.current = true
+      }
+      const base = baseSizeRef.current
+      if (base) {
+        const stage = getStageDimensions()
+        const clamped = clampLightboxPan({
+          panX: dragStartRef.current.panX + dx,
+          panY: dragStartRef.current.panY + dy,
+          renderedWidth: base.width * zoomRef.current,
+          renderedHeight: base.height * zoomRef.current,
+          stageWidth: stage.width,
+          stageHeight: stage.height,
+        })
+        setPan(clamped)
+      }
+    }
+  }
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const wasMultiTouch = pointersRef.current.size >= 2
+    pointersRef.current.delete(e.pointerId)
+
+    if (pointersRef.current.size < 2) {
+      pinchStateRef.current = null
+    }
+
+    // Smoothly hand off from 2-finger pinch to 1-finger pan without lifting the remaining finger
+    if (pointersRef.current.size === 1) {
+      const [remaining] = Array.from(pointersRef.current.values())
+      dragStartRef.current = {
+        x: remaining.x,
+        y: remaining.y,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+      }
+      return
+    }
+
+    if (pointersRef.current.size === 0) {
+      dragStartRef.current = null
+      setIsDragging(false)
+
+      // Explicit touch double-tap detection (touch-action: none suppresses native dblclick on iOS/Android)
+      if (
+        e.pointerType === 'touch' &&
+        !wasMultiTouch &&
+        !dragMovedRef.current &&
+        e.target === imgRef.current
+      ) {
+        const now = Date.now()
+        const prevTap = lastTouchTapRef.current
+        if (
+          prevTap &&
+          now - prevTap.time < 320 &&
+          Math.hypot(e.clientX - prevTap.x, e.clientY - prevTap.y) < 32
+        ) {
+          lastTouchTapRef.current = null
+          toggleDoubleZoomAt(e.clientX, e.clientY)
+        } else {
+          lastTouchTapRef.current = { time: now, x: e.clientX, y: e.clientY }
+        }
+      } else if (wasMultiTouch || dragMovedRef.current) {
+        lastTouchTapRef.current = null
+      }
+    }
+  }
+
+  const handleImageDoubleClick = (e: React.MouseEvent<HTMLImageElement>) => {
+    e.stopPropagation()
+    toggleDoubleZoomAt(e.clientX, e.clientY)
+  }
 
   if (typeof document === 'undefined') return null
+
+  const zoomPercent = Math.round(zoom * 100)
+  const isTransformed = zoom !== 1 || pan.x !== 0 || pan.y !== 0
 
   return createPortal(
     <div
@@ -79,10 +426,62 @@ export function ImageLightbox({
       data-annotation-ui="true"
       onClick={(e) => {
         e.stopPropagation()
+        if (dragMovedRef.current) {
+          dragMovedRef.current = false
+          return
+        }
         onClose()
       }}
-      className="animate-in fade-in-0 fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4 backdrop-blur-sm duration-150"
+      className="animate-in fade-in-0 fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/85 backdrop-blur-sm duration-150"
     >
+      {/* Top-center floating zoom controls */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="absolute left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-white/15 bg-black/60 p-1 text-white shadow-lg backdrop-blur-md"
+      >
+        <button
+          type="button"
+          onClick={handleZoomOut}
+          disabled={zoom <= LIGHTBOX_MIN_ZOOM}
+          aria-label="缩小"
+          title="缩小 (-)"
+          className="rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white disabled:pointer-events-none disabled:opacity-35 sm:p-1.5"
+        >
+          <Minus className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+        <button
+          type="button"
+          onClick={handleResetZoom}
+          aria-label="重置缩放"
+          title="适应屏幕 (0)"
+          className="min-w-[3.25rem] rounded-lg px-2 py-1.5 text-center text-xs font-medium tabular-nums text-white/90 transition-colors hover:bg-white/15 hover:text-white sm:py-1"
+        >
+          {zoomPercent}%
+        </button>
+        <button
+          type="button"
+          onClick={handleZoomIn}
+          disabled={zoom >= LIGHTBOX_MAX_ZOOM}
+          aria-label="放大"
+          title="放大 (+)"
+          className="rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white disabled:pointer-events-none disabled:opacity-35 sm:p-1.5"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+        {isTransformed && (
+          <button
+            type="button"
+            onClick={handleResetZoom}
+            aria-label="适应屏幕"
+            title="适应屏幕 (0)"
+            className="ml-0.5 rounded-r-lg border-l border-white/15 px-2 py-2 text-white/80 transition-colors hover:bg-white/15 hover:text-white sm:px-1.5 sm:py-1.5"
+          >
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </button>
+        )}
+      </div>
+
+      {/* Top-right circular close button */}
       <button
         type="button"
         onClick={(e) => {
@@ -90,31 +489,79 @@ export function ImageLightbox({
           onClose()
         }}
         aria-label="关闭预览"
-        className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-20 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
       >
         <X className="h-5 w-5" />
       </button>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={alt}
-        referrerPolicy="no-referrer"
-        onClick={(e) => e.stopPropagation()}
+
+      {/* Interactive zoom & pan stage */}
+      <div
+        ref={stageRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
         className={cn(
-          'max-h-[84vh] max-w-[92vw] rounded-lg object-contain shadow-2xl',
-          lightboxImageClass,
+          'relative flex h-full w-full touch-none select-none items-center justify-center overflow-hidden p-4',
+          canPan && (isDragging ? 'cursor-grabbing' : 'cursor-grab'),
         )}
-      />
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={imgRef}
+          src={src}
+          alt={alt}
+          draggable={false}
+          referrerPolicy="no-referrer"
+          onLoad={(e) => {
+            const img = e.currentTarget
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+              setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
+            }
+          }}
+          onClick={(e) => {
+            e.stopPropagation()
+            dragMovedRef.current = false
+          }}
+          onDoubleClick={handleImageDoubleClick}
+          style={
+            baseSize
+              ? {
+                  width: Math.round(baseSize.width * zoom),
+                  height: Math.round(baseSize.height * zoom),
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0)`,
+                }
+              : undefined
+          }
+          className={cn(
+            'shrink-0 rounded-lg object-contain shadow-2xl',
+            baseSize
+              ? 'max-h-none max-w-none'
+              : isSvg
+                ? 'w-[92vw] max-h-[84vh]'
+                : 'max-h-[84vh] max-w-[92vw]',
+            !canPan && 'cursor-zoom-in',
+            lightboxImageClass,
+          )}
+        />
+      </div>
+
       {(caption || secondaryCaption) && (
         <div
-          onClick={(e) => e.stopPropagation()}
-          className="max-w-2xl text-xs font-normal leading-relaxed text-white/80"
+          onClick={(e) => {
+            e.stopPropagation()
+            dragMovedRef.current = false
+          }}
+          className={cn(
+            'absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-20 max-w-[min(92vw,42rem)] -translate-x-1/2 text-xs font-normal leading-relaxed text-white/85',
+            isTransformed && 'rounded-xl border border-white/10 bg-black/60 px-3.5 py-2 backdrop-blur-md',
+          )}
         >
           {caption && (
             <div className="mx-auto w-fit max-w-full text-left">{caption}</div>
           )}
           {secondaryCaption && (
-            <div className="mx-auto mt-0.5 w-fit max-w-full text-left text-white/60">
+            <div className="mx-auto mt-0.5 w-fit max-w-full text-left text-white/65">
               {secondaryCaption}
             </div>
           )}

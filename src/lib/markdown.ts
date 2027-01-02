@@ -415,7 +415,7 @@ export function getFigureBackdropClasses(params: {
   } = params
 
   const lightboxImageClass = isSvg
-    ? 'w-[min(92vw,960px)] bg-[#f4f1ea] p-4'
+    ? 'bg-[#f4f1ea] p-4'
     : !isDarkVariant
       ? 'bg-[#f4f1ea]'
       : ''
@@ -441,6 +441,25 @@ export function getFigureBackdropClasses(params: {
     imageClass: 'dark:bg-[#f4f1ea]',
     lightboxImageClass,
   }
+}
+
+/**
+ * Computes classes for inline Markdown `<img>` elements (e.g. inside paragraphs
+ * or anchors). Linked images navigate on click instead of opening the lightbox,
+ * so they should advertise `cursor-pointer` rather than `cursor-zoom-in`.
+ */
+export function getInlineImageClasses(params: {
+  isSvg: boolean
+  isInsideLink: boolean
+}): string {
+  const classes = [
+    'my-4 max-h-[540px] max-w-full rounded-lg border border-border/60 object-contain dark:bg-[#f4f1ea]',
+    params.isInsideLink ? 'cursor-pointer' : 'cursor-zoom-in',
+  ]
+  if (params.isSvg) {
+    classes.push('dark:p-2')
+  }
+  return classes.join(' ')
 }
 
 export interface FigureDisplayProfile {
@@ -829,6 +848,7 @@ export interface ParsedStandaloneVideo {
   width?: number
   height?: number
   ariaLabel?: string
+  caption?: string
   autoPlay: boolean
   loop: boolean
   muted: boolean
@@ -838,7 +858,7 @@ export interface ParsedStandaloneVideo {
 }
 
 const STANDALONE_VIDEO_BLOCK_RE =
-  /^(?:<video\b[^>]*>(?:[\s\S]*?<\/video>)?\s*)+$/i
+  /^((?:<video\b[^>]*>(?:[\s\S]*?<\/video>)?\s*)+?)(?:\s*\n+\s*(?:\*\*((?:\\\*|[^*\n])+)\*\*|__((?:\\_|[^_\n])+)__|\*((?:\\\*|[^*\n])+)\*|_((?:\\_|[^_\n])+)_))?$/i
 const SINGLE_VIDEO_TAG_RE = /<video\b([^>]*)>([\s\S]*?)<\/video>|<video\b([^>]*?)\/>/gi
 
 function sanitizeHttpsUrl(raw?: string): string | undefined {
@@ -879,7 +899,11 @@ export function parseStandaloneVideosMarkdown(
   if (!raw) return null
   const trimmed = raw.trim()
   if (!/^<video\b/i.test(trimmed)) return null
-  if (!STANDALONE_VIDEO_BLOCK_RE.test(trimmed)) return null
+  const blockMatch = trimmed.match(STANDALONE_VIDEO_BLOCK_RE)
+  if (!blockMatch) return null
+  const videoMarkup = (blockMatch[1] ?? '').trim()
+  const caption =
+    (blockMatch[2] ?? blockMatch[3] ?? blockMatch[4] ?? blockMatch[5])?.trim() || undefined
 
   interface VideoCandidate {
     src?: string
@@ -898,7 +922,7 @@ export function parseStandaloneVideosMarkdown(
   const candidates: VideoCandidate[] = []
   SINGLE_VIDEO_TAG_RE.lastIndex = 0
   let match: RegExpExecArray | null
-  while ((match = SINGLE_VIDEO_TAG_RE.exec(trimmed)) !== null) {
+  while ((match = SINGLE_VIDEO_TAG_RE.exec(videoMarkup)) !== null) {
     const attrs = match[1] ?? match[3] ?? ''
     const inner = match[2] ?? ''
     let rawSrc = readHtmlAttr(attrs, 'src')
@@ -941,6 +965,7 @@ export function parseStandaloneVideosMarkdown(
         width: first.width,
         height: first.height,
         ariaLabel: first.ariaLabel,
+        ...(caption ? { caption } : {}),
         autoPlay: first.autoPlay,
         loop: first.loop,
         muted: first.muted,
@@ -960,6 +985,7 @@ export function parseStandaloneVideosMarkdown(
         width: only.width,
         height: only.height,
         ariaLabel: only.ariaLabel,
+        ...(caption ? { caption } : {}),
         autoPlay: only.autoPlay,
         loop: only.loop,
         muted: only.muted,
@@ -983,6 +1009,7 @@ export function parseStandaloneVideosMarkdown(
           width: light.width ?? dark.width,
           height: light.height ?? dark.height,
           ariaLabel: light.ariaLabel ?? dark.ariaLabel,
+          ...(caption ? { caption } : {}),
           autoPlay: light.autoPlay || dark.autoPlay,
           loop: light.loop || dark.loop,
           muted: light.muted || dark.muted,
@@ -994,12 +1021,13 @@ export function parseStandaloneVideosMarkdown(
     }
   }
 
-  return validCandidates.map((candidate) => ({
+  return validCandidates.map((candidate, idx) => ({
     src: candidate.src,
     poster: candidate.poster,
     width: candidate.width,
     height: candidate.height,
     ariaLabel: candidate.ariaLabel,
+    ...(caption && idx === validCandidates.length - 1 ? { caption } : {}),
     autoPlay: candidate.autoPlay,
     loop: candidate.loop,
     muted: candidate.muted,

@@ -92,6 +92,8 @@ interface ResolvedStandaloneVideo {
   height?: number
   zhAriaLabel?: string
   enAriaLabel?: string
+  zhCaption?: string
+  enCaption?: string
   autoPlay: boolean
   loop: boolean
   muted: boolean
@@ -135,6 +137,8 @@ function resolveStandaloneVideos(
       height: primary.height ?? enVideo?.height ?? zhVideo?.height,
       zhAriaLabel: zhVideo?.ariaLabel,
       enAriaLabel: enVideo?.ariaLabel,
+      zhCaption: hasZh ? zhVideo?.caption : enVideo?.caption,
+      enCaption: hasZh ? enVideo?.caption : undefined,
       autoPlay: primary.autoPlay,
       loop: primary.loop,
       muted: primary.muted,
@@ -749,12 +753,29 @@ export function BiRendererClient({
             if (videos) {
               const englishFirstVideo =
                 modeRef.current === 'en' || modeRef.current === 'en-zh'
+              const showBothVideoCaptions =
+                modeRef.current === 'zh-en' || modeRef.current === 'en-zh'
               videos.forEach((video, videoIdx) => {
                 if (video.isCorruptedSrc || !video.src) return
                 const videoBlockId = videoIdx === 0 ? key : `${key}-v${videoIdx}`
                 const ariaLabel = englishFirstVideo
                   ? (video.enAriaLabel ?? video.zhAriaLabel)
                   : (video.zhAriaLabel ?? video.enAriaLabel)
+                const zhCapPlain = video.zhCaption ? stripInlineMarkdown(video.zhCaption) : null
+                const enCapPlain = video.enCaption ? stripInlineMarkdown(video.enCaption) : null
+                const hasDistinctCap = Boolean(
+                  zhCapPlain && enCapPlain && zhCapPlain.trim() !== enCapPlain.trim(),
+                )
+                const showDistinctBoth =
+                  showBothVideoCaptions && (!zhCapPlain || !enCapPlain || hasDistinctCap)
+                const primaryCapText = englishFirstVideo
+                  ? (enCapPlain ?? zhCapPlain)
+                  : (zhCapPlain ?? enCapPlain)
+                const secondaryCapText = showDistinctBoth
+                  ? englishFirstVideo
+                    ? zhCapPlain
+                    : enCapPlain
+                  : null
                 catalog.set(videoBlockId, {
                   blockId: videoBlockId,
                   kind: 'video',
@@ -766,6 +787,8 @@ export function BiRendererClient({
                     poster: video.poster ?? null,
                     darkPoster: video.darkPoster ?? null,
                     ariaLabel: ariaLabel ?? null,
+                    captionText: primaryCapText,
+                    secondaryCaptionText: secondaryCapText,
                     autoPlay: video.autoPlay,
                     loop: video.loop,
                     muted: video.muted,
@@ -1308,11 +1331,46 @@ export function BiRendererClient({
               const videos = resolveStandaloneVideos(block)
               if (videos) {
                 const englishFirstVideo = mode === 'en' || mode === 'en-zh'
+                const showBothVideoCaptions = mode === 'zh-en' || mode === 'en-zh'
+                const resolveVideoCaptions = (video: ResolvedStandaloneVideo) => {
+                  const zhCapPlain = video.zhCaption ? stripInlineMarkdown(video.zhCaption) : null
+                  const enCapPlain = video.enCaption ? stripInlineMarkdown(video.enCaption) : null
+                  const hasDistinctCap = Boolean(
+                    zhCapPlain && enCapPlain && zhCapPlain.trim() !== enCapPlain.trim(),
+                  )
+                  const showDistinctBoth =
+                    showBothVideoCaptions && (!zhCapPlain || !enCapPlain || hasDistinctCap)
+                  const primaryMd = englishFirstVideo
+                    ? (video.enCaption ?? video.zhCaption)
+                    : (video.zhCaption ?? video.enCaption)
+                  const secondaryMd = showDistinctBoth
+                    ? englishFirstVideo
+                      ? video.zhCaption
+                      : video.enCaption
+                    : undefined
+                  const captionText = englishFirstVideo
+                    ? (enCapPlain ?? zhCapPlain)
+                    : (zhCapPlain ?? enCapPlain)
+                  const secondaryCaptionText = showDistinctBoth
+                    ? englishFirstVideo
+                      ? zhCapPlain
+                      : enCapPlain
+                    : null
+                  return {
+                    caption: primaryMd ? <InlineMarkdown content={primaryMd} inline /> : undefined,
+                    secondaryCaption: secondaryMd ? (
+                      <InlineMarkdown content={secondaryMd} inline />
+                    ) : undefined,
+                    captionText,
+                    secondaryCaptionText,
+                  }
+                }
                 if (videos.length === 1) {
                   const video = videos[0]!
                   const ariaLabel = englishFirstVideo
                     ? (video.enAriaLabel ?? video.zhAriaLabel)
                     : (video.zhAriaLabel ?? video.enAriaLabel)
+                  const caps = resolveVideoCaptions(video)
                   return (
                     <VideoBlockView
                       key={key}
@@ -1324,6 +1382,10 @@ export function BiRendererClient({
                       width={video.width}
                       height={video.height}
                       ariaLabel={ariaLabel}
+                      caption={caps.caption}
+                      secondaryCaption={caps.secondaryCaption}
+                      captionText={caps.captionText}
+                      secondaryCaptionText={caps.secondaryCaptionText}
                       autoPlay={video.autoPlay}
                       loop={video.loop}
                       muted={video.muted}
@@ -1340,6 +1402,7 @@ export function BiRendererClient({
                       const ariaLabel = englishFirstVideo
                         ? (video.enAriaLabel ?? video.zhAriaLabel)
                         : (video.zhAriaLabel ?? video.enAriaLabel)
+                      const caps = resolveVideoCaptions(video)
                       return (
                         <VideoBlockView
                           key={videoBlockId}
@@ -1352,6 +1415,10 @@ export function BiRendererClient({
                           width={video.width}
                           height={video.height}
                           ariaLabel={ariaLabel}
+                          caption={caps.caption}
+                          secondaryCaption={caps.secondaryCaption}
+                          captionText={caps.captionText}
+                          secondaryCaptionText={caps.secondaryCaptionText}
                           autoPlay={video.autoPlay}
                           loop={video.loop}
                           muted={video.muted}

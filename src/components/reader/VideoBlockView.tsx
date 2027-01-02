@@ -16,6 +16,10 @@ interface VideoBlockViewProps {
   width?: number
   height?: number
   ariaLabel?: string
+  caption?: React.ReactNode
+  secondaryCaption?: React.ReactNode
+  captionText?: string | null
+  secondaryCaptionText?: string | null
   autoPlay?: boolean
   loop?: boolean
   muted?: boolean
@@ -34,6 +38,10 @@ function VideoBlockViewInner({
   width,
   height,
   ariaLabel,
+  caption,
+  secondaryCaption,
+  captionText,
+  secondaryCaptionText,
   autoPlay = true,
   loop = true,
   muted = true,
@@ -156,6 +164,8 @@ function VideoBlockViewInner({
         poster: poster ?? null,
         darkPoster: darkPoster ?? null,
         ariaLabel: ariaLabel ?? null,
+        captionText: captionText ?? null,
+        secondaryCaptionText: secondaryCaptionText ?? null,
         autoPlay,
         loop,
         muted,
@@ -273,6 +283,18 @@ function VideoBlockViewInner({
             </div>
           )}
         </div>
+      )}
+      {(caption || secondaryCaption) && (
+        <figcaption className="mt-2.5 px-2 text-[13px] font-normal leading-relaxed text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_em]:font-normal [&_em]:not-italic [&_em]:text-inherit">
+          {caption && (
+            <div className="mx-auto w-fit max-w-full text-left">{caption}</div>
+          )}
+          {secondaryCaption && (
+            <div className="mx-auto mt-0.5 w-fit max-w-full text-left text-xs text-muted-foreground/75">
+              {secondaryCaption}
+            </div>
+          )}
+        </figcaption>
       )}
     </figure>
   )

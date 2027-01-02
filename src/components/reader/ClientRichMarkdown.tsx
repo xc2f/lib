@@ -9,7 +9,10 @@ import { CodeBlockView } from '@/components/reader/CodeBlockView'
 import { FigureBlockView, ImageLightbox } from '@/components/reader/FigureBlockView'
 import { FootnoteRefLink } from '@/components/reader/FootnoteAnchor'
 import { observeNearViewport } from '@/lib/lazyViewport'
-import { stripInlinePlaceholderImages } from '@/lib/markdown'
+import {
+  getInlineImageClasses,
+  stripInlinePlaceholderImages,
+} from '@/lib/markdown'
 import {
   pauseOtherAudioElements,
   rehypeAudioTableColspan,
@@ -97,6 +100,8 @@ function loadMarkdownRuntime(needsMath: boolean): Promise<LoadedMarkdownRuntime>
   }))
 }
 
+const InsideAnchorContext = React.createContext(false)
+
 const AnchorComponent: Components['a'] = ({ node: _node, href, children, ...props }) => {
   if (href?.startsWith('#fn-')) {
     const fnId = href.slice('#fn-'.length)
@@ -109,7 +114,9 @@ const AnchorComponent: Components['a'] = ({ node: _node, href, children, ...prop
   if (href?.startsWith('/')) {
     return (
       <Link href={href} prefetch={false} {...props}>
-        {children}
+        <InsideAnchorContext.Provider value={true}>
+          {children}
+        </InsideAnchorContext.Provider>
       </Link>
     )
   }
@@ -121,7 +128,9 @@ const AnchorComponent: Components['a'] = ({ node: _node, href, children, ...prop
       rel={isExternal ? 'noopener noreferrer' : undefined}
       {...props}
     >
-      {children}
+      <InsideAnchorContext.Provider value={true}>
+        {children}
+      </InsideAnchorContext.Provider>
     </a>
   )
 }
@@ -134,6 +143,7 @@ const ImageComponent: Components['img'] = ({
   onClick,
   ...props
 }) => {
+  const isInsideLink = React.useContext(InsideAnchorContext)
   const [zoomed, setZoomed] = React.useState(false)
   const handleClose = React.useCallback(() => setZoomed(false), [])
 
@@ -152,18 +162,17 @@ const ImageComponent: Components['img'] = ({
         onClick={(e) => {
           onClick?.(e)
           if (e.defaultPrevented) return
-          if (e.currentTarget.closest('a')) return
+          if (isInsideLink || e.currentTarget.closest('a')) return
           e.stopPropagation()
           setZoomed(true)
         }}
         className={cn(
-          'my-4 max-h-[540px] max-w-full cursor-zoom-in rounded-lg border border-border/60 object-contain dark:bg-[#f4f1ea]',
-          isSvg && 'dark:p-2',
+          getInlineImageClasses({ isSvg, isInsideLink }),
           className,
         )}
         {...props}
       />
-      {zoomed && (
+      {!isInsideLink && zoomed && (
         <ImageLightbox src={src} alt={alt ?? ''} onClose={handleClose} />
       )}
     </>

@@ -11,6 +11,7 @@ import {
   getFigureBackdropClasses,
   getFigureDisplayProfile,
   getFigureSizingClasses,
+  getInlineImageClasses,
   INLINE_MARKDOWN_TOKEN_RE,
   isCollapsibleCalloutBlock,
   normalizeLatexDelimiters,
@@ -495,6 +496,34 @@ describe('Lib inline Markdown bracketed citation links', () => {
     )
     assert.equal(percentSizedVideo?.width, undefined)
     assert.equal(percentSizedVideo?.height, undefined)
+
+    const captionedAutoplayVideo = parseStandaloneVideoMarkdown(
+      '<video src="https://code.blender.org/wp-content/uploads/2026/12/03_storytools_ldr.mp4" width="1144" height="570" autoplay loop muted playsinline controls></video>\n*Storyboard from Love, Death & Robots: How Zeke got religion*',
+    )
+    assert.ok(captionedAutoplayVideo)
+    assert.equal(
+      captionedAutoplayVideo.src,
+      'https://code.blender.org/wp-content/uploads/2026/12/03_storytools_ldr.mp4',
+    )
+    assert.equal(captionedAutoplayVideo.width, 1144)
+    assert.equal(captionedAutoplayVideo.height, 570)
+    assert.equal(captionedAutoplayVideo.autoPlay, true)
+    assert.equal(captionedAutoplayVideo.loop, true)
+    assert.equal(captionedAutoplayVideo.muted, true)
+    assert.equal(captionedAutoplayVideo.playsInline, true)
+    assert.equal(captionedAutoplayVideo.controls, true)
+    assert.equal(
+      captionedAutoplayVideo.caption,
+      'Storyboard from Love, Death & Robots: How Zeke got religion',
+    )
+
+    const captionedThemePair = parseStandaloneVideoMarkdown(
+      `${themePair}\n*Interactive light and dark demo*`,
+    )
+    assert.ok(captionedThemePair)
+    assert.equal(captionedThemePair.src, 'https://huggingface.co/demo-light.mp4')
+    assert.equal(captionedThemePair.darkSrc, 'https://huggingface.co/demo-dark.mp4')
+    assert.equal(captionedThemePair.caption, 'Interactive light and dark demo')
   })
 
   it('unwraps standalone code-only note callouts while preserving real note/warning callouts', () => {
@@ -599,6 +628,22 @@ describe('Lib inline Markdown bracketed citation links', () => {
     })
     assert.equal(svg.wrapperClass, 'dark:bg-[#f4f1ea] dark:p-3')
     assert.equal(svg.imageClass, '')
-    assert.equal(svg.lightboxImageClass, 'w-[min(92vw,960px)] bg-[#f4f1ea] p-4')
+    assert.equal(svg.lightboxImageClass, 'bg-[#f4f1ea] p-4')
+  })
+
+  it('uses cursor-pointer instead of cursor-zoom-in when an inline image is wrapped inside a link', () => {
+    const standaloneImg = getInlineImageClasses({ isSvg: false, isInsideLink: false })
+    assert.match(standaloneImg, /\bcursor-zoom-in\b/)
+    assert.doesNotMatch(standaloneImg, /\bcursor-pointer\b/)
+    assert.doesNotMatch(standaloneImg, /\bdark:p-2\b/)
+
+    const linkedImg = getInlineImageClasses({ isSvg: false, isInsideLink: true })
+    assert.match(linkedImg, /\bcursor-pointer\b/)
+    assert.doesNotMatch(linkedImg, /\bcursor-zoom-in\b/)
+
+    const linkedSvg = getInlineImageClasses({ isSvg: true, isInsideLink: true })
+    assert.match(linkedSvg, /\bcursor-pointer\b/)
+    assert.match(linkedSvg, /\bdark:p-2\b/)
+    assert.doesNotMatch(linkedSvg, /\bcursor-zoom-in\b/)
   })
 })

@@ -55,6 +55,8 @@ export type PinnedBlockPayload =
       poster?: string | null
       darkPoster?: string | null
       ariaLabel?: string | null
+      captionText?: string | null
+      secondaryCaptionText?: string | null
       autoPlay?: boolean
       loop?: boolean
       muted?: boolean

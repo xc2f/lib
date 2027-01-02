@@ -21,12 +21,12 @@ import {
   X,
 } from 'lucide-react'
 import * as React from 'react'
-import { createPortal } from 'react-dom'
 
 import { useBilingualMode } from '@/components/bilingual/BilingualProvider'
 import { useTheme } from '@/components/layout/ThemeProvider'
 import { CALLOUT_VARIANT_META } from '@/components/reader/BiCalloutView'
 import { EmbedLightboxModal } from '@/components/reader/EmbedFrameView'
+import { ImageLightbox } from '@/components/reader/FigureBlockView'
 import { InlineMarkdown } from '@/components/reader/InlineMarkdown'
 import {
   type PinnedBlockItem,
@@ -330,45 +330,15 @@ function PinnedFigurePreview({
         )}
       </div>
 
-      {zoomed &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={() => setZoomed(false)}
-            className="animate-in fade-in-0 fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4 backdrop-blur-sm duration-150"
-          >
-            <button
-              type="button"
-              onClick={() => setZoomed(false)}
-              aria-label="关闭预览"
-              className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={src}
-              alt={alt}
-              referrerPolicy="no-referrer"
-              onClick={(e) => e.stopPropagation()}
-              className={cn(
-                'max-h-[84vh] max-w-[92vw] rounded-lg bg-[#f4f1ea] object-contain shadow-2xl',
-                isSvg && 'p-4',
-              )}
-            />
-            {captionText && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="max-w-2xl text-xs leading-relaxed text-white/80"
-              >
-                <div className="mx-auto w-fit max-w-full text-left">{captionText}</div>
-              </div>
-            )}
-          </div>,
-          document.body,
-        )}
+      {zoomed && (
+        <ImageLightbox
+          src={src}
+          alt={alt}
+          caption={captionText ?? undefined}
+          secondaryCaption={secondaryCaptionText ?? undefined}
+          onClose={() => setZoomed(false)}
+        />
+      )}
     </>
   )
 }
@@ -379,6 +349,8 @@ function PinnedVideoPreview({
   poster,
   darkPoster,
   ariaLabel,
+  captionText,
+  secondaryCaptionText,
   loop = true,
   muted = true,
   playsInline = true,
@@ -391,6 +363,8 @@ function PinnedVideoPreview({
   poster?: string | null
   darkPoster?: string | null
   ariaLabel?: string | null
+  captionText?: string | null
+  secondaryCaptionText?: string | null
   loop?: boolean
   muted?: boolean
   playsInline?: boolean
@@ -431,24 +405,38 @@ function PinnedVideoPreview({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg bg-card ring-1 ring-border/70">
-      <video
-        key={activeSrc}
-        src={activeSrc}
-        poster={activePoster}
-        aria-label={ariaLabel ?? undefined}
-        autoPlay={false}
-        loop={loop}
-        muted={muted}
-        playsInline={playsInline}
-        controls={controls}
-        preload="metadata"
-        onError={() => setHasError(true)}
-        className={cn(
-          'block h-auto w-full max-w-full bg-transparent object-contain',
-          wide ? 'max-h-[42vh]' : 'max-h-52',
-        )}
-      />
+    <div className="space-y-1.5">
+      <div className="overflow-hidden rounded-lg bg-card ring-1 ring-border/70">
+        <video
+          key={activeSrc}
+          src={activeSrc}
+          poster={activePoster}
+          aria-label={ariaLabel ?? undefined}
+          autoPlay={false}
+          loop={loop}
+          muted={muted}
+          playsInline={playsInline}
+          controls={controls}
+          preload="metadata"
+          onError={() => setHasError(true)}
+          className={cn(
+            'block h-auto w-full max-w-full bg-transparent object-contain',
+            wide ? 'max-h-[42vh]' : 'max-h-52',
+          )}
+        />
+      </div>
+      {(captionText || secondaryCaptionText) && (
+        <div className="text-[11px] leading-snug text-muted-foreground">
+          {captionText && (
+            <div className="mx-auto w-fit max-w-full text-left">{captionText}</div>
+          )}
+          {secondaryCaptionText && (
+            <div className="mx-auto mt-0.5 w-fit max-w-full text-left text-muted-foreground/75">
+              {secondaryCaptionText}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -833,6 +821,8 @@ function PinnedPayloadContent({
         poster={payload.poster}
         darkPoster={payload.darkPoster}
         ariaLabel={payload.ariaLabel}
+        captionText={payload.captionText}
+        secondaryCaptionText={payload.secondaryCaptionText}
         loop={payload.loop}
         muted={payload.muted}
         playsInline={payload.playsInline}
